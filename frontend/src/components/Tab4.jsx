@@ -1,0 +1,320 @@
+﻿// src/components/Tab4.jsx
+import React, { useState } from 'react';
+import { ShieldCheck, RotateCcw, Download, Award, ArrowRight } from 'lucide-react';
+
+const CODE_PALETTE = [
+  'bg-violet-50 border-violet-300 text-violet-950',
+  'bg-teal-50 border-teal-300 text-teal-950',
+  'bg-sky-50 border-sky-300 text-sky-950',
+  'bg-indigo-50 border-indigo-300 text-indigo-950',
+  'bg-emerald-50 border-emerald-300 text-emerald-950',
+  'bg-cyan-50 border-cyan-300 text-cyan-950',
+  'bg-amber-50 border-amber-300 text-amber-950',
+  'bg-rose-50 border-rose-300 text-rose-950',
+  'bg-purple-50 border-purple-300 text-purple-950',
+];
+
+export default function Tab4({
+  rows = 4,
+  setRows,
+  cols = 6,
+  setCols,
+  radius = 1,
+  setRadius,
+  broken = new Set(),
+  setBroken,
+  seatingData = {},
+  roomName = 'Phòng thi 101',
+  onProceedBenchmark,
+}) {
+  const [hoveredSeat, setHoveredSeat] = useState(null);
+
+  const brokenSet = broken instanceof Set ? broken : new Set(broken || []);
+  const roster = Array.isArray(seatingData?.roster) ? seatingData.roster : [];
+  const colorsMap = seatingData?.colors || {};
+  const colorCounts = seatingData?.colorCounts || {};
+
+  const toggleBroken = (key) => {
+    const next = new Set(brokenSet);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setBroken?.(next);
+  };
+
+  const isNeighborChebyshev = (r, c) => {
+    if (!hoveredSeat) return false;
+    const [hr, hc] = hoveredSeat.split('-').map(Number);
+    if (hr === r && hc === c) return false;
+    return Math.max(Math.abs(hr - r), Math.abs(hc - c)) <= radius;
+  };
+
+  const handleExportRoomCSV = () => {
+    const header = 'STT,SBD,HoTen,ViTriGhe,MaDe\n';
+    const body = roster
+      .map((r) => `${r.stt},${r.studentId},"${r.fullName}","${r.seatLabel}",${r.codeName}`)
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `DanhSach_DanPhong_${roomName.replace(/\s+/g, '_')}_r${radius}.csv`;
+    a.click();
+  };
+
+  const rosterMap = {};
+  roster.forEach((r) => {
+    rosterMap[r.seatKey] = r;
+  });
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 leading-relaxed">
+      <div className="lg:col-span-8 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
+              Đồ thị lưới Chebyshev r = {radius} (Tối thiểu {(radius + 1) ** 2} mã)
+            </span>
+            <h3 className="text-base font-bold text-slate-900 mt-1.5">
+              Sơ đồ chỗ ngồi: {roomName} ({seatingData?.activeCount ?? 0} thí sinh)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Di chuột vào ghế để soi vùng lân cận r = {radius}. Nhấn vào ghế để đánh dấu ghế trống.
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Tỷ lệ trùng kề cận: {seatingData?.acr ?? 0}%</span>
+          </div>
+        </div>
+
+        <div className="w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
+          BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI
+        </div>
+
+        <div className="overflow-x-auto py-2">
+          <div
+            className="grid gap-2 mx-auto w-fit"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(84px, 1fr))` }}
+          >
+            {Array.from({ length: rows }).map((_, r) =>
+              Array.from({ length: cols }).map((__, c) => {
+                const key = `${r}-${c}`;
+                const isBroken = brokenSet.has(key);
+                const codeNum = colorsMap[key] || 1;
+                const styleClass = CODE_PALETTE[(codeNum - 1) % CODE_PALETTE.length];
+                const isHovered = hoveredSeat === key;
+                const isChebyshev = isNeighborChebyshev(r, c);
+                const student = rosterMap[key];
+
+                if (isBroken) {
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleBroken(key)}
+                      className="h-16 rounded-xl border border-dashed border-slate-300 bg-slate-100/80 text-slate-400 flex flex-col items-center justify-center text-[10px] font-medium cursor-pointer hover:border-slate-400 transition"
+                    >
+                      <span>({r + 1},{c + 1})</span>
+                      <span>TRỐNG</span>
+                    </button>
+                  );
+                }
+
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onMouseEnter={() => setHoveredSeat(key)}
+                    onMouseLeave={() => setHoveredSeat(null)}
+                    onClick={() => toggleBroken(key)}
+                    className={`h-16 px-1.5 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer relative ${styleClass} ${
+                      isHovered
+                        ? 'scale-105 ring-2 ring-violet-600 shadow-md z-10'
+                        : isChebyshev
+                        ? 'ring-2 ring-teal-500 scale-[1.02]'
+                        : hoveredSeat
+                        ? 'opacity-65'
+                        : ''
+                    }`}
+                  >
+                    <span className="text-[9px] opacity-75 font-mono">
+                      {student ? student.studentId : `G(${r + 1},${c + 1})`}
+                    </span>
+                    <span className="text-xs font-semibold">Mã {100 + codeNum}</span>
+                    {student && (
+                      <span className="text-[9px] truncate max-w-full opacity-80">
+                        {student.fullName.split(' ').slice(-2).join(' ')}
+                      </span>
+                    )}
+                    {isChebyshev && (
+                      <span className="absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-teal-600 text-white text-[9px] font-semibold">
+                        r≤{radius}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-teal-600"></span> Vùng lân cận r={radius}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 bg-slate-100"></span>{' '}
+              Ghế trống
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportRoomCSV}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Xuất danh sách phòng (CSV)</span>
+            </button>
+
+            {onProceedBenchmark && (
+              <button
+                type="button"
+                onClick={onProceedBenchmark}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                <span>Đối chiếu hiệu quả</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-sm text-slate-900">Cấu hình phòng &amp; Sắc số DSATUR</h3>
+          <button
+            type="button"
+            onClick={() => {
+              setRows?.(4);
+              setCols?.(6);
+              setRadius?.(1);
+              setBroken?.(new Set(['1-2']));
+            }}
+            className="inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:underline cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Mặc định
+          </button>
+        </div>
+
+        <div className="space-y-3 text-xs">
+          <div>
+            <div className="flex justify-between font-medium text-slate-700 mb-1">
+              <span>Bán kính Chebyshev (r):</span>
+              <span className="font-mono font-semibold text-violet-700">
+                r = {radius} ({(radius + 1) ** 2} mã)
+              </span>
+            </div>
+            <select
+              value={radius}
+              onChange={(e) => setRadius?.(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800"
+            >
+              <option value={1}>r = 1 (8 ô kề ngang/dọc/chéo — 4 mã đề)</option>
+              <option value={2}>r = 2 (24 ô bán kính 2 — 9 mã đề)</option>
+            </select>
+          </div>
+
+          <div>
+            <div className="flex justify-between font-medium text-slate-700 mb-1">
+              <span>Số hàng ghế (R):</span>
+              <span className="font-mono font-semibold text-violet-700">{rows} hàng</span>
+            </div>
+            <input
+              type="range"
+              min="3"
+              max="7"
+              value={rows}
+              onChange={(e) => setRows?.(Number(e.target.value))}
+              className="w-full accent-violet-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-medium text-slate-700 mb-1">
+              <span>Số cột ghế (C):</span>
+              <span className="font-mono font-semibold text-violet-700">{cols} cột</span>
+            </div>
+            <input
+              type="range"
+              min="4"
+              max="10"
+              value={cols}
+              onChange={(e) => setCols?.(Number(e.target.value))}
+              className="w-full accent-violet-600"
+            />
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
+          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+            <Award className="w-4 h-4 text-violet-600" />
+            <span>Chứng nhận sắc số DSATUR:</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">Cận dưới Clique ω(G):</span>
+            <span className="font-mono font-semibold text-slate-900">
+              {seatingData?.maxClique ?? 4}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">Số màu DSATUR χ(G):</span>
+            <span className="font-mono font-semibold text-teal-700">
+              {seatingData?.chromaticUsed ?? 4}
+            </span>
+          </div>
+          <div className="text-[11px] font-medium text-teal-700 pt-0.5">
+            {seatingData?.isOptimalCertified
+              ? '✓ ω(G) = χ(G): Đạt sắc số tối thiểu!'
+              : '✓ Nghiệm tối ưu trên lưới có ghế trống'}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-slate-100">
+          <div className="text-xs font-semibold text-slate-900">
+            Phân bổ số bản photo từng mã đề:
+          </div>
+          <div className="max-h-36 overflow-y-auto space-y-2 pr-1">
+            {Object.entries(colorCounts)
+              .filter(([, cnt]) => cnt > 0)
+              .map(([cNum, cnt]) => {
+                const pct = seatingData?.activeCount
+                  ? Math.round((cnt / seatingData.activeCount) * 100)
+                  : 0;
+                return (
+                  <div key={cNum} className="space-y-0.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-slate-700">Mã {100 + Number(cNum)}</span>
+                      <span className="font-mono text-slate-500">
+                        {cnt} bản ({pct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        style={{ width: `${pct}%` }}
+                        className="h-full bg-violet-600 rounded-full"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

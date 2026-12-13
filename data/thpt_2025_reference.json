@@ -1,0 +1,2881 @@
+{
+  "datasetId": "thpt_2025_national_exam_reference",
+  "datasetVersion": "1.0.0",
+  "referenceYear": 2025,
+  "generatedOn": "2026-12-13",
+  "source": {
+    "fileName": "ketqua_tonghop.csv",
+    "description": "Tệp kết quả tổng hợp do người dùng cung cấp."
+  },
+  "scope": "Thống kê tổng hợp theo môn; không chứa dữ liệu từng thí sinh.",
+  "scoreScale": {
+    "min": 0,
+    "max": 10
+  },
+  "calculationNotes": [
+    "NA được tính là không có điểm môn đó, không phải điểm 0.",
+    "Trung vị và các phân vị dùng phương pháp nearest-rank.",
+    "Độ lệch chuẩn mẫu dùng mẫu số n - 1.",
+    "Tỷ lệ và phân bố tính trên số bài có điểm hợp lệ của từng môn."
+  ],
+  "privacy": {
+    "individualRowsIncluded": false,
+    "candidateIdentifiersIncluded": false
+  },
+  "dataQuality": {
+    "recordCount": 1131136,
+    "malformedRows": 0,
+    "recordsMissingCandidateId": 0,
+    "duplicateCandidateIdRows": 0,
+    "invalidScores": 0,
+    "informaticsColumnsBothScored": 0,
+    "informaticsMappingStatus": "Hai cột Tinhoc và TinHoc không có bản ghi nào đồng thời có điểm; giữ tách biệt cho tới khi xác minh ý nghĩa."
+  },
+  "subjectCombinations": [
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "Dia"
+      ],
+      "recordCount": 293030
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "Hoa"
+      ],
+      "recordCount": 160500
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "NN"
+      ],
+      "recordCount": 146793
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "GD.KT.PL"
+      ],
+      "recordCount": 109400
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "NN"
+      ],
+      "recordCount": 71856
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "GD.KT.PL"
+      ],
+      "recordCount": 68313
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "NN"
+      ],
+      "recordCount": 55098
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "GD.KT.PL",
+        "NN"
+      ],
+      "recordCount": 49215
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "Sinh"
+      ],
+      "recordCount": 43689
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "NN"
+      ],
+      "recordCount": 24623
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "Su"
+      ],
+      "recordCount": 16895
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh",
+        "Su"
+      ],
+      "recordCount": 12345
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "GD.KT.PL",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 9492
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 5315
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "Dia"
+      ],
+      "recordCount": 5193
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "GD.KT.PL"
+      ],
+      "recordCount": 4976
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "Sinh"
+      ],
+      "recordCount": 4794
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 4666
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "Su"
+      ],
+      "recordCount": 4633
+    },
+    {
+      "sourceColumns": [
+        "Van",
+        "Su",
+        "Dia"
+      ],
+      "recordCount": 4347
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh",
+        "NN"
+      ],
+      "recordCount": 4267
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly"
+      ],
+      "recordCount": 3023
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "NN",
+        "Tinhoc"
+      ],
+      "recordCount": 2255
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "GD.KT.PL"
+      ],
+      "recordCount": 1867
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Ly",
+        "Hoa"
+      ],
+      "recordCount": 1700
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su"
+      ],
+      "recordCount": 1660
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh",
+        "Dia"
+      ],
+      "recordCount": 1442
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "Tinhoc"
+      ],
+      "recordCount": 1368
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "Dia"
+      ],
+      "recordCount": 1363
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Hoa",
+        "Sinh"
+      ],
+      "recordCount": 1275
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "GD.KT.PL"
+      ],
+      "recordCount": 1224
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "Tinhoc"
+      ],
+      "recordCount": 1202
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia"
+      ],
+      "recordCount": 1184
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh",
+        "GD.KT.PL"
+      ],
+      "recordCount": 1077
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "CN.CongNghiep"
+      ],
+      "recordCount": 1003
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "NN"
+      ],
+      "recordCount": 944
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "NN",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 912
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Ly",
+        "NN"
+      ],
+      "recordCount": 846
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 602
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "CN.CongNghiep"
+      ],
+      "recordCount": 561
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 558
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa"
+      ],
+      "recordCount": 550
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "NN",
+        "TinHoc"
+      ],
+      "recordCount": 448
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Su",
+        "TinHoc"
+      ],
+      "recordCount": 408
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "GD.KT.PL",
+        "Tinhoc"
+      ],
+      "recordCount": 380
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Ly",
+        "TinHoc"
+      ],
+      "recordCount": 353
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "Tinhoc"
+      ],
+      "recordCount": 339
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "CN.NongNghiep"
+      ],
+      "recordCount": 294
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "GD.KT.PL",
+        "CN.CongNghiep"
+      ],
+      "recordCount": 260
+    },
+    {
+      "sourceColumns": [
+        "Van"
+      ],
+      "recordCount": 194
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Tinhoc"
+      ],
+      "recordCount": 186
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "CN.CongNghiep"
+      ],
+      "recordCount": 177
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Sinh"
+      ],
+      "recordCount": 154
+    },
+    {
+      "sourceColumns": [],
+      "recordCount": 152
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van"
+      ],
+      "recordCount": 143
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Dia",
+        "TinHoc"
+      ],
+      "recordCount": 133
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "Hoa",
+        "Tinhoc"
+      ],
+      "recordCount": 130
+    },
+    {
+      "sourceColumns": [
+        "Toan",
+        "Van",
+        "NN",
+        "CN.CongNghiep"
+      ],
+      "recordCount": 114
+    },
+    {
+      "sourceColumns": [
+        "Van",
+        "Su",
+        "NN"
+      ],
+      "recordCount": 101
+    }
+  ],
+  "foreignLanguageCodes": [
+    {
+      "code": "(trống)",
+      "recordCount": 773413
+    },
+    {
+      "code": "N1",
+      "recordCount": 351848
+    },
+    {
+      "code": "N4",
+      "recordCount": 4225
+    },
+    {
+      "code": "N7",
+      "recordCount": 541
+    },
+    {
+      "code": "N6",
+      "recordCount": 491
+    },
+    {
+      "code": "N3",
+      "recordCount": 408
+    },
+    {
+      "code": "N5",
+      "recordCount": 150
+    },
+    {
+      "code": "N2",
+      "recordCount": 60
+    }
+  ],
+  "subjects": [
+    {
+      "id": "toan",
+      "sourceColumn": "Toan",
+      "label": "Toán",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 1126172,
+        "withoutScore": 4964,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 99.561
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 10.0,
+        "mean": 4.7831,
+        "sampleStandardDeviation": 1.6772,
+        "quantilesNearestRank": {
+          "25": 3.5,
+          "50": 4.6,
+          "75": 5.85,
+          "90": 7.1
+        },
+        "under5Count": 635102,
+        "under5Percent": 56.395,
+        "atLeast8Count": 61411,
+        "atLeast8Percent": 5.453
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 23,
+            "percent": 0.002,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 664,
+            "percent": 0.059,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 6361,
+            "percent": 0.565,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 23370,
+            "percent": 2.075,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 48893,
+            "percent": 4.342,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 74097,
+            "percent": 6.58,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 99197,
+            "percent": 8.808,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 120324,
+            "percent": 10.684,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 131354,
+            "percent": 11.664,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 130819,
+            "percent": 11.616,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 118083,
+            "percent": 10.485,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 97772,
+            "percent": 8.682,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 78806,
+            "percent": 6.998,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 58668,
+            "percent": 5.21,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 43253,
+            "percent": 3.841,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 33077,
+            "percent": 2.937,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 25933,
+            "percent": 2.303,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 19322,
+            "percent": 1.716,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 13086,
+            "percent": 1.162,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 3070,
+            "percent": 0.273,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "van",
+      "sourceColumn": "Van",
+      "label": "Ngữ văn",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 1126726,
+        "withoutScore": 4410,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 99.61
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 9.75,
+        "mean": 7.0021,
+        "sampleStandardDeviation": 1.2786,
+        "quantilesNearestRank": {
+          "25": 6.25,
+          "50": 7.25,
+          "75": 8.0,
+          "90": 8.5
+        },
+        "under5Count": 70308,
+        "under5Percent": 6.24,
+        "atLeast8Count": 300759,
+        "atLeast8Percent": 26.693
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 17,
+            "percent": 0.002,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 51,
+            "percent": 0.005,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 252,
+            "percent": 0.022,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 687,
+            "percent": 0.061,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 1698,
+            "percent": 0.151,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 3422,
+            "percent": 0.304,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 6627,
+            "percent": 0.588,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 11398,
+            "percent": 1.012,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 19343,
+            "percent": 1.717,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 26813,
+            "percent": 2.38,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 52828,
+            "percent": 4.689,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 73317,
+            "percent": 6.507,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 110065,
+            "percent": 9.769,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 148999,
+            "percent": 13.224,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 184496,
+            "percent": 16.375,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 185954,
+            "percent": 16.504,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 155459,
+            "percent": 13.797,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 101300,
+            "percent": 8.991,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 39725,
+            "percent": 3.526,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 4275,
+            "percent": 0.379,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "ly",
+      "sourceColumn": "Ly",
+      "label": "Vật lý",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 347599,
+        "withoutScore": 783537,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 30.73
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 10.0,
+        "mean": 6.9851,
+        "sampleStandardDeviation": 1.5173,
+        "quantilesNearestRank": {
+          "25": 5.85,
+          "50": 7.0,
+          "75": 8.25,
+          "90": 9.0
+        },
+        "under5Count": 34029,
+        "under5Percent": 9.79,
+        "atLeast8Count": 107023,
+        "atLeast8Percent": 30.789
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 1,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 1,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 6,
+            "percent": 0.002,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 42,
+            "percent": 0.012,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 199,
+            "percent": 0.057,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 738,
+            "percent": 0.212,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 2081,
+            "percent": 0.599,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 4886,
+            "percent": 1.406,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 9758,
+            "percent": 2.807,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 16317,
+            "percent": 4.694,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 23693,
+            "percent": 6.816,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 30394,
+            "percent": 8.744,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 35091,
+            "percent": 10.095,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 37861,
+            "percent": 10.892,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 39660,
+            "percent": 11.41,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 39848,
+            "percent": 11.464,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 36280,
+            "percent": 10.437,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 30654,
+            "percent": 8.819,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 23415,
+            "percent": 6.736,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 16674,
+            "percent": 4.797,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "hoa",
+      "sourceColumn": "Hoa",
+      "label": "Hóa học",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 240135,
+        "withoutScore": 891001,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 21.23
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.75,
+        "max": 10.0,
+        "mean": 6.0649,
+        "sampleStandardDeviation": 1.8108,
+        "quantilesNearestRank": {
+          "25": 4.75,
+          "50": 6.0,
+          "75": 7.5,
+          "90": 8.75
+        },
+        "under5Count": 70910,
+        "under5Percent": 29.529,
+        "atLeast8Count": 46326,
+        "atLeast8Percent": 19.292
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 6,
+            "percent": 0.002,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 91,
+            "percent": 0.038,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 488,
+            "percent": 0.203,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 1921,
+            "percent": 0.8,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 4830,
+            "percent": 2.011,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 9180,
+            "percent": 3.823,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 13993,
+            "percent": 5.827,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 18750,
+            "percent": 7.808,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 21651,
+            "percent": 9.016,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 23344,
+            "percent": 9.721,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 23303,
+            "percent": 9.704,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 21973,
+            "percent": 9.15,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 19758,
+            "percent": 8.228,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 18020,
+            "percent": 7.504,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 16501,
+            "percent": 6.872,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 15114,
+            "percent": 6.294,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 13373,
+            "percent": 5.569,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 10751,
+            "percent": 4.477,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 7088,
+            "percent": 2.952,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sinh",
+      "sourceColumn": "Sinh",
+      "label": "Sinh học",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 69895,
+        "withoutScore": 1061241,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 6.179
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.85,
+        "max": 10.0,
+        "mean": 5.7783,
+        "sampleStandardDeviation": 1.5808,
+        "quantilesNearestRank": {
+          "25": 4.6,
+          "50": 5.75,
+          "75": 7.0,
+          "90": 8.0
+        },
+        "under5Count": 22674,
+        "under5Percent": 32.44,
+        "atLeast8Count": 7567,
+        "atLeast8Percent": 10.826
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 1,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 20,
+            "percent": 0.029,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 102,
+            "percent": 0.146,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 485,
+            "percent": 0.694,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 1263,
+            "percent": 1.807,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 2598,
+            "percent": 3.717,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 4440,
+            "percent": 6.352,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 6291,
+            "percent": 9.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 7474,
+            "percent": 10.693,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 7894,
+            "percent": 11.294,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 7831,
+            "percent": 11.204,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 7329,
+            "percent": 10.486,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 6588,
+            "percent": 9.426,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 5564,
+            "percent": 7.961,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 4448,
+            "percent": 6.364,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 3374,
+            "percent": 4.827,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 2418,
+            "percent": 3.459,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 1247,
+            "percent": 1.784,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 528,
+            "percent": 0.755,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "su",
+      "sourceColumn": "Su",
+      "label": "Lịch sử",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 481293,
+        "withoutScore": 649843,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 42.55
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 10.0,
+        "mean": 6.5193,
+        "sampleStandardDeviation": 1.6329,
+        "quantilesNearestRank": {
+          "25": 5.25,
+          "50": 6.6,
+          "75": 7.75,
+          "90": 8.75
+        },
+        "under5Count": 89665,
+        "under5Percent": 18.63,
+        "atLeast8Count": 110834,
+        "atLeast8Percent": 23.028
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 4,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 5,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 42,
+            "percent": 0.009,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 323,
+            "percent": 0.067,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 1377,
+            "percent": 0.286,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 4082,
+            "percent": 0.848,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 9197,
+            "percent": 1.911,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 16721,
+            "percent": 3.474,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 24933,
+            "percent": 5.18,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 32981,
+            "percent": 6.853,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 39248,
+            "percent": 8.155,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 43718,
+            "percent": 9.083,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 48019,
+            "percent": 9.977,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 49941,
+            "percent": 10.376,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 51017,
+            "percent": 10.6,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 48851,
+            "percent": 10.15,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 43705,
+            "percent": 9.081,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 34017,
+            "percent": 7.068,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 21463,
+            "percent": 4.459,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 11649,
+            "percent": 2.42,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "dia",
+      "sourceColumn": "Dia",
+      "label": "Địa lý",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 476472,
+        "withoutScore": 654664,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 42.123
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 10.0,
+        "mean": 6.6278,
+        "sampleStandardDeviation": 1.7498,
+        "quantilesNearestRank": {
+          "25": 5.35,
+          "50": 6.75,
+          "75": 8.0,
+          "90": 9.0
+        },
+        "under5Count": 89054,
+        "under5Percent": 18.69,
+        "atLeast8Count": 127136,
+        "atLeast8Percent": 26.683
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 5,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 10,
+            "percent": 0.002,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 64,
+            "percent": 0.013,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 472,
+            "percent": 0.099,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 1741,
+            "percent": 0.365,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 4656,
+            "percent": 0.977,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 9756,
+            "percent": 2.048,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 16518,
+            "percent": 3.467,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 24228,
+            "percent": 5.085,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 31604,
+            "percent": 6.633,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 37832,
+            "percent": 7.94,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 41967,
+            "percent": 8.808,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 45191,
+            "percent": 9.485,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 46733,
+            "percent": 9.808,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 45631,
+            "percent": 9.577,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 42928,
+            "percent": 9.01,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 38798,
+            "percent": 8.143,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 34668,
+            "percent": 7.276,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 28695,
+            "percent": 6.022,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 24975,
+            "percent": 5.242,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gd_kt_pl",
+      "sourceColumn": "GD.KT.PL",
+      "label": "Giáo dục kinh tế và Pháp luật",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 246401,
+        "withoutScore": 884735,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 21.783
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 1.25,
+        "max": 10.0,
+        "mean": 7.6914,
+        "sampleStandardDeviation": 1.1809,
+        "quantilesNearestRank": {
+          "25": 7.0,
+          "50": 7.75,
+          "75": 8.5,
+          "90": 9.0
+        },
+        "under5Count": 6324,
+        "under5Percent": 2.567,
+        "atLeast8Count": 121024,
+        "atLeast8Percent": 49.117
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 2,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 17,
+            "percent": 0.007,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 65,
+            "percent": 0.026,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 189,
+            "percent": 0.077,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 454,
+            "percent": 0.184,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 926,
+            "percent": 0.376,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 1699,
+            "percent": 0.69,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 2972,
+            "percent": 1.206,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 5076,
+            "percent": 2.06,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 8287,
+            "percent": 3.363,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 13227,
+            "percent": 5.368,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 20874,
+            "percent": 8.472,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 30496,
+            "percent": 12.377,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 41093,
+            "percent": 16.677,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 45863,
+            "percent": 18.613,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 39918,
+            "percent": 16.2,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 24547,
+            "percent": 9.962,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 10696,
+            "percent": 4.341,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "nn",
+      "sourceColumn": "NN",
+      "label": "Ngoại ngữ",
+      "mappingStatus": "confirmed",
+      "participation": {
+        "withScore": 357723,
+        "withoutScore": 773413,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 31.625
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 0.0,
+        "max": 10.0,
+        "mean": 5.4055,
+        "sampleStandardDeviation": 1.4804,
+        "quantilesNearestRank": {
+          "25": 4.25,
+          "50": 5.25,
+          "75": 6.25,
+          "90": 7.25
+        },
+        "under5Count": 135447,
+        "under5Percent": 37.864,
+        "atLeast8Count": 21642,
+        "atLeast8Percent": 6.05
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 2,
+            "percent": 0.001,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 10,
+            "percent": 0.003,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 69,
+            "percent": 0.019,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 671,
+            "percent": 0.188,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 2722,
+            "percent": 0.761,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 7692,
+            "percent": 2.15,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 16035,
+            "percent": 4.483,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 26505,
+            "percent": 7.409,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 36965,
+            "percent": 10.333,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 44776,
+            "percent": 12.517,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 48849,
+            "percent": 13.656,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 46731,
+            "percent": 13.063,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 39765,
+            "percent": 11.116,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 30132,
+            "percent": 8.423,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 21167,
+            "percent": 5.917,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 13990,
+            "percent": 3.911,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 9058,
+            "percent": 2.532,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 6131,
+            "percent": 1.714,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 4014,
+            "percent": 1.122,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 2439,
+            "percent": 0.682,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_cong_nghiep",
+      "sourceColumn": "CN.CongNghiep",
+      "label": "Công nghệ (Công nghiệp)",
+      "mappingStatus": "confirmed_from_column_name",
+      "participation": {
+        "withScore": 2290,
+        "withoutScore": 1128846,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 0.202
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 2.3,
+        "max": 10.0,
+        "mean": 5.7926,
+        "sampleStandardDeviation": 1.5399,
+        "quantilesNearestRank": {
+          "25": 4.55,
+          "50": 5.6,
+          "75": 7.0,
+          "90": 8.0
+        },
+        "under5Count": 780,
+        "under5Percent": 34.061,
+        "atLeast8Count": 257,
+        "atLeast8Percent": 11.223
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 2,
+            "percent": 0.087,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 13,
+            "percent": 0.568,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 76,
+            "percent": 3.319,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 151,
+            "percent": 6.594,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 269,
+            "percent": 11.747,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 269,
+            "percent": 11.747,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 261,
+            "percent": 11.397,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 238,
+            "percent": 10.393,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 238,
+            "percent": 10.393,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 187,
+            "percent": 8.166,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 190,
+            "percent": 8.297,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 139,
+            "percent": 6.07,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 109,
+            "percent": 4.76,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 82,
+            "percent": 3.581,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 42,
+            "percent": 1.834,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 24,
+            "percent": 1.048,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "cn_nong_nghiep",
+      "sourceColumn": "CN.NongNghiep",
+      "label": "Công nghệ (Nông nghiệp)",
+      "mappingStatus": "confirmed_from_column_name",
+      "participation": {
+        "withScore": 22048,
+        "withoutScore": 1109088,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 1.949
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 1.55,
+        "max": 10.0,
+        "mean": 7.7159,
+        "sampleStandardDeviation": 1.1705,
+        "quantilesNearestRank": {
+          "25": 7.0,
+          "50": 7.75,
+          "75": 8.5,
+          "90": 9.0
+        },
+        "under5Count": 473,
+        "under5Percent": 2.145,
+        "atLeast8Count": 10759,
+        "atLeast8Percent": 48.798
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 4,
+            "percent": 0.018,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 7,
+            "percent": 0.032,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 19,
+            "percent": 0.086,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 42,
+            "percent": 0.19,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 78,
+            "percent": 0.354,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 106,
+            "percent": 0.481,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 217,
+            "percent": 0.984,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 410,
+            "percent": 1.86,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 732,
+            "percent": 3.32,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 1199,
+            "percent": 5.438,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 1944,
+            "percent": 8.817,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 2935,
+            "percent": 13.312,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 3596,
+            "percent": 16.31,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 3838,
+            "percent": 17.407,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 3447,
+            "percent": 15.634,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 2387,
+            "percent": 10.826,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 1087,
+            "percent": 4.93,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": null,
+      "sourceColumn": "Tinhoc",
+      "label": "Chưa xác nhận (cột Tinhoc)",
+      "mappingStatus": "needs_review",
+      "participation": {
+        "withScore": 6057,
+        "withoutScore": 1125079,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 0.535
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 1.35,
+        "max": 10.0,
+        "mean": 6.8248,
+        "sampleStandardDeviation": 1.4959,
+        "quantilesNearestRank": {
+          "25": 5.75,
+          "50": 6.85,
+          "75": 8.0,
+          "90": 8.75
+        },
+        "under5Count": 668,
+        "under5Percent": 11.029,
+        "atLeast8Count": 1579,
+        "atLeast8Percent": 26.069
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 1,
+            "percent": 0.017,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 2,
+            "percent": 0.033,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 3,
+            "percent": 0.05,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 17,
+            "percent": 0.281,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 51,
+            "percent": 0.842,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 92,
+            "percent": 1.519,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 191,
+            "percent": 3.153,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 311,
+            "percent": 5.135,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 446,
+            "percent": 7.363,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 588,
+            "percent": 9.708,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 659,
+            "percent": 10.88,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 736,
+            "percent": 12.151,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 746,
+            "percent": 12.316,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 635,
+            "percent": 10.484,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 588,
+            "percent": 9.708,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 439,
+            "percent": 7.248,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 328,
+            "percent": 5.415,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 224,
+            "percent": 3.698,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    },
+    {
+      "id": null,
+      "sourceColumn": "TinHoc",
+      "label": "Chưa xác nhận (cột TinHoc)",
+      "mappingStatus": "needs_review",
+      "participation": {
+        "withScore": 1545,
+        "withoutScore": 1129591,
+        "blank": 0,
+        "invalid": 0,
+        "coveragePercent": 0.137
+      },
+      "score": {
+        "scaleMin": 0,
+        "scaleMax": 10,
+        "min": 2.3,
+        "max": 10.0,
+        "mean": 6.6178,
+        "sampleStandardDeviation": 1.4183,
+        "quantilesNearestRank": {
+          "25": 5.6,
+          "50": 6.6,
+          "75": 7.6,
+          "90": 8.5
+        },
+        "under5Count": 185,
+        "under5Percent": 11.974,
+        "atLeast8Count": 306,
+        "atLeast8Percent": 19.806
+      },
+      "distribution": {
+        "binWidth": 0.5,
+        "boundaryRule": "Mỗi khoảng gồm điểm ở cận dưới và không gồm cận trên; khoảng cuối cùng gồm cả 10.",
+        "bins": [
+          {
+            "from": 0.0,
+            "to": 0.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 0.5,
+            "to": 1.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.0,
+            "to": 1.5,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 1.5,
+            "to": 2.0,
+            "count": 0,
+            "percent": 0.0,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.0,
+            "to": 2.5,
+            "count": 2,
+            "percent": 0.129,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 2.5,
+            "to": 3.0,
+            "count": 3,
+            "percent": 0.194,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.0,
+            "to": 3.5,
+            "count": 8,
+            "percent": 0.518,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 3.5,
+            "to": 4.0,
+            "count": 31,
+            "percent": 2.006,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.0,
+            "to": 4.5,
+            "count": 56,
+            "percent": 3.625,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 4.5,
+            "to": 5.0,
+            "count": 85,
+            "percent": 5.502,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.0,
+            "to": 5.5,
+            "count": 134,
+            "percent": 8.673,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 5.5,
+            "to": 6.0,
+            "count": 169,
+            "percent": 10.939,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.0,
+            "to": 6.5,
+            "count": 202,
+            "percent": 13.074,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 6.5,
+            "to": 7.0,
+            "count": 199,
+            "percent": 12.88,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.0,
+            "to": 7.5,
+            "count": 195,
+            "percent": 12.621,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 7.5,
+            "to": 8.0,
+            "count": 155,
+            "percent": 10.032,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.0,
+            "to": 8.5,
+            "count": 142,
+            "percent": 9.191,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 8.5,
+            "to": 9.0,
+            "count": 72,
+            "percent": 4.66,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.0,
+            "to": 9.5,
+            "count": 52,
+            "percent": 3.366,
+            "lastBucketIncludesUpperBound": false
+          },
+          {
+            "from": 9.5,
+            "to": 10.0,
+            "count": 40,
+            "percent": 2.589,
+            "lastBucketIncludesUpperBound": true
+          }
+        ]
+      }
+    }
+  ]
+}

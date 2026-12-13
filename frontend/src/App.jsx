@@ -1,0 +1,471 @@
+// src/App.jsx
+import React, { useState, useMemo } from 'react';
+import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home } from 'lucide-react';
+import {
+  DISCRETE_MATH_EXAM_META,
+  DISCRETE_MATH_ROOMS,
+  DISCRETE_MATH_QUESTIONS,
+  DISCRETE_MATH_STUDENTS,
+} from './data/discreteMathDemoData';
+import {
+  generateExamCodes,
+  solveKingGraphSeating,
+  simulateAndAnalyzeIRT,
+  parseStudentListFile,
+  parseScoresOrResponsesFile,
+} from './core/examgenCore';
+import Tab1 from './components/Tab1';
+import Tab2 from './components/Tab2';
+import Tab3 from './components/Tab3';
+import Tab4 from './components/Tab4';
+import Tab5 from './components/Tab5';
+import Tab6 from './components/Tab6';
+import Tab7 from './components/Tab7';
+import Tab8 from './components/Tab8';
+
+const SOFT_FONT_STYLE = {
+  fontFamily:
+    '"Be Vietnam Pro", "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState(1);
+
+  const [examTitle, setExamTitle] = useState(DISCRETE_MATH_EXAM_META.examTitle);
+  const [subjectName, setSubjectName] = useState(DISCRETE_MATH_EXAM_META.subjectName);
+  const [examDate, setExamDate] = useState(DISCRETE_MATH_EXAM_META.examDate);
+
+  const [questionBank, setQuestionBank] = useState(DISCRETE_MATH_QUESTIONS);
+  const [baseQuestions, setBaseQuestions] = useState(DISCRETE_MATH_QUESTIONS);
+
+  const [allStudents, setAllStudents] = useState(DISCRETE_MATH_STUDENTS);
+  const [uploadedScores, setUploadedScores] = useState([]);
+  const [importStatus, setImportStatus] = useState(
+    'Có sẵn dữ liệu mẫu — bạn có thể tải dữ liệu mới bất cứ lúc nào'
+  );
+
+  const [numCodes, setNumCodes] = useState(6);
+  const [examData, setExamData] = useState(() =>
+    generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, DISCRETE_MATH_QUESTIONS.length, 'latin')
+  );
+
+  const roomList = useMemo(() => {
+    const extraRooms = Array.from(new Set(allStudents.map((s) => s.roomId).filter(Boolean)))
+      .filter((rid) => !DISCRETE_MATH_ROOMS.some((r) => r.roomId === rid))
+      .map((rid) => ({
+        roomId: rid,
+        roomName: `Phòng ${rid}`,
+        rows: 5,
+        cols: 6,
+        radius: 1,
+        brokenSeats: [],
+      }));
+    return [...DISCRETE_MATH_ROOMS, ...extraRooms];
+  }, [allStudents]);
+
+  const [selectedRoomId, setSelectedRoomId] = useState('P01');
+  const currentRoom = useMemo(
+    () => roomList.find((r) => r.roomId === selectedRoomId) || roomList[0],
+    [roomList, selectedRoomId]
+  );
+
+  const [rows, setRows] = useState(DISCRETE_MATH_ROOMS[0].rows);
+  const [cols, setCols] = useState(DISCRETE_MATH_ROOMS[0].cols);
+  const [radius, setRadius] = useState(DISCRETE_MATH_ROOMS[0].radius);
+  const [broken, setBroken] = useState(() => new Set(DISCRETE_MATH_ROOMS[0].brokenSeats));
+
+  const roomStudents = useMemo(() => {
+    const matched = allStudents.filter((s) => s.roomId === selectedRoomId);
+    return matched.length > 0 ? matched : allStudents;
+  }, [allStudents, selectedRoomId]);
+
+  const seatingData = useMemo(
+    () => solveKingGraphSeating(rows, cols, radius, broken, roomStudents),
+    [rows, cols, radius, broken, roomStudents]
+  );
+
+  const roomConfig = useMemo(
+    () => ({ rows, cols, radius, brokenSeats: broken }),
+    [rows, cols, radius, broken]
+  );
+
+  const [irtData, setIrtData] = useState(() =>
+    simulateAndAnalyzeIRT(
+      DISCRETE_MATH_STUDENTS.length,
+      DISCRETE_MATH_QUESTIONS,
+      DISCRETE_MATH_STUDENTS,
+      []
+    )
+  );
+
+  const handleSelectRoom = (roomId) => {
+    const target = roomList.find((r) => r.roomId === roomId);
+    if (!target) return;
+    setSelectedRoomId(roomId);
+    setRows(target.rows);
+    setCols(target.cols);
+    setRadius(target.radius);
+    setBroken(new Set(target.brokenSeats || []));
+  };
+
+  const handleLockBaseExam = (selectedQuestions, newSubject) => {
+    if (!selectedQuestions || selectedQuestions.length < 2) return;
+    if (newSubject) setSubjectName(newSubject);
+    setBaseQuestions(selectedQuestions);
+    setExamData(generateExamCodes(selectedQuestions, numCodes, selectedQuestions.length, 'latin'));
+    setIrtData(
+      simulateAndAnalyzeIRT(allStudents.length, selectedQuestions, allStudents, uploadedScores)
+    );
+    setImportStatus(`Đã cập nhật bộ đề mới cho môn ${newSubject || subjectName}`);
+    setActiveTab(3);
+  };
+
+  const handleActivateDiscreteMode = () => {
+    setSubjectName(DISCRETE_MATH_EXAM_META.subjectName);
+    setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
+    setBaseQuestions(DISCRETE_MATH_QUESTIONS);
+    setExamData(
+      generateExamCodes(DISCRETE_MATH_QUESTIONS, numCodes, DISCRETE_MATH_QUESTIONS.length, 'latin')
+    );
+    setIrtData(
+      simulateAndAnalyzeIRT(
+        allStudents.length,
+        DISCRETE_MATH_QUESTIONS,
+        allStudents,
+        uploadedScores
+      )
+    );
+    setActiveTab(3);
+  };
+
+  const handleUploadStudentFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const parsedStudents = parseStudentListFile(
+          String(evt.target?.result || ''),
+          selectedRoomId
+        );
+        if (!parsedStudents.length) {
+          setImportStatus(`Chưa tìm thấy danh sách hợp lệ trong tệp ${file.name}`);
+          return;
+        }
+        setAllStudents(parsedStudents);
+        const firstRoom = parsedStudents[0].roomId || selectedRoomId;
+        setSelectedRoomId(firstRoom);
+
+        const inRoom = parsedStudents.filter((s) => s.roomId === firstRoom);
+        const targetList = inRoom.length > 0 ? inRoom : parsedStudents;
+        const neededCols = Math.max(
+          cols,
+          Math.min(10, Math.ceil(targetList.length / Math.max(1, rows)))
+        );
+        setCols(neededCols);
+
+        setIrtData(
+          simulateAndAnalyzeIRT(parsedStudents.length, baseQuestions, parsedStudents, uploadedScores)
+        );
+        setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
+      } catch (err) {
+        setImportStatus(`Không thể đọc tệp danh sách: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleUploadScoresFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const parsedScores = parseScoresOrResponsesFile(
+          String(evt.target?.result || ''),
+          baseQuestions.length
+        );
+        if (!parsedScores.length) {
+          setImportStatus(`Chưa tìm thấy dữ liệu điểm hợp lệ trong tệp ${file.name}`);
+          return;
+        }
+        setUploadedScores(parsedScores);
+
+        const mergedStudents =
+          allStudents === DISCRETE_MATH_STUDENTS && parsedScores.length !== DISCRETE_MATH_STUDENTS.length
+            ? parsedScores.map((rec, idx) => ({
+                studentId: rec.studentId,
+                fullName: rec.fullName || `Học viên ${idx + 1}`,
+                roomId: selectedRoomId,
+                theta: rec.theta,
+              }))
+            : allStudents;
+
+        if (mergedStudents !== allStudents) {
+          setAllStudents(mergedStudents);
+        }
+
+        setIrtData(
+          simulateAndAnalyzeIRT(mergedStudents.length, baseQuestions, mergedStudents, parsedScores)
+        );
+        setImportStatus(`Đã cập nhật dữ liệu điểm từ tệp ${file.name}`);
+      } catch (err) {
+        setImportStatus(`Không thể đọc tệp điểm: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleResetDemoData = () => {
+    setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
+    setSubjectName(DISCRETE_MATH_EXAM_META.subjectName);
+    setExamDate(DISCRETE_MATH_EXAM_META.examDate);
+    setQuestionBank(DISCRETE_MATH_QUESTIONS);
+    setBaseQuestions(DISCRETE_MATH_QUESTIONS);
+    setAllStudents(DISCRETE_MATH_STUDENTS);
+    setUploadedScores([]);
+    setSelectedRoomId('P01');
+
+    const r0 = DISCRETE_MATH_ROOMS[0];
+    setRows(r0.rows);
+    setCols(r0.cols);
+    setRadius(r0.radius);
+    setBroken(new Set(r0.brokenSeats));
+
+    setExamData(
+      generateExamCodes(DISCRETE_MATH_QUESTIONS, numCodes, DISCRETE_MATH_QUESTIONS.length, 'latin')
+    );
+    setIrtData(
+      simulateAndAnalyzeIRT(
+        DISCRETE_MATH_STUDENTS.length,
+        DISCRETE_MATH_QUESTIONS,
+        DISCRETE_MATH_STUDENTS,
+        []
+      )
+    );
+    setImportStatus('Đã khôi phục dữ liệu mẫu ban đầu');
+  };
+
+  const tabs = [
+    { id: 1, label: 'Trang chủ', icon: Home },
+    { id: 2, label: 'Ngân hàng đề' },
+    { id: 3, label: 'Tráo mã đề' },
+    { id: 4, label: 'Xếp chỗ' },
+    { id: 5, label: 'So sánh cách xếp' },
+    { id: 6, label: 'Chấm điểm & Phân tích' },
+    { id: 7, label: 'Đối chiếu bài làm' },
+    { id: 8, label: 'Cơ sở thuật toán' },
+  ];
+
+  return (
+    <div style={SOFT_FONT_STYLE} className="min-h-screen bg-slate-50/80 text-slate-900 flex flex-col">
+      <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab(1)}
+                className="flex items-center gap-2.5 text-left cursor-pointer"
+              >
+                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-2xs">
+                  E
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900">ExamGen</span>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[10px] font-medium">
+                      {subjectName}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate max-w-md">{examTitle}</div>
+                </div>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-medium cursor-pointer transition">
+                <Users className="w-3.5 h-3.5 text-violet-600" />
+                <span>Tải danh sách</span>
+                <input
+                  type="file"
+                  accept=".csv,.txt,.json"
+                  onChange={handleUploadStudentFile}
+                  className="hidden"
+                />
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer transition">
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Tải bảng điểm</span>
+                <input
+                  type="file"
+                  accept=".csv,.txt,.json"
+                  onChange={handleUploadScoresFile}
+                  className="hidden"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={handleResetDemoData}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium cursor-pointer transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Dữ liệu gốc</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="inline-flex items-center gap-1.5 text-slate-600">
+              <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+              <span>{importStatus}</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-full">
+              {roomList.map((r) => {
+                const isSelected = r.roomId === selectedRoomId;
+                return (
+                  <button
+                    key={r.roomId}
+                    type="button"
+                    onClick={() => handleSelectRoom(r.roomId)}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-violet-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                    }`}
+                  >
+                    {r.roomId}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <nav className="flex overflow-x-auto gap-1.5 pt-0.5">
+            {tabs.map((t) => {
+              const IconComp = t.icon;
+              const isActive = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    isActive
+                      ? 'bg-violet-600 text-white shadow-2xs font-semibold'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {IconComp && <IconComp className="w-3.5 h-3.5" />}
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+        {activeTab === 1 && (
+          <Tab1
+            onStart={() => setActiveTab(2)}
+            onNavigateTab={(id) => setActiveTab(id)}
+            onSelectDiscretePreset={handleActivateDiscreteMode}
+            baseQuestions={baseQuestions}
+            examData={examData}
+            allStudents={allStudents}
+            roomList={roomList}
+            numCodes={numCodes}
+            irtData={irtData}
+            examTitle={examTitle}
+            subjectName={subjectName}
+          />
+        )}
+
+        {activeTab === 2 && (
+          <Tab2
+            questions={questionBank}
+            setQuestions={setQuestionBank}
+            onLockBaseExam={handleLockBaseExam}
+            subjectName={subjectName}
+            setSubjectName={setSubjectName}
+          />
+        )}
+
+        {activeTab === 3 && (
+          <Tab3
+            baseQuestions={baseQuestions}
+            examData={examData}
+            setExamData={setExamData}
+            numCodes={numCodes}
+            setNumCodes={setNumCodes}
+            examTitle={`${examTitle} — ${currentRoom.roomName}`}
+            examDate={examDate}
+            subjectName={subjectName}
+            seatingData={seatingData}
+            roomConfig={roomConfig}
+            irtData={irtData}
+            onProceedSeating={() => setActiveTab(4)}
+          />
+        )}
+
+        {activeTab === 4 && (
+          <Tab4
+            rows={rows}
+            setRows={setRows}
+            cols={cols}
+            setCols={setCols}
+            radius={radius}
+            setRadius={setRadius}
+            broken={broken}
+            setBroken={setBroken}
+            seatingData={seatingData}
+            roomName={currentRoom.roomName}
+            onProceedBenchmark={() => setActiveTab(5)}
+          />
+        )}
+
+        {activeTab === 5 && (
+          <Tab5
+            rows={rows}
+            cols={cols}
+            broken={broken}
+            radius={radius}
+            numCodes={numCodes}
+            onProceedIRT={() => setActiveTab(6)}
+          />
+        )}
+
+        {activeTab === 6 && (
+          <Tab6
+            baseQuestions={baseQuestions}
+            examData={examData}
+            irtData={irtData}
+            setIrtData={setIrtData}
+          />
+        )}
+
+        {activeTab === 7 && (
+          <Tab7
+            seatingData={seatingData}
+            irtData={irtData}
+          />
+        )}
+
+        {activeTab === 8 && <Tab8 />}
+      </main>
+
+      <footer className="bg-white border-t border-slate-200/70 py-4 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
+          <span>ExamGen • Hỗ trợ soạn đề, xếp chỗ và phân tích kết quả</span>
+          <span>Hỗ trợ nạp tệp CSV, TXT và JSON</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
