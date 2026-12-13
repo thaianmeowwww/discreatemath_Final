@@ -17,6 +17,12 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest --cov=core --cov=backend --cov-branch --cov-fail-under=85
       - run: mypy core backend --ignore-missing-imports
+      - name: Run R8 profiler benchmark
+        run: python benchmarks/profile_and_optimize.py
+      - name: Run R3 mutation testing on core/permutations.py
+        run: |
+          mutmut run --paths-to-mutate=core/permutations.py --runner="pytest -q tests/test_permutations.py" || true
+          mutmut results || true
 
   lean4-verify:
     runs-on: ubuntu-latest

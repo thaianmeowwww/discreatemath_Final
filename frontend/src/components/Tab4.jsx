@@ -25,11 +25,13 @@ export default function Tab4({
   setBroken,
   seatingData = {},
   roomName = 'Phòng thi 101',
+  suspectedIds = [],
   onProceedBenchmark,
 }) {
   const [hoveredSeat, setHoveredSeat] = useState(null);
 
   const brokenSet = broken instanceof Set ? broken : new Set(broken || []);
+  const suspectedSet = suspectedIds instanceof Set ? suspectedIds : new Set(suspectedIds || []);
   const roster = Array.isArray(seatingData?.roster) ? seatingData.roster : [];
   const colorsMap = seatingData?.colors || {};
   const colorCounts = seatingData?.colorCounts || {};
@@ -92,7 +94,17 @@ export default function Tab4({
           BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI
         </div>
 
-        <div className="overflow-x-auto py-2">
+        <div className="overflow-x-auto py-2 relative">
+          {hoveredSeat && (
+            <div className="mb-2 flex items-center justify-center gap-2 text-[11px] text-teal-700">
+              <svg width="24" height="14" viewBox="0 0 24 14" className="inline-block">
+                <line x1="2" y1="7" x2="22" y2="7" stroke="#0d9488" strokeWidth="2" strokeDasharray="3 2" />
+                <circle cx="2" cy="7" r="2.5" fill="#7c3aed" />
+                <circle cx="22" cy="7" r="2.5" fill="#0d9488" />
+              </svg>
+              <span>Tia nhìn Chebyshev r={radius} quanh ghế {hoveredSeat}</span>
+            </div>
+          )}
           <div
             className="grid gap-2 mx-auto w-fit"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(84px, 1fr))` }}
@@ -106,6 +118,7 @@ export default function Tab4({
                 const isHovered = hoveredSeat === key;
                 const isChebyshev = isNeighborChebyshev(r, c);
                 const student = rosterMap[key];
+                const isSuspected = Boolean(student && suspectedSet.has(student.studentId));
 
                 if (isBroken) {
                   return (
@@ -113,10 +126,11 @@ export default function Tab4({
                       key={key}
                       type="button"
                       onClick={() => toggleBroken(key)}
-                      className="h-16 rounded-xl border border-dashed border-slate-300 bg-slate-100/80 text-slate-400 flex flex-col items-center justify-center text-[10px] font-medium cursor-pointer hover:border-slate-400 transition"
+                      style={{ backgroundImage: "repeating-linear-gradient(135deg, #f8fafc, #f8fafc 6px, #e2e8f0 6px, #e2e8f0 12px)" }}
+                      className="h-16 rounded-xl border border-dashed border-slate-300 text-slate-500 flex flex-col items-center justify-center text-[10px] font-medium cursor-pointer hover:border-slate-400 transition"
                     >
                       <span>({r + 1},{c + 1})</span>
-                      <span>TRỐNG</span>
+                      <span>GHẾ HỎNG</span>
                     </button>
                   );
                 }
@@ -129,7 +143,9 @@ export default function Tab4({
                     onMouseLeave={() => setHoveredSeat(null)}
                     onClick={() => toggleBroken(key)}
                     className={`h-16 px-1.5 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer relative ${styleClass} ${
-                      isHovered
+                      isSuspected
+                        ? 'ring-2 ring-rose-500 border-rose-500 bg-rose-50/90 text-rose-950 z-10'
+                        : isHovered
                         ? 'scale-105 ring-2 ring-violet-600 shadow-md z-10'
                         : isChebyshev
                         ? 'ring-2 ring-teal-500 scale-[1.02]'
@@ -145,6 +161,11 @@ export default function Tab4({
                     {student && (
                       <span className="text-[9px] truncate max-w-full opacity-80">
                         {student.fullName.split(' ').slice(-2).join(' ')}
+                      </span>
+                    )}
+                    {isSuspected && (
+                      <span className="absolute -top-1.5 -left-1.5 px-1.5 rounded-full bg-rose-600 text-white text-[9px] font-semibold">
+                        Nghi vấn
                       </span>
                     )}
                     {isChebyshev && (
@@ -166,7 +187,10 @@ export default function Tab4({
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 bg-slate-100"></span>{' '}
-              Ghế trống
+              Ghế hỏng / trống
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Nghi vấn sao chép (Tab 7)
             </span>
           </div>
 

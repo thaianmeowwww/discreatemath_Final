@@ -1,5 +1,13 @@
 import math
-from core.permutations import count_derangements, fisher_yates_shuffle, generate_deranged_codes
+from core.permutations import (
+    count_derangements,
+    fisher_yates_shuffle,
+    generate_deranged_codes,
+    generate_permutation_code,
+    gilbert_varshamov_bound,
+    martinez_derangement,
+    singleton_bound,
+)
 from core.question_generator import generate_parameterized_question, generate_question_bank
 
 
@@ -23,8 +31,32 @@ def test_fisher_yates_chi_square_uniformity():
     assert len(counts) == 24
     expected = n_trials / 24.0
     chi2 = sum((c - expected) ** 2 / expected for c in counts.values())
-    # Bậc tự do df = 23, ngưỡng p = 0.05 là ~35.17; với Fisher-Yates chuẩn chi2 thường < 40
     assert chi2 < 45.0
+
+
+def test_martinez_derangement_uniformity():
+    """Kiểm định thuật toán Martínez-Panholzer-Prodinger (2008) trên q = 4 (D_4 = 9)."""
+    n_trials = 9000
+    counts = {}
+    items = [1, 2, 3, 4]
+    for s in range(n_trials):
+        perm = tuple(martinez_derangement(items, seed=s))
+        assert all(perm[i] != items[i] for i in range(4))
+        counts[perm] = counts.get(perm, 0) + 1
+
+    assert len(counts) == 9
+    expected = n_trials / 9.0
+    chi2 = sum((c - expected) ** 2 / expected for c in counts.values())
+    assert chi2 < 20.0
+
+
+def test_permutation_code_and_bounds():
+    res = generate_permutation_code(num_questions=10, num_codes=6, min_distance=8, seed=42)
+    assert res["num_codes"] == 6
+    assert res["min_distance"] >= 8
+    assert res["gv_bound"] <= res["singleton_bound"]
+    assert gilbert_varshamov_bound(6, 4) >= 1
+    assert singleton_bound(6, 4) == math.factorial(6) // math.factorial(3)
 
 
 def test_generate_24_codes_3000_questions_fast():

@@ -390,7 +390,7 @@ export default function Tab2({
 
         <button
           type="button"
-          onClick={() => setQuestions?.(generateQuestionBank(safeQuestions.length + 200))}
+          onClick={() => setQuestions?.(generateQuestionBank(Math.max(3000, safeQuestions.length)))}
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer transition"
         >
           <PlusCircle className="w-4 h-4 text-violet-600" />

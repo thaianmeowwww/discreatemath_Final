@@ -1,5 +1,5 @@
 // src/App.jsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home } from 'lucide-react';
 import {
   DISCRETE_MATH_EXAM_META,
@@ -13,7 +13,9 @@ import {
   simulateAndAnalyzeIRT,
   parseStudentListFile,
   parseScoresOrResponsesFile,
+  detectCollusionWollack,
 } from './core/examgenCore';
+import { checkBackendHealth, fetchQuestionBank3000 } from './services/api';
 import Tab1 from './components/Tab1';
 import Tab2 from './components/Tab2';
 import Tab3 from './components/Tab3';
@@ -44,24 +46,84 @@ export default function App() {
     'Có sẵn dữ liệu mẫu — bạn có thể tải dữ liệu mới bất cứ lúc nào'
   );
 
+  const [backendOnline, setBackendOnline] = useState(false);
+  const [demoRoomOverride, setDemoRoomOverride] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const ok = await checkBackendHealth();
+      if (!active || !ok) return;
+      setBackendOnline(true);
+      try {
+        const res = await fetchQuestionBank3000(3000);
+        if (active && Array.isArray(res?.questions) && res.questions.length > 0) {
+          setQuestionBank(res.questions);
+          setImportStatus(`Đã kết nối FastAPI Backend — Nạp ${res.questions.length.toLocaleString()} câu hỏi (N1)`);
+        }
+      } catch {
+        // Fallback giữ nguyên dữ liệu demo nội bộ
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLoadDemoPreset = (mode) => {
+    if (mode === '40seats') {
+      const demo40 = Array.from({ length: 40 }, (_, i) => ({
+        studentId: `SV${String(i + 1).padStart(3, '0')}`,
+        fullName: `Thí sinh Mẫu ${i + 1}`,
+        roomId: 'P01',
+      }));
+      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
+      setAllStudents(demo40);
+      setSelectedRoomId('P01');
+      setRows(5);
+      setCols(8);
+      setBroken(new Set());
+      setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40, uploadedScores));
+      setImportStatus('Đã kích hoạt Demo 40 chỗ (1 phòng 5×8)');
+    } else if (mode === '200students') {
+      const demo200 = Array.from({ length: 200 }, (_, i) => ({
+        studentId: `SV${String(i + 1).padStart(3, '0')}`,
+        fullName: `Thí sinh Mẫu ${i + 1}`,
+        roomId: `P0${Math.floor(i / 40) + 1}`,
+      }));
+      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
+      setAllStudents(demo200);
+      setSelectedRoomId('P01');
+      setRows(5);
+      setCols(8);
+      setBroken(new Set());
+      setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200, uploadedScores));
+      setImportStatus('Đã kích hoạt Demo 200 thí sinh (5 phòng × 40 chỗ)');
+    }
+  };
+
+
   const [numCodes, setNumCodes] = useState(6);
   const [examData, setExamData] = useState(() =>
     generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, DISCRETE_MATH_QUESTIONS.length, 'latin')
   );
 
   const roomList = useMemo(() => {
+    const baseRooms = demoRoomOverride
+      ? DISCRETE_MATH_ROOMS.map((r) => ({ ...r, ...demoRoomOverride }))
+      : DISCRETE_MATH_ROOMS;
     const extraRooms = Array.from(new Set(allStudents.map((s) => s.roomId).filter(Boolean)))
-      .filter((rid) => !DISCRETE_MATH_ROOMS.some((r) => r.roomId === rid))
+      .filter((rid) => !baseRooms.some((r) => r.roomId === rid))
       .map((rid) => ({
         roomId: rid,
         roomName: `Phòng ${rid}`,
-        rows: 5,
-        cols: 6,
+        rows: demoRoomOverride?.rows || 5,
+        cols: demoRoomOverride?.cols || 6,
         radius: 1,
         brokenSeats: [],
       }));
-    return [...DISCRETE_MATH_ROOMS, ...extraRooms];
-  }, [allStudents]);
+    return [...baseRooms, ...extraRooms];
+  }, [allStudents, demoRoomOverride]);
 
   const [selectedRoomId, setSelectedRoomId] = useState('P01');
   const currentRoom = useMemo(
@@ -84,6 +146,7 @@ export default function App() {
     [rows, cols, radius, broken, roomStudents]
   );
 
+
   const roomConfig = useMemo(
     () => ({ rows, cols, radius, brokenSeats: broken }),
     [rows, cols, radius, broken]
@@ -97,6 +160,16 @@ export default function App() {
       []
     )
   );
+
+  const suspectedIds = useMemo(() => {
+    const res = detectCollusionWollack(seatingData?.roster || [], irtData?.students || [], 3.0);
+    const ids = new Set();
+    (res?.flaggedPairs || []).forEach((p) => {
+      if (p.s1) ids.add(p.s1);
+      if (p.s2) ids.add(p.s2);
+    });
+    return ids;
+  }, [seatingData, irtData]);
 
   const handleSelectRoom = (roomId) => {
     const target = roomList.find((r) => r.roomId === roomId);
@@ -219,6 +292,7 @@ export default function App() {
   };
 
   const handleResetDemoData = () => {
+    setDemoRoomOverride(null);
     setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
     setSubjectName(DISCRETE_MATH_EXAM_META.subjectName);
     setExamDate(DISCRETE_MATH_EXAM_META.examDate);
@@ -307,6 +381,26 @@ export default function App() {
                   className="hidden"
                 />
               </label>
+
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${backendOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                {backendOnline ? 'FastAPI Online' : 'Local Fallback'}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => handleLoadDemoPreset('40seats')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-medium cursor-pointer transition"
+              >
+                <span>Demo 40 chỗ</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleLoadDemoPreset('200students')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-medium cursor-pointer transition"
+              >
+                <span>Demo 200 TS</span>
+              </button>
 
               <button
                 type="button"
@@ -426,6 +520,7 @@ export default function App() {
             setBroken={setBroken}
             seatingData={seatingData}
             roomName={currentRoom.roomName}
+            suspectedIds={suspectedIds}
             onProceedBenchmark={() => setActiveTab(5)}
           />
         )}
@@ -437,6 +532,7 @@ export default function App() {
             broken={broken}
             radius={radius}
             numCodes={numCodes}
+            examData={examData}
             onProceedIRT={() => setActiveTab(6)}
           />
         )}

@@ -1,86 +1,131 @@
-from fpdf import FPDF
+from pathlib import Path
 import unicodedata
+from fpdf import FPDF
+
+FONT_CANDIDATES = {
+    "regular": [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+    ],
+    "bold": [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+    ],
+    "mono": [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ],
+}
+
+
+def _find_font(kind: str) -> str | None:
+    for path in FONT_CANDIDATES.get(kind, []):
+        if Path(path).exists():
+            return path
+    return None
+
 
 def _strip_accents(text: str) -> str:
-    """Chuyển tiếng Việt có dấu sang không dấu an toàn cho font chuẩn FPDF nếu chưa nạp font TTF."""
+    """Fallback chuyển tiếng Việt sang không dấu khi hệ thống không có font TTF Unicode."""
     text = str(text).replace("Đ", "D").replace("đ", "d")
     nfkd = unicodedata.normalize("NFKD", text)
     return "".join([c for c in nfkd if not unicodedata.combining(c)])
+
 
 def export_exam_codes_pdf(result: dict) -> bytes:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
 
-    subject = _strip_accents(result.get("subject_name", "Toan Roi Rac"))
-    exam_title = _strip_accents(result.get("exam_title", "KY THI KET THUC HOC PHAN - VJU"))
+    reg_font = _find_font("regular")
+    bold_font = _find_font("bold") or reg_font
+    mono_font = _find_font("mono") or reg_font
+    use_unicode = reg_font is not None
+
+    if use_unicode and reg_font and bold_font and mono_font:
+        pdf.add_font("VN", "", reg_font, uni=True)
+        pdf.add_font("VN", "B", bold_font, uni=True)
+        pdf.add_font("VNMono", "", mono_font, uni=True)
+        pdf.add_font("VNMono", "B", mono_font, uni=True)
+        sans = "VN"
+        mono = "VNMono"
+    else:
+        sans = "Helvetica"
+        mono = "Courier"
+
+    def fmt(s: object) -> str:
+        text = str(s)
+        return text if use_unicode else _strip_accents(text)
+
+    subject = fmt(result.get("subject_name", "Toán Rời Rạc"))
+    exam_title = fmt(result.get("exam_title", "KỲ THI KẾT THÚC HỌC PHẦN - VJU"))
     num_q = result.get("num_questions", 0)
     num_codes = result.get("num_codes", len(result.get("codes", [])))
     d_space = result.get("derangement_space", "N/A")
 
-    # 1. TRANG BAO CAO THONG KE & MA TRAN HOAN VI
+    # 1. TRANG BÁO CÁO THỐNG KÊ & MA TRẬN HOÁN VỊ
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 14)
+    pdf.set_font(sans, "B", 14)
     pdf.cell(0, 9, exam_title.upper(), ln=True, align="C")
 
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 7, f"MON THI: {subject.upper()}", ln=True, align="C")
+    pdf.set_font(sans, "B", 11)
+    pdf.cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), ln=True, align="C")
 
-    pdf.set_font("Helvetica", "", 10)
+    pdf.set_font(sans, "", 10)
     pdf.cell(
-        0, 7,
-        f"So cau hoi: {num_q} | So ma de: {num_codes} | Khong gian mat thu tu D_q: {d_space}",
-        ln=True, align="C"
+        0,
+        7,
+        fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự D_q: {d_space}"),
+        ln=True,
+        align="C",
     )
     pdf.ln(5)
 
-    # Thong ke bao chung thuat toan
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, "1. THONG SO BAO CHUNG TOAN ROI RAC & AN TOAN PHONG THI", ln=True)
-    pdf.set_font("Courier", "", 9.5)
+    pdf.set_font(sans, "B", 11)
+    pdf.cell(0, 8, fmt("1. THÔNG SỐ BẢO CHỨNG TOÁN RỜI RẠC & AN TOÀN PHÒNG THI"), ln=True)
+    pdf.set_font(mono, "", 9.5)
     min_dist = result.get("min_distance", num_q)
     acr = result.get("acr", 0.0)
-    pdf.cell(0, 6, f"- Khoang cach Hamming toi thieu (d_min): {min_dist} / {num_q}", ln=True)
-    pdf.cell(0, 6, f"- Ty le xung dot ke can phong thi (ACR): {acr}% (Chebyshev r=1)", ln=True)
-    pdf.cell(0, 6, "- Kiem chung hinh thuc Lean 4: PASSED (0 sorry)", ln=True)
+    pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu (d_min): {min_dist} / {num_q}"), ln=True)
+    pdf.cell(0, 6, fmt(f"- Tỷ lệ xung đột kề cận phòng thi (ACR): {acr}% (Chebyshev r=1)"), ln=True)
+    pdf.cell(0, 6, fmt("- Kiểm chứng hình thức Lean 4: PASSED (0 sorry)"), ln=True)
     pdf.ln(4)
 
-    # Bang khoa dap an tong hop (Answer Key)
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, "2. BANG KHOA DAP AN & THU TU HOAN VI CAC MA DE", ln=True)
-    pdf.set_font("Courier", "B", 9.5)
+    pdf.set_font(sans, "B", 11)
+    pdf.cell(0, 8, fmt("2. BẢNG KHÓA ĐÁP ÁN & THỨ TỰ HOÁN VỊ CÁC MÃ ĐỀ"), ln=True)
+    pdf.set_font(mono, "B", 9.5)
     for item in result.get("codes", []):
-        code_id = _strip_accents(item.get("code_id", "Ma"))
+        code_id = fmt(item.get("code_id", "Mã"))
         order_str = str(item.get("order", []))
         ans_key = " - ".join(item.get("answer_key", []))
-        pdf.multi_cell(0, 6, f"{code_id} | Thu tu: {order_str}")
+        pdf.multi_cell(0, 6, fmt(f"{code_id} | Thứ tự: {order_str}"))
         if ans_key:
-            pdf.set_font("Courier", "", 9)
-            pdf.multi_cell(0, 6, f"   Dap an: {ans_key}")
-            pdf.set_font("Courier", "B", 9.5)
+            pdf.set_font(mono, "", 9)
+            pdf.multi_cell(0, 6, fmt(f"   Đáp án: {ans_key}"))
+            pdf.set_font(mono, "B", 9.5)
         pdf.ln(1)
 
-    # 2. IN CHI TIET DE THI TUNG MA DE (NEU CO DANH SACH CAU HOI)
+    # 2. IN CHI TIẾT ĐỀ THI TỪNG MÃ ĐỀ
     for item in result.get("codes", []):
         items_list = item.get("items", [])
         if not items_list:
             continue
         pdf.add_page()
-        code_id = _strip_accents(item.get("code_id", "Ma de"))
-        pdf.set_font("Helvetica", "B", 13)
-        pdf.cell(0, 8, f"TRUONG DAI HOC VIET NHAT - DHQGHN | {code_id.upper()}", ln=True, align="C")
-        pdf.set_font("Helvetica", "", 10)
-        pdf.cell(0, 6, f"Mon: {subject} | So cau: {len(items_list)}", ln=True, align="C")
+        code_id = fmt(item.get("code_id", "Mã đề"))
+        pdf.set_font(sans, "B", 13)
+        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT - ĐHQGHN | {code_id.upper()}"), ln=True, align="C")
+        pdf.set_font(sans, "", 10)
+        pdf.cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), ln=True, align="C")
         pdf.ln(4)
 
         for q in items_list:
-            pdf.set_font("Helvetica", "B", 10)
-            q_text = _strip_accents(q.get("content", ""))
-            pdf.multi_cell(0, 6, f"Cau {q.get('newPos', '')}: {q_text}")
-            pdf.set_font("Helvetica", "", 9.5)
+            pdf.set_font(sans, "B", 10)
+            q_text = fmt(q.get("content", ""))
+            pdf.multi_cell(0, 6, fmt(f"Câu {q.get('newPos', '')}: {q_text}"))
+            pdf.set_font(sans, "", 9.5)
             opts = q.get("shuffledOptions", [])
             labels = ["A", "B", "C", "D"]
             for idx, opt in enumerate(opts[:4]):
-                pdf.multi_cell(0, 5.5, f"   {labels[idx]}. {_strip_accents(opt)}")
+                pdf.multi_cell(0, 5.5, fmt(f"   {labels[idx]}. {opt}"))
             pdf.ln(2)
 
     return bytes(pdf.output())

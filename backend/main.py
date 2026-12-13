@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+import csv
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -14,6 +17,8 @@ from core.irt import estimate_2pl_em
 from core.permutations import generate_deranged_codes
 from core.question_generator import generate_parameterized_question
 from core.seating import solve_balanced_dsatur
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 app = FastAPI(
     title="VJU ExamGen API",
@@ -34,6 +39,64 @@ app.add_middleware(
 @app.get("/api/v1/health")
 def health_check():
     return {"status": "ok", "service": "VJU ExamGen Backend", "core_pure_python": True}
+
+
+@app.get("/api/v1/questions/bank")
+def api_get_question_bank(limit: int = Query(default=3000, ge=1, le=5000)):
+    csv_path = DATA_DIR / "questions_3000.csv"
+    if not csv_path.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy data/questions_3000.csv.")
+
+    questions = []
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for idx, row in enumerate(reader):
+            if idx >= limit:
+                break
+            ans_letter = str(row.get("answer", "A")).strip().upper()
+            ans_idx = {"A": 0, "B": 1, "C": 2, "D": 3}.get(ans_letter, 0)
+            questions.append(
+                {
+                    "id": row.get("id", f"Q{idx + 1:04d}"),
+                    "topic": row.get("topic", "Tổng hợp"),
+                    "level": row.get("level", "Thông hiểu"),
+                    "mode": "abcd",
+                    "content": row.get("content", ""),
+                    "options": [
+                        row.get("opt_a", ""),
+                        row.get("opt_b", ""),
+                        row.get("opt_c", ""),
+                        row.get("opt_d", ""),
+                    ],
+                    "answer": ans_idx,
+                    "answerLetter": ans_letter,
+                }
+            )
+    return {"total": len(questions), "questions": questions}
+
+
+@app.get("/api/v1/grading/sample-responses")
+def api_get_sample_responses(limit: int = Query(default=500, ge=1, le=2000)):
+    csv_path = DATA_DIR / "responses_500.csv"
+    if not csv_path.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy data/responses_500.csv.")
+
+    rows = []
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        q_cols = [c for c in (reader.fieldnames or []) if c.startswith("q")]
+        for idx, row in enumerate(reader):
+            if idx >= limit:
+                break
+            rows.append(
+                {
+                    "student_id": row.get("student_id", f"SV{idx + 1:04d}"),
+                    "exam_code": row.get("exam_code", "101"),
+                    "room_id": row.get("room_id", "P01"),
+                    "binary_responses": [int(row[c]) for c in q_cols],
+                }
+            )
+    return {"total": len(rows), "num_items": len(q_cols) if rows else 0, "responses": rows}
 
 
 @app.post("/api/v1/questions/import")
@@ -61,7 +124,9 @@ def api_import_questions(req: QuestionsImportRequest):
 @app.post("/api/v1/exams/generate")
 def api_generate_exams(req: GenerateExamRequest):
     try:
-        return generate_deranged_codes(req.num_questions, req.num_codes, req.seed)
+        return generate_deranged_codes(
+            req.num_questions, req.num_codes, req.seed, min_distance=req.min_distance
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -88,7 +153,9 @@ def api_optimize_seating(req: SeatingRequest):
 @app.post("/api/v1/exams/export-pdf")
 def api_export_pdf(req: GenerateExamRequest):
     try:
-        data = generate_deranged_codes(req.num_questions, req.num_codes, req.seed)
+        data = generate_deranged_codes(
+            req.num_questions, req.num_codes, req.seed, min_distance=req.min_distance
+        )
         pdf_bytes = export_exam_codes_pdf(data)
         return Response(
             content=pdf_bytes,

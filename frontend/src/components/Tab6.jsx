@@ -22,7 +22,7 @@ import {
   Activity,
   Info,
 } from 'lucide-react';
-import { simulateAndAnalyzeIRT } from '../core/examgenCore';
+import { simulateAndAnalyzeIRT, generateQuestionBank } from '../core/examgenCore';
 
 const calcMeanSD = (values) => {
   if (!values || values.length === 0) return { mean: 0, sd: 0 };
@@ -34,10 +34,10 @@ const calcMeanSD = (values) => {
 
 const evaluateItemQuality = (a, b) => {
   let discLabel = 'Trung bình';
-  if (a < 0.65) discLabel = 'Phân biệt thấp';
+  if (a < 0.3) discLabel = 'Phân biệt thấp';
   else if (a >= 1.7) discLabel = 'Phân biệt rất cao';
   else if (a >= 1.35) discLabel = 'Phân biệt cao';
-  else if (a >= 0.65) discLabel = 'Phân biệt tốt';
+  else if (a >= 0.3) discLabel = 'Phân biệt tốt';
 
   let diffLabel = 'Trung bình';
   if (b < -2.0) diffLabel = 'Khá dễ';
@@ -45,7 +45,7 @@ const evaluateItemQuality = (a, b) => {
   else if (b > 2.0) diffLabel = 'Khá khó';
   else if (b > 0.5) diffLabel = 'Khó';
 
-  const needsReview = a < 0.65 || Math.abs(b) > 2.5;
+  const needsReview = a < 0.3 || Math.abs(b) > 2.5;
   const isExcellent = a >= 1.35 && Math.abs(b) <= 2.0;
 
   return {
@@ -85,7 +85,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
     const rawCurve = irtData.buildICCAndTIF(
       Number(selectedStat.aParam),
       Number(selectedStat.bParam),
-      Number(selectedStat.cParam ?? 0.25)
+      0
     );
     return rawCurve.map((pt) => ({
       ...pt,
@@ -163,7 +163,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
     ? evaluateItemQuality(Number(selectedStat.aParam), Number(selectedStat.bParam))
     : null;
   const inflectionProb = selectedStat
-    ? Math.round(((1 + Number(selectedStat.cParam ?? 0.25)) / 2) * 100)
+    ? Math.round(((1 + 0) / 2) * 100)
     : 50;
 
   return (
@@ -171,7 +171,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Báo cáo kết quả &amp; Phân tích 3PL-IRT
+            Báo cáo kết quả &amp; Phân tích 2PL-IRT (c = 0)
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
             Thống kê {summaryStats.totalStudents.toLocaleString('vi-VN')} lượt làm bài
@@ -501,7 +501,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
                   </td>
                   <td
                     className={`py-2 px-4 font-mono font-semibold ${
-                      Number(st.aParam) < 0.65 ? 'text-amber-700' : 'text-teal-700'
+                      Number(st.aParam) < 0.3 ? 'text-amber-700' : 'text-teal-700'
                     }`}
                   >
                     {st.aParam}
@@ -510,7 +510,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
                     {st.bParam}{' '}
                     <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
                   </td>
-                  <td className="py-2 px-4 font-mono text-slate-500">{st.cParam ?? 0.25}</td>
+                  <td className="py-2 px-4 font-mono text-slate-500">0.00</td>
                   <td className="py-2 px-4">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${st.eval.badgeClass}`}

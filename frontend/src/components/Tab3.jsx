@@ -275,6 +275,17 @@ export default function Tab3({
                 max="24"
                 value={numCodes}
                 onChange={(e) => setNumCodes?.(Math.max(2, Math.min(24, Number(e.target.value))))}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-600 mb-1">Khoảng cách tối thiểu d_min</label>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(2, baseQuestions.length || 100)}
+                value={minDistance}
+                onChange={(e) => setMinDistance(Math.max(1, Number(e.target.value)))}
+                className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
               />
             </div>

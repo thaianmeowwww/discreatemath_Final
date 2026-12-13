@@ -19,8 +19,25 @@ export default function Tab5({
   broken = new Set(),
   radius = 1,
   numCodes = 6,
+  examData = {},
   onProceedIRT,
 }) {
+  const dMinStats = useMemo(() => {
+    const matrix = examData?.hammingMatrix || [];
+    if (matrix.length < 2) return { dMin: examData?.numQuestions || 0, avgD: examData?.numQuestions || 0 };
+    const dists = [];
+    for (let i = 0; i < matrix.length; i++) {
+      for (let j = i + 1; j < matrix.length; j++) {
+        dists.push(matrix[i][j]);
+      }
+    }
+    if (dists.length === 0) return { dMin: 0, avgD: 0 };
+    return {
+      dMin: Math.min(...dists),
+      avgD: (dists.reduce((a, b) => a + b, 0) / dists.length).toFixed(1),
+    };
+  }, [examData]);
+
   const comparison = useMemo(
     () =>
       compareSeatingStrategies(
@@ -64,7 +81,7 @@ export default function Tab5({
               onClick={onProceedIRT}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
             >
-              <span>Chấm 3PL-IRT &amp; ĐGNL</span>
+              <span>Chấm 2PL-IRT &amp; ĐGNL</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}

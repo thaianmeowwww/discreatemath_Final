@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 from pydantic import BaseModel, Field
 
 
@@ -6,6 +6,9 @@ class GenerateExamRequest(BaseModel):
     num_questions: int = Field(..., ge=2, le=100, description="Số câu hỏi mỗi đề (2..100)")
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
     seed: int = Field(default=42, description="Hạt giống ngẫu nhiên tái lập kết quả")
+    min_distance: Optional[int] = Field(
+        default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu d_min giữa các mã đề"
+    )
 
 
 class SeatingRequest(BaseModel):

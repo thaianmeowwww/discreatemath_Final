@@ -743,7 +743,7 @@ export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(),
 }
 
 /**
- * Mô phỏng hoặc ghép dữ liệu điểm/đáp án thật (uploadedScores) vào 3PL-IRT
+ * Mô phỏng hoặc ghép dữ liệu điểm/đáp án thật (uploadedScores) vào 2PL-IRT
  */
 export function simulateAndAnalyzeIRT(
   numStudents = 112,
@@ -884,7 +884,7 @@ export function simulateAndAnalyzeIRT(
     count: students.filter((s) => s.theta >= bin.min && s.theta < bin.max).length,
   }));
 
-  const buildICCAndTIF = (a = 1.2, b = 0.0, c = 0.25) => {
+  const buildICCAndTIF = (a = 1.2, b = 0.0, c = 0.0) => {
     const points = [];
     for (let t = -3.0; t <= 3.01; t += 0.3) {
       const theta = Number(t.toFixed(1));
@@ -893,7 +893,7 @@ export function simulateAndAnalyzeIRT(
       const tif = questions.reduce((sum, qItem) => {
         const qa = Number(qItem.aParam || 1.1);
         const qb = Number(qItem.bParam || 0.0);
-        const qc = Number(qItem.cParam !== undefined ? qItem.cParam : 0.25);
+        const qc = 0.0;
         const qp = qc + (1 - qc) / (1 + Math.exp(-qa * (theta - qb)));
         const num = qa * qa * Math.pow(qp - qc, 2) * (1 - qp);
         const den = Math.pow(1 - qc, 2) * Math.max(0.01, qp);
