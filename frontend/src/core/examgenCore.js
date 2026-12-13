@@ -853,7 +853,11 @@ export function simulateAndAnalyzeIRT(
     return {
       studentId: preset.studentId,
       fullName: preset.fullName || matchedScore?.fullName || `Thí sinh #${idx + 1}`,
-      roomId: preset.roomId || 'P01',
+      roomId: preset.roomId || matchedScore?.roomId || 'P01',
+      sessionId:
+        preset.sessionId ||
+        matchedScore?.sessionId ||
+        `Đợt ${(idx % 3) + 1}`,
       theta,
       correctCount: matchedScore?.correctCount ?? correctCount,
       rawScore: finalRawScore,

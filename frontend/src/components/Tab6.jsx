@@ -21,6 +21,8 @@ import {
   BarChart3,
   Target,
   Info,
+  Building2,
+  Layers,
 } from 'lucide-react';
 import { simulateAndAnalyzeIRT } from '../core/examgenCore';
 
@@ -36,7 +38,7 @@ const quantileSorted = (sorted, q) => {
 
 const calcScoreSummary = (scores) => {
   if (!scores.length) {
-    return { n: 0, mean: 0, median: 0, sd: 0, q1: 0, q3: 0, iqr: 0 };
+    return { n: 0, mean: 0, median: 0, sd: 0, q1: 0, q3: 0, iqr: 0, below5Pct: 0, above8Pct: 0 };
   }
   const sorted = [...scores].sort((a, b) => a - b);
   const n = sorted.length;
@@ -45,7 +47,19 @@ const calcScoreSummary = (scores) => {
   const q1 = quantileSorted(sorted, 0.25);
   const median = quantileSorted(sorted, 0.5);
   const q3 = quantileSorted(sorted, 0.75);
-  return { n, mean, median, sd: Math.sqrt(variance), q1, q3, iqr: q3 - q1 };
+  const below5 = sorted.filter((v) => v < 5.0).length;
+  const above8 = sorted.filter((v) => v >= 8.0).length;
+  return {
+    n,
+    mean,
+    median,
+    sd: Math.sqrt(variance),
+    q1,
+    q3,
+    iqr: q3 - q1,
+    below5Pct: Number(((below5 / n) * 100).toFixed(1)),
+    above8Pct: Number(((above8 / n) * 100).toFixed(1)),
+  };
 };
 
 const evaluateItemQuality = (a, b) => {
@@ -68,9 +82,23 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
   const [selectedQIdx, setSelectedQIdx] = useState(0);
   const [itemFilter, setItemFilter] = useState('all');
   const [percentileGroup, setPercentileGroup] = useState('top10');
+  const [selectedSession, setSelectedSession] = useState('all');
 
   const itemStats = irtData?.itemStats || [];
-  const students = irtData?.students || [];
+  const allStudents = irtData?.students || [];
+
+  const sessionOptions = useMemo(() => {
+    const set = new Set(allStudents.map((s, idx) => s.sessionId || `Đợt ${(idx % 3) + 1}`));
+    return ['all', ...Array.from(set).sort()];
+  }, [allStudents]);
+
+  const students = useMemo(() => {
+    if (selectedSession === 'all') return allStudents;
+    return allStudents.filter(
+      (s, idx) => (s.sessionId || `Đợt ${(idx % 3) + 1}`) === selectedSession
+    );
+  }, [allStudents, selectedSession]);
+
   const selectedStat = itemStats[selectedQIdx] || itemStats[0] || null;
 
   const stats = useMemo(() => {
@@ -103,36 +131,83 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
       return { range: `${low}–${high}`, count };
     });
 
+    // Thống kê liên phòng
     const roomMap = new Map();
     students.forEach((s) => {
       const rid = s.roomId || 'P01';
       if (!roomMap.has(rid)) roomMap.set(rid, []);
       roomMap.get(rid).push(Number(s.rawScore || 0));
     });
-    const roomMeans = Array.from(roomMap.entries())
-      .map(([roomId, list]) => ({
-        room: `${roomId} (N=${list.length})`,
-        avg: Number((list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)),
-      }))
-      .sort((a, b) => b.avg - a.avg);
+    const roomRows = Array.from(roomMap.entries())
+      .map(([roomId, list]) => {
+        const s = calcScoreSummary(list);
+        return {
+          roomId,
+          label: `${roomId} (N=${s.n})`,
+          n: s.n,
+          mean: Number(s.mean.toFixed(2)),
+          median: Number(s.median.toFixed(2)),
+          sd: Number(s.sd.toFixed(2)),
+          iqr: Number(s.iqr.toFixed(2)),
+          below5Pct: s.below5Pct,
+          above8Pct: s.above8Pct,
+        };
+      })
+      .sort((a, b) => b.mean - a.mean);
 
-    const evaluatedItems = itemStats.map((st, originalIdx) => ({
-      ...st,
-      originalIdx,
-      eval: evaluateItemQuality(Number(st.aParam), Number(st.bParam)),
-    }));
+    // Thống kê theo đợt (tính trên toàn bộ thí sinh để so sánh giữa các đợt)
+    const sessionMap = new Map();
+    allStudents.forEach((s, idx) => {
+      const sid = s.sessionId || `Đợt ${(idx % 3) + 1}`;
+      if (!sessionMap.has(sid)) sessionMap.set(sid, []);
+      sessionMap.get(sid).push(Number(s.rawScore || 0));
+    });
+    const sessionRows = Array.from(sessionMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([sessionId, list]) => {
+        const s = calcScoreSummary(list);
+        return {
+          sessionId,
+          label: `${sessionId} (N=${s.n})`,
+          n: s.n,
+          mean: Number(s.mean.toFixed(2)),
+          median: Number(s.median.toFixed(2)),
+          sd: Number(s.sd.toFixed(2)),
+          iqr: Number(s.iqr.toFixed(2)),
+          below5Pct: s.below5Pct,
+          above8Pct: s.above8Pct,
+        };
+      });
+
+    // Thống kê theo câu hỏi (cập nhật theo tập thí sinh đang lọc)
+    const evaluatedItems = itemStats.map((st, originalIdx) => {
+      const hasResp = students.some((s) => Array.isArray(s.responses) && s.responses[originalIdx] !== undefined);
+      const correctHits = hasResp
+        ? students.reduce((acc, s) => acc + (s.responses?.[originalIdx] ? 1 : 0), 0)
+        : Math.round(Number(st.pDifficulty || 0) * desc.n);
+      const pRate = desc.n > 0 ? correctHits / desc.n : Number(st.pDifficulty || 0);
+      return {
+        ...st,
+        originalIdx,
+        correctHits,
+        totalAttempts: desc.n,
+        pPct: Number((pRate * 100).toFixed(1)),
+        eval: evaluateItemQuality(Number(st.aParam), Number(st.bParam)),
+      };
+    });
     const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
 
     return {
       desc,
       tierData,
       scoreBins,
-      roomMeans,
+      roomRows,
+      sessionRows,
       evaluatedItems,
       reviewCount,
       goodCount: evaluatedItems.length - reviewCount,
     };
-  }, [students, itemStats]);
+  }, [students, allStudents, itemStats]);
 
   const percentileData = useMemo(() => {
     const sorted = [...students].sort(
@@ -205,11 +280,12 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
     const questions = baseQuestions.length ? baseQuestions : itemStats;
     setIrtData?.(simulateAndAnalyzeIRT(size, questions));
     setSelectedQIdx(0);
+    setSelectedSession('all');
   };
 
   return (
     <div className="space-y-6 leading-relaxed">
-      {/* KHỐI 1: THỐNG KÊ MÔ TẢ ĐIỂM SỐ (THEO MẪU BÁO CÁO KHẢO THÍ) */}
+      {/* KHỐI 1: TỔNG QUAN ĐIỂM SỐ */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -221,14 +297,28 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
             </h3>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleRunSimulation(2000)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
-          >
-            <Play className="w-3.5 h-3.5" />
-            <span>Mô phỏng 2.000 lượt</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedSession}
+              onChange={(e) => setSelectedSession(e.target.value)}
+              className="px-3 py-2 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800"
+            >
+              {sessionOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt === 'all' ? 'Tất cả các đợt' : opt}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => handleRunSimulation(2000)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Mô phỏng 2.000 lượt</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
@@ -268,7 +358,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div>
             <h4 className="font-bold text-xs text-slate-900 mb-2 flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-violet-600" />
@@ -305,33 +395,140 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
               </ResponsiveContainer>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div>
-            <h4 className="font-bold text-xs text-slate-900 mb-2">
-              Điểm trung bình theo phòng thi
-            </h4>
-            <div className="h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.roomMeans}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                  <XAxis dataKey="room" tick={{ fontSize: 9.5 }} />
-                  <YAxis domain={[0, 10]} tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="avg" name="Điểm TB" fill="#0F4C81" radius={[5, 5, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+      {/* KHỐI 2: THỐNG KÊ LIÊN PHÒNG */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+          <Building2 className="w-4 h-4 text-violet-600" />
+          <span>Thống kê liên phòng ({stats.roomRows.length} phòng thi)</span>
+        </h4>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-5 h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stats.roomRows}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <XAxis dataKey="label" tick={{ fontSize: 9.5 }} />
+                <YAxis domain={[0, 10]} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="mean" name="Điểm TB" fill="#0F4C81" radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-200/80">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th className="py-2.5 px-3">Phòng</th>
+                  <th className="py-2.5 px-3">Sĩ số (N)</th>
+                  <th className="py-2.5 px-3">Trung bình</th>
+                  <th className="py-2.5 px-3">Trung vị</th>
+                  <th className="py-2.5 px-3">SD</th>
+                  <th className="py-2.5 px-3">IQR</th>
+                  <th className="py-2.5 px-3">&lt; 5.0</th>
+                  <th className="py-2.5 px-3">≥ 8.0</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono">
+                {stats.roomRows.map((r) => (
+                  <tr key={r.roomId} className="hover:bg-slate-50">
+                    <td className="py-2 px-3 font-semibold text-slate-900">{r.roomId}</td>
+                    <td className="py-2 px-3">{r.n}</td>
+                    <td className="py-2 px-3 font-semibold text-violet-700">{r.mean.toFixed(2)}</td>
+                    <td className="py-2 px-3 text-teal-700">{r.median.toFixed(2)}</td>
+                    <td className="py-2 px-3">{r.sd.toFixed(2)}</td>
+                    <td className="py-2 px-3">{r.iqr.toFixed(2)}</td>
+                    <td className="py-2 px-3 text-rose-600">{r.below5Pct}%</td>
+                    <td className="py-2 px-3 text-emerald-700">{r.above8Pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
 
-      {/* KHỐI 2: THAM SỐ CƠ BẢN 2PL-IRT & ĐƯỜNG CONG ICC / TIF */}
+      {/* KHỐI 3: THỐNG KÊ THEO ĐỢT */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <Layers className="w-4 h-4 text-teal-600" />
+            <span>Thống kê theo đợt ({stats.sessionRows.length} đợt thi)</span>
+          </h4>
+          <span className="text-[11px] text-slate-500">
+            Nhấn vào một dòng đợt thi để lọc toàn bộ bảng phía trên theo đợt đó.
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-5 h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stats.sessionRows}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                <YAxis domain={[0, 10]} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="mean" name="Điểm TB" fill="#0D9488" radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-200/80">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 text-slate-600 font-semibold">
+                <tr>
+                  <th className="py-2.5 px-3">Đợt thi</th>
+                  <th className="py-2.5 px-3">Số lượt (N)</th>
+                  <th className="py-2.5 px-3">Trung bình</th>
+                  <th className="py-2.5 px-3">Trung vị</th>
+                  <th className="py-2.5 px-3">SD</th>
+                  <th className="py-2.5 px-3">IQR</th>
+                  <th className="py-2.5 px-3">&lt; 5.0</th>
+                  <th className="py-2.5 px-3">≥ 8.0</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono">
+                {stats.sessionRows.map((s) => {
+                  const isActive = selectedSession === s.sessionId;
+                  return (
+                    <tr
+                      key={s.sessionId}
+                      onClick={() =>
+                        setSelectedSession(isActive ? 'all' : s.sessionId)
+                      }
+                      className={`cursor-pointer transition ${
+                        isActive ? 'bg-teal-50/90 text-teal-950' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-2 px-3 font-sans font-semibold text-slate-900">
+                        {s.sessionId}
+                      </td>
+                      <td className="py-2 px-3">{s.n}</td>
+                      <td className="py-2 px-3 font-semibold text-violet-700">{s.mean.toFixed(2)}</td>
+                      <td className="py-2 px-3 text-teal-700">{s.median.toFixed(2)}</td>
+                      <td className="py-2 px-3">{s.sd.toFixed(2)}</td>
+                      <td className="py-2 px-3">{s.iqr.toFixed(2)}</td>
+                      <td className="py-2 px-3 text-rose-600">{s.below5Pct}%</td>
+                      <td className="py-2 px-3 text-emerald-700">{s.above8Pct}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* KHỐI 4: THỐNG KÊ THEO CÂU HỎI (CTT & 2PL-IRT CƠ BẢN) */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
               <Target className="w-4 h-4 text-violet-600" />
-              <span>Tham số cơ bản từng câu hỏi (CTT &amp; 2PL-IRT)</span>
+              <span>Thống kê theo câu hỏi (CTT &amp; 2PL-IRT)</span>
             </h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
@@ -361,16 +558,34 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
           </div>
         </div>
 
+        <div className="h-44">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={filteredItems}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+              <XAxis dataKey="id" tick={{ fontSize: 10 }} />
+              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10 }} />
+              <Tooltip
+                formatter={(val, _, item) => [
+                  `${val}% (${item.payload.correctHits}/${item.payload.totalAttempts} lượt đúng)`,
+                  'Tỷ lệ đúng',
+                ]}
+              />
+              <Bar dataKey="pPct" name="Tỷ lệ đúng (%)" fill="#7C3AED" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 max-h-72 overflow-y-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-3">Mã câu</th>
-                  <th className="py-2.5 px-3">Tỷ lệ đúng (p)</th>
-                  <th className="py-2.5 px-3">Phân biệt CTT (D₂₇%)</th>
-                  <th className="py-2.5 px-3">Phân biệt (a)</th>
-                  <th className="py-2.5 px-3">Độ khó (b)</th>
+                  <th className="py-2.5 px-3">Đúng / Tổng</th>
+                  <th className="py-2.5 px-3">Tỷ lệ (p)</th>
+                  <th className="py-2.5 px-3">D₂₇%</th>
+                  <th className="py-2.5 px-3">IRT (a)</th>
+                  <th className="py-2.5 px-3">IRT (b)</th>
                   <th className="py-2.5 px-3">Đánh giá</th>
                 </tr>
               </thead>
@@ -386,9 +601,10 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                     }`}
                   >
                     <td className="py-2 px-3 font-mono font-semibold">{st.id}</td>
-                    <td className="py-2 px-3 font-mono">
-                      {(Number(st.pDifficulty) * 100).toFixed(0)}%
+                    <td className="py-2 px-3 font-mono text-slate-600">
+                      {st.correctHits}/{st.totalAttempts}
                     </td>
+                    <td className="py-2 px-3 font-mono">{st.pPct}%</td>
                     <td className="py-2 px-3 font-mono font-semibold text-violet-700">
                       {st.dDiscrimination !== undefined ? Number(st.dDiscrimination).toFixed(2) : '—'}
                     </td>
@@ -472,7 +688,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         </div>
       </div>
 
-      {/* KHỐI 3: BẢNG TỐP PHÂN VỊ THÍ SINH */}
+      {/* KHỐI 5: BẢNG TỐP PHÂN VỊ THÍ SINH */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -513,6 +729,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                 <th className="py-2.5 px-4">SBD</th>
                 <th className="py-2.5 px-4">Họ và tên</th>
                 <th className="py-2.5 px-4">Phòng</th>
+                <th className="py-2.5 px-4">Đợt</th>
                 <th className="py-2.5 px-4">Số câu đúng</th>
                 <th className="py-2.5 px-4">Điểm (/10)</th>
                 <th className="py-2.5 px-4">Năng lực (θ)</th>
@@ -528,6 +745,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                   </td>
                   <td className="py-2 px-4 text-slate-800">{st.fullName}</td>
                   <td className="py-2 px-4 font-mono text-slate-600">{st.roomId || 'P01'}</td>
+                  <td className="py-2 px-4 text-slate-600">{st.sessionId || 'Đợt 1'}</td>
                   <td className="py-2 px-4 font-mono">
                     {st.correctCount}/{itemStats.length}
                   </td>
