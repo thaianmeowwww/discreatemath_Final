@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
   ReferenceLine,
+  Cell,
 } from 'recharts';
 import {
   Play,
@@ -19,40 +20,42 @@ import {
   CheckCircle2,
   BarChart3,
   Target,
-  Activity,
   Info,
 } from 'lucide-react';
 import { simulateAndAnalyzeIRT } from '../core/examgenCore';
 
-const calcMeanSD = (values) => {
-  if (!values || values.length === 0) return { mean: 0, sd: 0 };
-  const n = values.length;
-  const mean = values.reduce((sum, v) => sum + v, 0) / n;
-  const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / Math.max(1, n - 1);
-  return { mean, sd: Math.sqrt(variance) };
+const quantileSorted = (sorted, q) => {
+  if (!sorted.length) return 0;
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  return sorted[base + 1] !== undefined
+    ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+    : sorted[base];
+};
+
+const calcScoreSummary = (scores) => {
+  if (!scores.length) {
+    return { n: 0, mean: 0, median: 0, sd: 0, q1: 0, q3: 0, iqr: 0 };
+  }
+  const sorted = [...scores].sort((a, b) => a - b);
+  const n = sorted.length;
+  const mean = sorted.reduce((s, v) => s + v, 0) / n;
+  const variance = sorted.reduce((s, v) => s + (v - mean) ** 2, 0) / Math.max(1, n - 1);
+  const q1 = quantileSorted(sorted, 0.25);
+  const median = quantileSorted(sorted, 0.5);
+  const q3 = quantileSorted(sorted, 0.75);
+  return { n, mean, median, sd: Math.sqrt(variance), q1, q3, iqr: q3 - q1 };
 };
 
 const evaluateItemQuality = (a, b) => {
-  let discLabel = 'Trung bình';
-  if (a < 0.3) discLabel = 'Phân biệt thấp';
-  else if (a >= 1.7) discLabel = 'Phân biệt rất cao';
-  else if (a >= 1.35) discLabel = 'Phân biệt cao';
-  else if (a >= 0.3) discLabel = 'Phân biệt tốt';
-
-  let diffLabel = 'Trung bình';
-  if (b < -2.0) diffLabel = 'Khá dễ';
-  else if (b < -0.5) diffLabel = 'Dễ';
-  else if (b > 2.0) diffLabel = 'Khá khó';
-  else if (b > 0.5) diffLabel = 'Khó';
-
   const needsReview = a < 0.3 || Math.abs(b) > 2.5;
   const isExcellent = a >= 1.35 && Math.abs(b) <= 2.0;
-
+  const diffLabel = b < -0.5 ? 'Dễ' : b > 0.5 ? 'Khó' : 'Trung bình';
   return {
-    discLabel,
     diffLabel,
     needsReview,
-    status: needsReview ? 'Nên tinh chỉnh' : isExcellent ? 'Rất tốt' : 'Đạt chuẩn',
+    status: needsReview ? 'Nên xem lại' : isExcellent ? 'Rất tốt' : 'Đạt chuẩn',
     badgeClass: needsReview
       ? 'bg-amber-50 text-amber-800 border-amber-200'
       : isExcellent
@@ -61,398 +64,286 @@ const evaluateItemQuality = (a, b) => {
   };
 };
 
-const classifyTheta = (theta) => {
-  if (theta >= 1.5) return { label: 'Xuất sắc', cls: 'bg-teal-100 text-teal-800' };
-  if (theta >= 0.5) return { label: 'Giỏi', cls: 'bg-violet-50 text-violet-700' };
-  if (theta >= -0.5) return { label: 'Khá', cls: 'bg-slate-100 text-slate-700' };
-  if (theta >= -1.5) return { label: 'Cần củng cố', cls: 'bg-amber-50 text-amber-700' };
-  return { label: 'Cần hỗ trợ', cls: 'bg-rose-50 text-rose-700' };
-};
-
-export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData }) {
+export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
   const [selectedQIdx, setSelectedQIdx] = useState(0);
-  const [sampleSize, setSampleSize] = useState(irtData?.students?.length || 112);
   const [itemFilter, setItemFilter] = useState('all');
-  const [studentView, setStudentView] = useState('top');
+  const [percentileGroup, setPercentileGroup] = useState('top10');
 
   const itemStats = irtData?.itemStats || [];
   const students = irtData?.students || [];
-  const spectrum = irtData?.spectrum || [];
   const selectedStat = itemStats[selectedQIdx] || itemStats[0] || null;
+
+  const stats = useMemo(() => {
+    const rawScores = students.map((s) => Number(s.rawScore || 0));
+    const desc = calcScoreSummary(rawScores);
+
+    const tiers = [
+      { key: 'weak', label: 'Yếu/Kém (<5.0)', count: 0, color: '#EF4444' },
+      { key: 'avg', label: 'Trung bình (5.0–<6.5)', count: 0, color: '#F59E0B' },
+      { key: 'good', label: 'Khá (6.5–<8.0)', count: 0, color: '#3B82F6' },
+      { key: 'exc', label: 'Giỏi/Xuất sắc (≥8.0)', count: 0, color: '#10B981' },
+    ];
+    rawScores.forEach((sc) => {
+      if (sc < 5.0) tiers[0].count += 1;
+      else if (sc < 6.5) tiers[1].count += 1;
+      else if (sc < 8.0) tiers[2].count += 1;
+      else tiers[3].count += 1;
+    });
+    const tierData = tiers.map((t) => ({
+      ...t,
+      pct: desc.n ? Number(((t.count / desc.n) * 100).toFixed(1)) : 0,
+    }));
+
+    const scoreBins = Array.from({ length: 10 }, (_, idx) => {
+      const low = idx;
+      const high = idx + 1;
+      const count = rawScores.filter((sc) =>
+        idx === 9 ? sc >= low && sc <= high : sc >= low && sc < high
+      ).length;
+      return { range: `${low}–${high}`, count };
+    });
+
+    const roomMap = new Map();
+    students.forEach((s) => {
+      const rid = s.roomId || 'P01';
+      if (!roomMap.has(rid)) roomMap.set(rid, []);
+      roomMap.get(rid).push(Number(s.rawScore || 0));
+    });
+    const roomMeans = Array.from(roomMap.entries())
+      .map(([roomId, list]) => ({
+        room: `${roomId} (N=${list.length})`,
+        avg: Number((list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)),
+      }))
+      .sort((a, b) => b.avg - a.avg);
+
+    const evaluatedItems = itemStats.map((st, originalIdx) => ({
+      ...st,
+      originalIdx,
+      eval: evaluateItemQuality(Number(st.aParam), Number(st.bParam)),
+    }));
+    const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
+
+    return {
+      desc,
+      tierData,
+      scoreBins,
+      roomMeans,
+      evaluatedItems,
+      reviewCount,
+      goodCount: evaluatedItems.length - reviewCount,
+    };
+  }, [students, itemStats]);
+
+  const percentileData = useMemo(() => {
+    const sorted = [...students].sort(
+      (a, b) => Number(b.rawScore) - Number(a.rawScore) || Number(b.theta) - Number(a.theta)
+    );
+    const total = sorted.length;
+    const ranked = sorted.map((st, idx) => ({
+      ...st,
+      rank: idx + 1,
+      percentile: total ? Math.max(1, Math.round(((total - idx) / total) * 100)) : 0,
+    }));
+
+    const cut10 = Math.max(1, Math.ceil(total * 0.1));
+    const cut25 = Math.max(1, Math.ceil(total * 0.25));
+    const cut75 = Math.max(cut25, Math.floor(total * 0.75));
+
+    const bands = [
+      {
+        key: 'top10',
+        label: 'Tốp 10%',
+        rangeDesc: 'Phân vị 90–100',
+        rows: ranked.slice(0, cut10),
+      },
+      {
+        key: 'top25',
+        label: 'Tốp 25%',
+        rangeDesc: 'Phân vị 75–100',
+        rows: ranked.slice(0, cut25),
+      },
+      {
+        key: 'mid50',
+        label: 'Nhóm giữa 50%',
+        rangeDesc: 'Phân vị 25–75',
+        rows: ranked.slice(cut25, cut75),
+      },
+      {
+        key: 'low25',
+        label: '25% cuối',
+        rangeDesc: 'Dưới phân vị 25',
+        rows: ranked.slice(cut75),
+      },
+    ].map((b) => {
+      const minScore = b.rows.length
+        ? Math.min(...b.rows.map((r) => Number(r.rawScore))).toFixed(2)
+        : '—';
+      const maxScore = b.rows.length
+        ? Math.max(...b.rows.map((r) => Number(r.rawScore))).toFixed(2)
+        : '—';
+      return { ...b, count: b.rows.length, minScore, maxScore };
+    });
+
+    const activeBand = bands.find((b) => b.key === percentileGroup) || bands[0];
+    return { bands, activeBand };
+  }, [students, percentileGroup]);
 
   const curveData = useMemo(() => {
     if (!selectedStat || !irtData?.buildICCAndTIF) return [];
-    const rawCurve = irtData.buildICCAndTIF(
-      Number(selectedStat.aParam),
-      Number(selectedStat.bParam),
-      0
-    );
-    return rawCurve.map((pt) => ({
-      ...pt,
-      se: pt.tif > 0 ? Number((1 / Math.sqrt(pt.tif)).toFixed(2)) : null,
-    }));
+    return irtData.buildICCAndTIF(Number(selectedStat.aParam), Number(selectedStat.bParam), 0);
   }, [irtData, selectedStat]);
 
-  const summaryStats = useMemo(() => {
-    const thetaStats = calcMeanSD(students.map((s) => Number(s.theta || 0)));
-    const rawScoreStats = calcMeanSD(students.map((s) => Number(s.rawScore || 0)));
-    const hsaStats = calcMeanSD(students.map((s) => Number(s.hsaScore150 || 0)));
-    const vactStats = calcMeanSD(students.map((s) => Number(s.vactScore1200 || 0)));
-
-    const evaluatedItems = itemStats.map((st) => ({
-      ...st,
-      eval: evaluateItemQuality(Number(st.aParam), Number(st.bParam)),
-    }));
-
-    const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
-    const goodCount = evaluatedItems.length - reviewCount;
-    const peakTif = curveData.reduce(
-      (best, cur) => (cur.tif > best.tif ? cur : best),
-      { theta: 0, tif: 0, se: 0 }
-    );
-
-    return {
-      totalStudents: students.length || sampleSize,
-      thetaStats,
-      rawScoreStats,
-      hsaStats,
-      vactStats,
-      evaluatedItems,
-      reviewCount,
-      goodCount,
-      peakTif,
-    };
-  }, [students, itemStats, curveData, sampleSize]);
-
   const filteredItems = useMemo(() => {
-    return summaryStats.evaluatedItems
-      .map((item, originalIdx) => ({ ...item, originalIdx }))
-      .filter((item) => {
-        if (itemFilter === 'review') return item.eval.needsReview;
-        if (itemFilter === 'good') return !item.eval.needsReview;
-        return true;
-      });
-  }, [summaryStats.evaluatedItems, itemFilter]);
-
-  const displayedStudents = useMemo(() => {
-    if (students.length === 0) return [];
-    const sorted = [...students].sort((a, b) => Number(b.theta) - Number(a.theta));
-    const total = sorted.length;
-
-    const withRank = sorted.map((st, idx) => ({
-      ...st,
-      rank: idx + 1,
-      percentile: Math.max(1, Math.round(((total - idx) / total) * 100)),
-      level: classifyTheta(Number(st.theta)),
-    }));
-
-    if (studentView === 'top') return withRank.slice(0, 6);
-    if (studentView === 'low') return withRank.slice(-6).reverse();
-    const midStart = Math.max(0, Math.floor(total / 2) - 3);
-    return withRank.slice(midStart, midStart + 6);
-  }, [students, studentView]);
+    return stats.evaluatedItems.filter((item) => {
+      if (itemFilter === 'review') return item.eval.needsReview;
+      if (itemFilter === 'good') return !item.eval.needsReview;
+      return true;
+    });
+  }, [stats.evaluatedItems, itemFilter]);
 
   const handleRunSimulation = (size) => {
-    setSampleSize(size);
     const questions = baseQuestions.length ? baseQuestions : itemStats;
     setIrtData?.(simulateAndAnalyzeIRT(size, questions));
     setSelectedQIdx(0);
   };
 
-  const selectedEval = selectedStat
-    ? evaluateItemQuality(Number(selectedStat.aParam), Number(selectedStat.bParam))
-    : null;
-  const inflectionProb = selectedStat
-    ? Math.round(((1 + 0) / 2) * 100)
-    : 50;
-
   return (
-    <div className="space-y-5 leading-relaxed">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Báo cáo kết quả (c = 0)
-          </span>
-          <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            Thống kê {summaryStats.totalStudents.toLocaleString('vi-VN')} lượt làm bài
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Số liệu tham khảo theo mô hình; khi tải điểm mới hệ thống sẽ cập nhật.
-          </p>
+    <div className="space-y-6 leading-relaxed">
+      {/* KHỐI 1: THỐNG KÊ MÔ TẢ ĐIỂM SỐ (THEO MẪU BÁO CÁO KHẢO THÍ) */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
+              Thống kê điểm số &amp; Phân tích 2PL-IRT
+            </span>
+            <h3 className="text-base font-bold text-slate-900 mt-1.5">
+              Tổng hợp kết quả {stats.desc.n.toLocaleString('vi-VN')} thí sinh (thang điểm 10)
+            </h3>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleRunSimulation(2000)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Mô phỏng 2.000 lượt</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => handleRunSimulation(2000)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
-        >
-          <Play className="w-3.5 h-3.5" />
-          <span>Mô phỏng 2.000 lượt</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Điểm trung bình</span>
-            <BarChart3 className="w-4 h-4 text-violet-600" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Số thí sinh (N)</div>
+            <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">{stats.desc.n}</div>
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold text-slate-900 font-mono">
-              {summaryStats.rawScoreStats.mean.toFixed(2)}
-            </span>
-            <span className="text-xs text-slate-500 font-mono">
-              ± {summaryStats.rawScoreStats.sd.toFixed(2)} / 10
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Độ lệch chuẩn quanh điểm trung bình: ±{summaryStats.rawScoreStats.sd.toFixed(2)}.
-          </p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Quy đổi minh họa</span>
-            <Award className="w-4 h-4 text-violet-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <div>
-              <span className="text-xl font-bold text-violet-700">
-                {Math.round(summaryStats.hsaStats.mean || irtData?.avgHSA || 0)}
-              </span>
-              <span className="text-[11px] text-slate-500">/150</span>
-            </div>
-            <span className="text-slate-300">|</span>
-            <div>
-              <span className="text-xl font-bold text-teal-700">
-                {Math.round(summaryStats.vactStats.mean || irtData?.avgVACT || 0)}
-              </span>
-              <span className="text-[11px] text-slate-500">/1200</span>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Điểm trung bình</div>
+            <div className="text-lg font-bold font-mono text-violet-700 mt-0.5">
+              {stats.desc.mean.toFixed(2)}
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Quy đổi tham khảo từ năng lực ước tính (θ).
-          </p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Chất lượng câu hỏi</span>
-            <Target className="w-4 h-4 text-violet-600" />
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Trung vị (Median)</div>
+            <div className="text-lg font-bold font-mono text-teal-700 mt-0.5">
+              {stats.desc.median.toFixed(2)}
+            </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl font-bold text-slate-900 font-mono">
-              {itemStats.length ? `${summaryStats.goodCount}/${itemStats.length}` : '—'}
-            </span>
-            <span className="text-xs font-semibold text-teal-700">
-              {itemStats.length ? 'đạt chuẩn' : 'chưa có câu'}
-            </span>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Độ lệch chuẩn (SD)</div>
+            <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+              {stats.desc.sd.toFixed(2)}
+            </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            {summaryStats.reviewCount > 0 ? (
-              <span className="text-amber-700 font-medium">
-                {summaryStats.reviewCount} câu nên tinh chỉnh thêm.
-              </span>
-            ) : (
-              'Các câu hỏi nằm trong ngưỡng tham khảo.'
-            )}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Đỉnh thông tin đề thi</span>
-            <Activity className="w-4 h-4 text-violet-600" />
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Khoảng tứ phân vị (IQR)</div>
+            <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+              {stats.desc.iqr.toFixed(2)}
+            </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-2 font-mono">
-            <span className="text-xl font-bold text-slate-900">
-              θ = {Number(summaryStats.peakTif.theta || 0).toFixed(1)}
-            </span>
-            <span className="text-xs text-slate-500">(đo rõ nhất)</span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Vùng năng lực đề cung cấp nhiều thông tin nhất.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <h4 className="font-bold text-sm text-slate-900 mb-1">Phân bố mức năng lực (θ)</h4>
-          <p className="text-[11px] text-slate-500 mb-3">
-            Số lượng thí sinh theo từng khoảng năng lực ước tính.
-          </p>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={spectrum}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip />
-                <Bar dataKey="count" name="Thí sinh" fill="#7C3AED" radius={[5, 5, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="text-slate-500">Câu hỏi đạt chuẩn</div>
+            <div className="text-lg font-bold font-mono text-teal-700 mt-0.5">
+              {itemStats.length ? `${stats.goodCount}/${itemStats.length}` : '—'}
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-1">
-            <h4 className="font-bold text-sm text-slate-900">
-              Khả năng làm đúng theo trình độ (ICC): {selectedStat?.id || '—'}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div>
+            <h4 className="font-bold text-xs text-slate-900 mb-2 flex items-center gap-1.5">
+              <BarChart3 className="w-4 h-4 text-violet-600" />
+              <span>Phổ điểm thang 10</span>
             </h4>
-            {selectedEval && (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${selectedEval.badgeClass}`}
-              >
-                {selectedEval.status}
-              </span>
-            )}
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.scoreBins}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                  <XAxis dataKey="range" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Số thí sinh" fill="#7C3AED" radius={[5, 5, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-          <p className="text-[11px] text-slate-500 mb-3">
-            {selectedEval
-              ? `${selectedEval.diffLabel} (b=${selectedStat.bParam}), ${selectedEval.discLabel.toLowerCase()} (a=${selectedStat.aParam})`
-              : 'Chọn một câu hỏi bên dưới để xem ICC.'}
-          </p>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={curveData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="theta" tick={{ fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
-                <Tooltip />
-                <ReferenceLine y={inflectionProb} stroke="#94A3B8" strokeDasharray="3 3" />
-                <Line
-                  type="monotone"
-                  dataKey="prob"
-                  name="Xác suất đúng (%)"
-                  stroke="#14B8A6"
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <h4 className="font-bold text-sm text-slate-900 mb-1">Độ chính xác đo lường của đề (TIF)</h4>
-          <p className="text-[11px] text-slate-500 mb-3">
-            Mức độ chính xác đo lường của đề trên thang năng lực.
-          </p>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={curveData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="theta" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="tif"
-                  name="Thông tin I(θ)"
-                  stroke="#0F172A"
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          <div>
+            <h4 className="font-bold text-xs text-slate-900 mb-2">Phân loại học lực (%)</h4>
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.tierData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                  <XAxis dataKey="label" tick={{ fontSize: 9.5 }} />
+                  <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10 }} />
+                  <Tooltip formatter={(val, _, item) => [`${val}% (${item.payload.count} TS)`, 'Tỷ lệ']} />
+                  <Bar dataKey="pct" name="Tỷ lệ (%)" radius={[5, 5, 0, 0]}>
+                    {stats.tierData.map((entry) => (
+                      <Cell key={entry.key} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="font-bold text-xs text-slate-900 mb-2">
+              Điểm trung bình theo phòng thi
+            </h4>
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.roomMeans}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                  <XAxis dataKey="room" tick={{ fontSize: 9.5 }} />
+                  <YAxis domain={[0, 10]} tick={{ fontSize: 10 }} />
+                  <Tooltip />
+                  <Bar dataKey="avg" name="Điểm TB" fill="#0F4C81" radius={[5, 5, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-violet-600" />
-            <span>Bảng điểm &amp; phân loại</span>
-          </h4>
-
-          <div className="inline-flex rounded-full bg-slate-100 p-0.5 text-xs font-medium">
-            {[
-              { key: 'top', label: 'Nhóm dẫn đầu' },
-              { key: 'mid', label: 'Nhóm trung bình' },
-              { key: 'low', label: 'Nhóm yếu' },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStudentView(tab.key)}
-                className={`px-3 py-1 rounded-full cursor-pointer transition ${
-                  studentView === tab.key
-                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-slate-200/80">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 text-slate-600 font-semibold">
-              <tr>
-                <th className="py-2.5 px-4">Hạng / SBD</th>
-                <th className="py-2.5 px-4">Họ và tên</th>
-                <th className="py-2.5 px-4">Số câu đúng</th>
-                <th className="py-2.5 px-4">Theta (θ)</th>
-                <th className="py-2.5 px-4">Điểm (/10)</th>
-                <th className="py-2.5 px-4 text-violet-700">HSA (/150)</th>
-                <th className="py-2.5 px-4 text-teal-700">V-ACT (/1200)</th>
-                <th className="py-2.5 px-4">Xếp loại</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {displayedStudents.map((st) => (
-                <tr key={`${st.studentId}-${st.rank}`} className="hover:bg-slate-50">
-                  <td className="py-2 px-4 font-mono">
-                    <span className="text-slate-400 mr-1.5">#{st.rank}</span>
-                    <span className="font-semibold text-slate-900">{st.studentId}</span>
-                  </td>
-                  <td className="py-2 px-4 text-slate-800">{st.fullName}</td>
-                  <td className="py-2 px-4 font-mono">
-                    {st.correctCount}/{itemStats.length}
-                  </td>
-                  <td className="py-2 px-4 font-mono font-semibold text-slate-800">
-                    {Number(st.theta) > 0 ? `+${st.theta}` : st.theta}
-                  </td>
-                  <td className="py-2 px-4 font-mono">{st.rawScore}</td>
-                  <td className="py-2 px-4 font-mono font-semibold text-violet-700">
-                    {st.hsaScore150 ?? '—'}
-                  </td>
-                  <td className="py-2 px-4 font-mono font-semibold text-teal-700">
-                    {st.vactScore1200 ?? '—'}
-                  </td>
-                  <td className="py-2 px-4">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${st.level.cls}`}
-                    >
-                      {st.level.label}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
+      {/* KHỐI 2: THAM SỐ CƠ BẢN 2PL-IRT & ĐƯỜNG CONG ICC / TIF */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="font-bold text-sm text-slate-900">Thống kê tham số từng câu hỏi</h4>
+            <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <Target className="w-4 h-4 text-violet-600" />
+              <span>Tham số cơ bản từng câu hỏi (CTT &amp; 2PL-IRT)</span>
+            </h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
-              Nhấn vào một dòng câu hỏi để xem đường cong ICC và thông tin tương ứng.
+              Nhấn vào một dòng câu hỏi để xem đường cong xác suất làm đúng (ICC) và hàm thông tin (TIF).
             </p>
           </div>
 
           <div className="inline-flex rounded-full bg-slate-100 p-0.5 text-xs font-medium">
             {[
               { key: 'all', label: `Tất cả (${itemStats.length})` },
-              { key: 'good', label: `Đạt chuẩn (${summaryStats.goodCount})` },
-              { key: 'review', label: `Nên tinh chỉnh (${summaryStats.reviewCount})` },
+              { key: 'good', label: `Đạt chuẩn (${stats.goodCount})` },
+              { key: 'review', label: `Nên xem lại (${stats.reviewCount})` },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -470,60 +361,184 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
           </div>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-7 max-h-72 overflow-y-auto rounded-xl border border-slate-200/80">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
+                <tr>
+                  <th className="py-2.5 px-3">Mã câu</th>
+                  <th className="py-2.5 px-3">Tỷ lệ đúng (p)</th>
+                  <th className="py-2.5 px-3">Phân biệt CTT (D₂₇%)</th>
+                  <th className="py-2.5 px-3">Phân biệt (a)</th>
+                  <th className="py-2.5 px-3">Độ khó (b)</th>
+                  <th className="py-2.5 px-3">Đánh giá</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredItems.map((st) => (
+                  <tr
+                    key={st.id}
+                    onClick={() => setSelectedQIdx(st.originalIdx)}
+                    className={`cursor-pointer transition ${
+                      selectedQIdx === st.originalIdx
+                        ? 'bg-violet-50/80 text-violet-950'
+                        : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <td className="py-2 px-3 font-mono font-semibold">{st.id}</td>
+                    <td className="py-2 px-3 font-mono">
+                      {(Number(st.pDifficulty) * 100).toFixed(0)}%
+                    </td>
+                    <td className="py-2 px-3 font-mono font-semibold text-violet-700">
+                      {st.dDiscrimination !== undefined ? Number(st.dDiscrimination).toFixed(2) : '—'}
+                    </td>
+                    <td
+                      className={`py-2 px-3 font-mono font-semibold ${
+                        Number(st.aParam) < 0.3 ? 'text-amber-700' : 'text-teal-700'
+                      }`}
+                    >
+                      {st.aParam}
+                    </td>
+                    <td className="py-2 px-3 font-mono">
+                      {st.bParam}{' '}
+                      <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
+                    </td>
+                    <td className="py-2 px-3">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${st.eval.badgeClass}`}
+                      >
+                        {st.eval.needsReview ? (
+                          <AlertTriangle className="w-3 h-3" />
+                        ) : (
+                          <CheckCircle2 className="w-3 h-3" />
+                        )}
+                        {st.eval.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-1 gap-4">
+            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
+              <div className="text-xs font-bold text-slate-900 mb-1">
+                Đường cong ICC: {selectedStat?.id || '—'}
+              </div>
+              <div className="h-32">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={curveData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="theta" tick={{ fontSize: 10 }} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <ReferenceLine y={50} stroke="#94A3B8" strokeDasharray="3 3" />
+                    <Line
+                      type="monotone"
+                      dataKey="prob"
+                      name="Xác suất đúng (%)"
+                      stroke="#14B8A6"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
+              <div className="text-xs font-bold text-slate-900 mb-1">Hàm thông tin đề (TIF)</div>
+              <div className="h-32">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={curveData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="theta" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Line
+                      type="monotone"
+                      dataKey="tif"
+                      name="Thông tin I(θ)"
+                      stroke="#0F172A"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* KHỐI 3: BẢNG TỐP PHÂN VỊ THÍ SINH */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <Award className="w-4 h-4 text-violet-600" />
+            <span>Bảng tốp phân vị thí sinh</span>
+          </h4>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          {percentileData.bands.map((b) => {
+            const active = b.key === percentileData.activeBand.key;
+            return (
+              <button
+                key={b.key}
+                type="button"
+                onClick={() => setPercentileGroup(b.key)}
+                className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? 'bg-violet-50 border-violet-500 text-slate-900 shadow-2xs'
+                    : 'bg-slate-50 hover:bg-white border-slate-200/80 text-slate-700'
+                }`}
+              >
+                <div className="font-bold text-slate-900">{b.label}</div>
+                <div className="text-[11px] text-slate-500">{b.rangeDesc}</div>
+                <div className="mt-1.5 font-mono font-semibold text-violet-700">
+                  {b.count} thí sinh • {b.minScore}–{b.maxScore} đ
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200/80">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
+            <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0">
               <tr>
-                <th className="py-2.5 px-4">Mã câu</th>
-                <th className="py-2.5 px-4">Dạng câu hỏi</th>
-                <th className="py-2.5 px-4">Tỷ lệ đúng (p)</th>
-                <th className="py-2.5 px-4">Phân biệt CTT (D₂₇%)</th>
-                <th className="py-2.5 px-4">IRT(a)</th>
-                <th className="py-2.5 px-4">Độ khó (b)</th>
-                <th className="py-2.5 px-4">Đánh giá</th>
+                <th className="py-2.5 px-4">Hạng</th>
+                <th className="py-2.5 px-4">SBD</th>
+                <th className="py-2.5 px-4">Họ và tên</th>
+                <th className="py-2.5 px-4">Phòng</th>
+                <th className="py-2.5 px-4">Số câu đúng</th>
+                <th className="py-2.5 px-4">Điểm (/10)</th>
+                <th className="py-2.5 px-4">Năng lực (θ)</th>
+                <th className="py-2.5 px-4">Phân vị</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredItems.map((st) => (
-                <tr
-                  key={st.id}
-                  onClick={() => setSelectedQIdx(st.originalIdx)}
-                  className={`cursor-pointer transition ${
-                    selectedQIdx === st.originalIdx
-                      ? 'bg-violet-50/80 text-violet-950'
-                      : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <td className="py-2 px-4 font-mono font-semibold">{st.id}</td>
-                  <td className="py-2 px-4 text-slate-700">{st.typeLabel || 'Trắc nghiệm '}</td>
+              {percentileData.activeBand.rows.slice(0, 30).map((st) => (
+                <tr key={`${st.studentId}-${st.rank}`} className="hover:bg-slate-50">
+                  <td className="py-2 px-4 font-mono text-slate-500">#{st.rank}</td>
+                  <td className="py-2 px-4 font-mono font-semibold text-slate-900">
+                    {st.studentId}
+                  </td>
+                  <td className="py-2 px-4 text-slate-800">{st.fullName}</td>
+                  <td className="py-2 px-4 font-mono text-slate-600">{st.roomId || 'P01'}</td>
                   <td className="py-2 px-4 font-mono">
-                    {(Number(st.pDifficulty) * 100).toFixed(0)}%
+                    {st.correctCount}/{itemStats.length}
                   </td>
                   <td className="py-2 px-4 font-mono font-semibold text-violet-700">
-                    {st.dDiscrimination !== undefined ? Number(st.dDiscrimination).toFixed(2) : '—'}
+                    {Number(st.rawScore).toFixed(2)}
                   </td>
-                  <td
-                    className={`py-2 px-4 font-mono font-semibold ${
-                      Number(st.aParam) < 0.3 ? 'text-amber-700' : 'text-teal-700'
-                    }`}
-                  >
-                    {st.aParam}
+                  <td className="py-2 px-4 font-mono text-slate-700">
+                    {Number(st.theta) > 0 ? `+${st.theta}` : st.theta}
                   </td>
-                  <td className="py-2 px-4 font-mono">
-                    {st.bParam}{' '}
-                    <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
-                  </td>
-                  <td className="py-2 px-4">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${st.eval.badgeClass}`}
-                    >
-                      {st.eval.needsReview ? (
-                        <AlertTriangle className="w-3 h-3" />
-                      ) : (
-                        <CheckCircle2 className="w-3 h-3" />
-                      )}
-                      {st.eval.status}
-                    </span>
+                  <td className="py-2 px-4 font-mono font-semibold text-teal-700">
+                    P{st.percentile}
                   </td>
                 </tr>
               ))}

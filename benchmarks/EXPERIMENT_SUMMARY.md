@@ -2,7 +2,7 @@
 
 ## N1. Quy mô & Tốc độ sinh 24 mã đề (60 câu, 30 lần lặp)
 - Ngân hàng câu hỏi: **3000** câu
-- Sinh 24 mã đề: **Median = 2.836 ms | IQR = 0.03 ms** (Mục tiêu < 10.000 ms)
+- Sinh 24 mã đề (d_min = 60): **Median = 2.836 ms | IQR = 0.03 ms** (Mục tiêu < 10.000 ms)
 
 ## N2. Kiểm định Chi-bình phương tính đều
 - Fisher-Yates (q=4, 24.000 mẫu): chi2 = **35.188** (df = 23)

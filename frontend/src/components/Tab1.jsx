@@ -39,7 +39,7 @@ function PracticalShuffleDemo() {
     },
     {
       code: 'Mã 102',
-      tag: 'Hoán vị',
+      tag: 'Đã tráo',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 3 • Đồ thị', pill: 'bg-sky-100 text-sky-800' },
         { slot: 'Câu 2', orig: 'Câu 1 • Hàm số', pill: 'bg-violet-100 text-violet-800' },
@@ -49,7 +49,7 @@ function PracticalShuffleDemo() {
     },
     {
       code: 'Mã 103',
-      tag: 'Hoán vị',
+      tag: 'Đã tráo',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 4 • Tổ hợp', pill: 'bg-amber-100 text-amber-800' },
         { slot: 'Câu 2', orig: 'Câu 2 • Xác suất', pill: 'bg-teal-100 text-teal-800' },
@@ -65,8 +65,8 @@ function PracticalShuffleDemo() {
     <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3.5">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-bold text-slate-900">Hoán vị chống gian lận</div>
-          <div className="text-[11px] text-slate-500">Hai bạn ngồi cạnh nhau nhận khác đề </div>
+          <div className="text-xs font-bold text-slate-900">Tráo đề chống nhìn bài</div>
+          <div className="text-[11px] text-slate-500">Hai bạn ngồi cạnh nhau nhận thứ tự khác</div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-[11px] font-semibold">
           {current.code} • {current.tag}
@@ -178,9 +178,9 @@ function PracticalInsightDemo() {
   }, []);
 
   const profiles = [
-    { label: 'Yếu', pct: '42%', bar: 'w-5/12', tone: 'bg-amber-500' },
-    { label: 'Khá', pct: '74%', bar: 'w-9/12', tone: 'bg-teal-500' },
-    { label: 'Nắm chắc', pct: '92%', bar: 'w-11/12', tone: 'bg-violet-600' },
+    { label: 'Cần ôn thêm', pct: '42%', bar: 'w-5/12', tone: 'bg-amber-500' },
+    { label: 'Khá vững', pct: '74%', bar: 'w-9/12', tone: 'bg-teal-500' },
+    { label: 'Nắm chắc bài', pct: '92%', bar: 'w-11/12', tone: 'bg-violet-600' },
   ];
 
   const cur = profiles[levelIdx];
@@ -234,22 +234,22 @@ const USER_SCENARIOS = [
     badgeClass: 'bg-violet-100 text-violet-800',
     borderClass: 'border-violet-200/80 hover:border-violet-400',
     points: [
-      'Tráo nhanh nhiều mã đề từ một bộ câu hỏi và in tài liệu có sẵn đáp án',
-      'Xếp chỗ ngồi theo từng phòng, đánh dấu và xuất danh sách phòng thi',
+      'Tráo nhanh nhiều mã đề từ một bộ câu hỏi và in PDF có sẵn đáp án',
+      'Xếp chỗ ngồi theo từng phòng, đánh dấu bàn hỏng và xuất danh sách dán phòng',
       'Xem nhanh câu nào nhiều người làm sai để sửa bài trên lớp',
     ],
-    cta: 'Soạn và đổi đề ngay',
+    cta: 'Soạn và tráo đề ngay',
     tabId: 3,
   },
   {
-    role: 'Dành cho người học',
+    role: 'Dành cho học sinh & sinh viên',
     icon: GraduationCap,
     badgeClass: 'bg-teal-100 text-teal-800',
     borderClass: 'border-teal-200/80 hover:border-teal-400',
     points: [
-      'Luyện đề với nhiều thứ tự câu hỏi khác nhau',
-      'Tự kiểm tra điểm số và nhận biết dạng bài',
-      'Dễ dàng nạp đề hoặc bảng điểm mới cho từng môn học',
+      'Luyện đề với nhiều thứ tự câu hỏi khác nhau để không học vẹt theo vị trí',
+      'Tự kiểm tra điểm số và nhận biết dạng bài còn yếu',
+      'Dễ dàng nạp file đề hoặc bảng điểm mới cho từng môn học',
     ],
     cta: 'Mở ngân hàng câu hỏi',
     tabId: 2,
@@ -335,6 +335,10 @@ export default function Tab1({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-violet-700 border border-violet-200 text-xs font-semibold shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-violet-600" />
+                <span>Trợ lý soạn đề &amp; tổ chức kiểm tra</span>
+              </span>
 
               <button
                 type="button"
@@ -345,14 +349,14 @@ export default function Tab1({
                     : 'bg-white text-slate-700 border-slate-200 hover:border-teal-300'
                 }`}
               >
-                {openDiscrete ? 'Đang mở: Toán rời rạc' : 'Giải thích Toán rời rạc'}
+                {openDiscrete ? 'Đang mở giải thích Toán rời rạc' : 'Giải thích Toán rời rạc'}
               </button>
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-snug">
               Làm đề kiểm tra, xếp chỗ ngồi và xem kết quả{' '}
               <span className="bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
-                gọn gàng.
+                gọn gàng trong một nơi.
               </span>
             </h2>
 
@@ -367,7 +371,7 @@ export default function Tab1({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
               >
                 <Shuffle className="w-4 h-4" />
-                <span>Bắt đầu đảo đề</span>
+                <span>Bắt đầu tráo đề</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -377,7 +381,7 @@ export default function Tab1({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold shadow-2xs transition cursor-pointer"
               >
                 <LayoutGrid className="w-4 h-4 text-teal-600" />
-                <span>Xếp chỗ ngồi</span>
+                <span>Xếp chỗ phòng thi</span>
               </button>
             </div>
           </div>
@@ -463,13 +467,13 @@ export default function Tab1({
           ) : (
             <>
               <div className="p-5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600">
-                Đảo thứ tự câu hỏi và đáp án để tạo nhiều mã đề.
+                Đảo thứ tự câu hỏi và đáp án để tạo nhiều mã đề khác nhau.
               </div>
               <div className="p-5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600">
-                Xếp chỗ ngồi theo hàng cột và hạn chế trùng mã đề.
+                Xếp chỗ ngồi theo hàng cột và hạn chế trùng mã đề kề nhau.
               </div>
               <div className="p-5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600">
-                Xem mức độ nắm bài và câu hỏi cần ôn lại.
+                Xem mức độ nắm bài và câu hỏi cần ôn lại sau kiểm tra.
               </div>
             </>
           )}

@@ -138,7 +138,7 @@ export default function Tab8() {
           <div>
             <span className="text-xs font-semibold text-teal-700">Bảng tra cứu lý thuyết</span>
             <h3 className="font-bold text-sm text-slate-900">
-              Đối chiếu cỡ mã hoán vị (N3: q ≤ 12)
+              Đối chiếu cỡ mã hoán vị với cận GV & Singleton (N3: q ≤ 12)
             </h3>
           </div>
 

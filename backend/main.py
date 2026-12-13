@@ -23,8 +23,8 @@ from core.seating import solve_balanced_dsatur
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 app = FastAPI(
-    title="VJU ExamGen Hub",
-    description="Hệ thống sinh đề thi hoán vị, xếp chỗ và thống kê",
+    title="VJU ExamGen API",
+    description="Hệ thống sinh đề thi hoán vị, xếp chỗ chống gian lận & phân tích 2PL-IRT (Đề tài 17)",
     version="1.0.0",
 )
 
@@ -159,7 +159,7 @@ def api_optimize_seating(req: SeatingRequest):
         broken_set = {(r, c) for r, c in req.broken_seats}
         active_seats = sum(1 for r in range(req.rows) for c in range(req.cols) if (r, c) not in broken_set)
         if active_seats == 0:
-            raise ValueError("Phòng thi có 0 ghế hoạt động.")
+            raise ValueError("Phòng thi có 0 ghế hoạt động (R7: không thể xếp chỗ).")
         return solve_balanced_dsatur(req.rows, req.cols, broken_set, req.num_codes, req.radius)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

@@ -7,7 +7,7 @@ class GenerateExamRequest(BaseModel):
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
     seed: int = Field(default=42, description="Hạt giống ngẫu nhiên tái lập kết quả")
     min_distance: Optional[int] = Field(
-        default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu giữa các mã đề"
+        default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu d_min giữa các mã đề"
     )
 
 

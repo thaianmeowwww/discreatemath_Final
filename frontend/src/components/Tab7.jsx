@@ -40,7 +40,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
 
         <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-200/80 space-y-1">
           <div className="text-xs font-medium text-slate-800">
-            Ngưỡng cảnh báo trùng bài:{' '}
+            Ngưỡng cảnh báo trùng bài (Wollack z):{' '}
             <span className="font-mono font-semibold text-violet-700">
               {zThreshold.toFixed(1)}
             </span>

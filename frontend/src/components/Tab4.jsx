@@ -74,7 +74,7 @@ export default function Tab4({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-              Khoảng cách giữa các mã đề: {radius} bàn xung quanh (Chebyshev r = {radius}) (Tối thiểu {(radius + 1) ** 2} mã)
+              Phạm vi cách ly mã đề: {radius} bàn xung quanh (Chebyshev r = {radius}) (Tối thiểu {(radius + 1) ** 2} mã)
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
               Sơ đồ chỗ ngồi: {roomName} ({seatingData?.activeCount ?? 0} thí sinh)
@@ -86,12 +86,12 @@ export default function Tab4({
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
             <ShieldCheck className="w-4 h-4" />
-            <span>Tỷ lệ ngồi gần trùng mã đề: {seatingData?.acr ?? 0}%</span>
+            <span>Tỷ lệ ngồi gần trùng mã đề (ACR): {seatingData?.acr ?? 0}%</span>
           </div>
         </div>
 
         <div className="w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
-           GIÁM THỊ
+          BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI
         </div>
 
         <div className="overflow-x-auto py-2 relative">
@@ -102,7 +102,7 @@ export default function Tab4({
                 <circle cx="2" cy="7" r="2.5" fill="#7c3aed" />
                 <circle cx="22" cy="7" r="2.5" fill="#0d9488" />
               </svg>
-              <span>Tia Chebyshev r={radius} quanh ghế {hoveredSeat}</span>
+              <span>Tia nhìn Chebyshev r={radius} quanh ghế {hoveredSeat}</span>
             </div>
           )}
           <div
@@ -187,7 +187,7 @@ export default function Tab4({
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 bg-slate-100"></span>{' '}
-              Ghế trống
+              Ghế hỏng / trống
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Nghi vấn sao chép (Tab 7)
@@ -201,7 +201,7 @@ export default function Tab4({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Xuất danh sách phòng</span>
+              <span>Xuất danh sách phòng (CSV)</span>
             </button>
 
             {onProceedBenchmark && (

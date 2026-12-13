@@ -95,7 +95,7 @@ def estimate_2pl_em(
     max_iter: int = 20,
     tol: float = 1e-3,
 ) -> Dict:
-    """Ước lượng đồng thời bằng MML-EM (Bock & Aitkin, 1981) và theta_j bằng Newton-Raphson."""
+    """Ước lượng đồng thời (a_i, b_i) bằng MML-EM (Bock & Aitkin, 1981) và theta_j bằng Newton-Raphson."""
     if not response_matrix or not response_matrix[0]:
         raise ValueError("Ma trận phản hồi U không được rỗng.")
 

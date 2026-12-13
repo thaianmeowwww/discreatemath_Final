@@ -31,4 +31,4 @@ out_items <- data.frame(
 write.csv(out_items, "benchmarks/mirt_items_output.csv", row.names = FALSE)
 write.csv(data.frame(theta_mirt = round(thetas_mirt, 6)), "benchmarks/mirt_thetas_output.csv", row.names = FALSE)
 
-cat("Hoan thanh uoc luong bang goi mirt (2000 x 60).\n")
+cat("Hoan thanh uoc luong 2PL-IRT bang goi mirt (2000 x 60).\n")
