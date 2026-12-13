@@ -1,4 +1,4 @@
-﻿// src/components/Tab6.jsx
+// src/components/Tab6.jsx
 import React, { useState, useMemo } from 'react';
 import {
   BarChart,
@@ -22,7 +22,7 @@ import {
   Activity,
   Info,
 } from 'lucide-react';
-import { simulateAndAnalyzeIRT, generateQuestionBank } from '../core/examgenCore';
+import { simulateAndAnalyzeIRT } from '../core/examgenCore';
 
 const calcMeanSD = (values) => {
   if (!values || values.length === 0) return { mean: 0, sd: 0 };
@@ -64,7 +64,7 @@ const evaluateItemQuality = (a, b) => {
 const classifyTheta = (theta) => {
   if (theta >= 1.5) return { label: 'Xuất sắc', cls: 'bg-teal-100 text-teal-800' };
   if (theta >= 0.5) return { label: 'Giỏi', cls: 'bg-violet-50 text-violet-700' };
-  if (theta >= -0.5) return { label: 'Khá / TB', cls: 'bg-slate-100 text-slate-700' };
+  if (theta >= -0.5) return { label: 'Khá', cls: 'bg-slate-100 text-slate-700' };
   if (theta >= -1.5) return { label: 'Cần củng cố', cls: 'bg-amber-50 text-amber-700' };
   return { label: 'Cần hỗ trợ', cls: 'bg-rose-50 text-rose-700' };
 };
@@ -171,13 +171,13 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Báo cáo kết quả &amp; Phân tích 2PL-IRT (c = 0)
+            Báo cáo kết quả (c = 0)
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
             Thống kê {summaryStats.totalStudents.toLocaleString('vi-VN')} lượt làm bài
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Điểm HSA và V-ACT là số liệu tham khảo theo mô hình; khi tải file điểm mới hệ thống sẽ cập nhật ngay.
+            Số liệu tham khảo theo mô hình; khi tải điểm mới hệ thống sẽ cập nhật.
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Điểm trung bình (thang 10)</span>
+            <span>Điểm trung bình</span>
             <BarChart3 className="w-4 h-4 text-violet-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
@@ -212,7 +212,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Điểm tham khảo HSA / V-ACT</span>
+            <span>Quy đổi minh họa</span>
             <Award className="w-4 h-4 text-violet-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-3 font-mono">
@@ -231,7 +231,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
             </div>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Quy đổi tham khảo từ năng lực ước tính θ.
+            Quy đổi tham khảo từ năng lực ước tính (θ).
           </p>
         </div>
 
@@ -298,7 +298,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between mb-1">
             <h4 className="font-bold text-sm text-slate-900">
-              Đường cong ICC: {selectedStat?.id || '—'}
+              Khả năng làm đúng theo trình độ (ICC): {selectedStat?.id || '—'}
             </h4>
             {selectedEval && (
               <span
@@ -335,7 +335,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <h4 className="font-bold text-sm text-slate-900 mb-1">Hàm thông tin đề I(θ)</h4>
+          <h4 className="font-bold text-sm text-slate-900 mb-1">Độ chính xác đo lường của đề (TIF)</h4>
           <p className="text-[11px] text-slate-500 mb-3">
             Mức độ chính xác đo lường của đề trên thang năng lực.
           </p>
@@ -364,14 +364,14 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
-            <span>Bảng điểm &amp; phân loại thí sinh</span>
+            <span>Bảng điểm &amp; phân loại</span>
           </h4>
 
           <div className="inline-flex rounded-full bg-slate-100 p-0.5 text-xs font-medium">
             {[
               { key: 'top', label: 'Nhóm dẫn đầu' },
               { key: 'mid', label: 'Nhóm trung bình' },
-              { key: 'low', label: 'Nhóm cần củng cố' },
+              { key: 'low', label: 'Nhóm yếu' },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -444,7 +444,7 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
             <h4 className="font-bold text-sm text-slate-900">Thống kê tham số từng câu hỏi</h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
-              Nhấn vào một dòng câu hỏi để xem đường cong ICC và hàm thông tin tương ứng.
+              Nhấn vào một dòng câu hỏi để xem đường cong ICC và thông tin tương ứng.
             </p>
           </div>
 
@@ -477,9 +477,9 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
                 <th className="py-2.5 px-4">Mã câu</th>
                 <th className="py-2.5 px-4">Dạng câu hỏi</th>
                 <th className="py-2.5 px-4">Tỷ lệ đúng (p)</th>
-                <th className="py-2.5 px-4">Độ phân biệt (a)</th>
+                <th className="py-2.5 px-4">Phân biệt CTT (D₂₇%)</th>
+                <th className="py-2.5 px-4">IRT(a)</th>
                 <th className="py-2.5 px-4">Độ khó (b)</th>
-                <th className="py-2.5 px-4">Đoán mò (c)</th>
                 <th className="py-2.5 px-4">Đánh giá</th>
               </tr>
             </thead>
@@ -495,9 +495,12 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
                   }`}
                 >
                   <td className="py-2 px-4 font-mono font-semibold">{st.id}</td>
-                  <td className="py-2 px-4 text-slate-700">{st.typeLabel || 'Trắc nghiệm ABCD'}</td>
+                  <td className="py-2 px-4 text-slate-700">{st.typeLabel || 'Trắc nghiệm '}</td>
                   <td className="py-2 px-4 font-mono">
                     {(Number(st.pDifficulty) * 100).toFixed(0)}%
+                  </td>
+                  <td className="py-2 px-4 font-mono font-semibold text-violet-700">
+                    {st.dDiscrimination !== undefined ? Number(st.dDiscrimination).toFixed(2) : '—'}
                   </td>
                   <td
                     className={`py-2 px-4 font-mono font-semibold ${
@@ -510,7 +513,6 @@ export default function Tab6({ baseQuestions = [], examData, irtData, setIrtData
                     {st.bParam}{' '}
                     <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
                   </td>
-                  <td className="py-2 px-4 font-mono text-slate-500">0.00</td>
                   <td className="py-2 px-4">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${st.eval.badgeClass}`}

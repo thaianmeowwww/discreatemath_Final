@@ -43,7 +43,7 @@ export default function App() {
   const [allStudents, setAllStudents] = useState(DISCRETE_MATH_STUDENTS);
   const [uploadedScores, setUploadedScores] = useState([]);
   const [importStatus, setImportStatus] = useState(
-    'Có sẵn dữ liệu mẫu — bạn có thể tải dữ liệu mới bất cứ lúc nào'
+    'Có sẵn dữ liệu mẫu '
   );
 
   const [backendOnline, setBackendOnline] = useState(false);
@@ -58,8 +58,17 @@ export default function App() {
       try {
         const res = await fetchQuestionBank3000(3000);
         if (active && Array.isArray(res?.questions) && res.questions.length > 0) {
-          setQuestionBank(res.questions);
-          setImportStatus(`Đã kết nối FastAPI Backend — Nạp ${res.questions.length.toLocaleString()} câu hỏi (N1)`);
+          const normalized = res.questions.map((q) => ({
+            ...q,
+            part: q.part || 1,
+            mode: q.mode || 'abcd',
+            typeLabel: q.typeLabel || 'Trắc nghiệm',
+            answer: q.answerLetter || (typeof q.answer === 'number' ? ['A', 'B', 'C', 'D'][q.answer] || 'A' : q.answer || 'A'),
+            aParam: Number(q.aParam ?? q.a_param ?? 1.1),
+            bParam: Number(q.bParam ?? q.b_param ?? 0.0),
+            cParam: 0.0,
+          }));
+          setQuestionBank(normalized);
         }
       } catch {
         // Fallback giữ nguyên dữ liệu demo nội bộ
@@ -74,7 +83,7 @@ export default function App() {
     if (mode === '40seats') {
       const demo40 = Array.from({ length: 40 }, (_, i) => ({
         studentId: `SV${String(i + 1).padStart(3, '0')}`,
-        fullName: `Thí sinh Mẫu ${i + 1}`,
+        fullName: `Thí sinh mẫu ${i + 1}`,
         roomId: 'P01',
       }));
       setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
@@ -84,7 +93,7 @@ export default function App() {
       setCols(8);
       setBroken(new Set());
       setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40, uploadedScores));
-      setImportStatus('Đã kích hoạt Demo 40 chỗ (1 phòng 5×8)');
+      setImportStatus('Đã kích hoạt chế độ 40 chỗ');
     } else if (mode === '200students') {
       const demo200 = Array.from({ length: 200 }, (_, i) => ({
         studentId: `SV${String(i + 1).padStart(3, '0')}`,
@@ -98,7 +107,7 @@ export default function App() {
       setCols(8);
       setBroken(new Set());
       setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200, uploadedScores));
-      setImportStatus('Đã kích hoạt Demo 200 thí sinh (5 phòng × 40 chỗ)');
+      setImportStatus('Đã kích hoạt chế độ 200 thí sinh');
     }
   };
 
@@ -142,8 +151,8 @@ export default function App() {
   }, [allStudents, selectedRoomId]);
 
   const seatingData = useMemo(
-    () => solveKingGraphSeating(rows, cols, radius, broken, roomStudents),
-    [rows, cols, radius, broken, roomStudents]
+    () => solveKingGraphSeating(rows, cols, radius, broken, roomStudents, numCodes),
+    [rows, cols, radius, broken, roomStudents, numCodes]
   );
 
 
@@ -165,8 +174,8 @@ export default function App() {
     const res = detectCollusionWollack(seatingData?.roster || [], irtData?.students || [], 3.0);
     const ids = new Set();
     (res?.flaggedPairs || []).forEach((p) => {
-      if (p.s1) ids.add(p.s1);
-      if (p.s2) ids.add(p.s2);
+      if (p.s1Id) ids.add(p.s1Id);
+      if (p.s2Id) ids.add(p.s2Id);
     });
     return ids;
   }, [seatingData, irtData]);
@@ -189,7 +198,7 @@ export default function App() {
     setIrtData(
       simulateAndAnalyzeIRT(allStudents.length, selectedQuestions, allStudents, uploadedScores)
     );
-    setImportStatus(`Đã cập nhật bộ đề mới cho môn ${newSubject || subjectName}`);
+    setImportStatus(`Đã cập nhật đề mới cho môn ${newSubject || subjectName}`);
     setActiveTab(3);
   };
 
@@ -319,18 +328,18 @@ export default function App() {
         []
       )
     );
-    setImportStatus('Đã khôi phục dữ liệu mẫu ban đầu');
+    setImportStatus('Đã khôi phục dữ liệu ban đầu');
   };
 
   const tabs = [
-    { id: 1, label: 'Trang chủ', icon: Home },
-    { id: 2, label: 'Ngân hàng đề' },
-    { id: 3, label: 'Tráo mã đề' },
-    { id: 4, label: 'Xếp chỗ' },
+    { id: 1, label: 'Trang chủ' },
+    { id: 2, label: 'Câu hỏi' },
+    { id: 3, label: 'Đảo đề'},
+    { id: 4, label: 'Xếp chỗ'},
     { id: 5, label: 'So sánh cách xếp' },
-    { id: 6, label: 'Chấm điểm & Phân tích' },
+    { id: 6, label: 'Phân tích điểm' },
     { id: 7, label: 'Đối chiếu bài làm' },
-    { id: 8, label: 'Cơ sở thuật toán' },
+    { id: 8, label: 'Thuật toán' },
   ];
 
   return (
@@ -344,17 +353,17 @@ export default function App() {
                 onClick={() => setActiveTab(1)}
                 className="flex items-center gap-2.5 text-left cursor-pointer"
               >
-                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-2xs">
-                  E
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900">ExamGen</span>
-                    <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[10px] font-medium">
-                      {subjectName}
+                <div className="flex items-center gap-3 pl-0.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-7 w-1 rounded-full bg-gradient-to-b from-violet-600 to-teal-500 shrink-0"
+                  />
+                  <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-snug text-slate-900">
+                    Hệ thống sinh hoán vị đề thi{' '}
+                    <span className="bg-gradient-to-r from-violet-600 to-teal-600 bg-clip-text text-transparent">
+                      và thống kê điểm số
                     </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate max-w-md">{examTitle}</div>
+                  </h1>
                 </div>
               </button>
             </div>
@@ -382,16 +391,12 @@ export default function App() {
                 />
               </label>
 
-              <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${backendOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                {backendOnline ? 'FastAPI Online' : 'Local Fallback'}
-              </span>
-
               <button
                 type="button"
                 onClick={() => handleLoadDemoPreset('40seats')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-medium cursor-pointer transition"
               >
-                <span>Demo 40 chỗ</span>
+                <span>Demo 40</span>
               </button>
 
               <button
@@ -399,7 +404,7 @@ export default function App() {
                 onClick={() => handleLoadDemoPreset('200students')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-medium cursor-pointer transition"
               >
-                <span>Demo 200 TS</span>
+                <span>Demo 200</span>
               </button>
 
               <button
@@ -558,8 +563,8 @@ export default function App() {
 
       <footer className="bg-white border-t border-slate-200/70 py-4 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
-          <span>ExamGen • Hỗ trợ soạn đề, xếp chỗ và phân tích kết quả</span>
-          <span>Hỗ trợ nạp tệp CSV, TXT và JSON</span>
+          <span>Hỗ trợ soạn đề, xếp chỗ và phân tích kết quả</span>
+          <span>Hỗ trợ nạp các định dạng tệp</span>
         </div>
       </footer>
     </div>

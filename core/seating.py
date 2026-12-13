@@ -1,6 +1,19 @@
-﻿from typing import Dict, List, Set, Tuple
+"""
+Mô-đun xếp sơ đồ chỗ ngồi chống gian lận trên Đồ thị vua tổng quát (T5):
+- Phép tô tường minh đạt đúng sắc số (r + 1)^2 trên lưới đầy đủ.
+- Thuật toán DSATUR cân bằng cho phòng thi có ghế hỏng / lối đi.
+- Thuật toán Bron–Kerbosch có chọn trục tìm clique cực đại làm cận dưới chứng nhận tối ưu (M4).
+"""
 
-def build_kings_graph(rows: int, cols: int, broken_seats: Set[Tuple[int, int]], radius: int = 1) -> Dict[Tuple[int, int], List[Tuple[int, int]]]:
+from typing import Dict, List, Set, Tuple
+
+
+def build_kings_graph(
+    rows: int,
+    cols: int,
+    broken_seats: Set[Tuple[int, int]],
+    radius: int = 1,
+) -> Dict[Tuple[int, int], List[Tuple[int, int]]]:
     active = [
         (r, c)
         for r in range(rows)
@@ -16,7 +29,82 @@ def build_kings_graph(rows: int, cols: int, broken_seats: Set[Tuple[int, int]], 
                 adj[v].append(u)
     return adj
 
-def solve_balanced_dsatur(rows: int, cols: int, broken_seats: Set[Tuple[int, int]], num_codes: int = 4, radius: int = 1) -> Dict:
+
+def explicit_chebyshev_coloring(rows: int, cols: int, radius: int = 1) -> Dict:
+    """Phép tô màu tường minh cho lưới đầy đủ khoảng cách Chebyshev r (Định lý 4.6 - T5)."""
+    if rows <= 0 or cols <= 0:
+        raise ValueError("Kích thước phòng thi R, C phải dương.")
+    if radius < 1:
+        raise ValueError("Bán kính Chebyshev r phải >= 1.")
+
+    mod = radius + 1
+    seat_assignments: Dict[str, int] = {}
+    used_colors: Set[int] = set()
+    color_counts: Dict[int, int] = {}
+    for r in range(rows):
+        for c in range(cols):
+            code = (r % mod) * mod + (c % mod) + 1
+            seat_assignments[f"{r}-{c}"] = code
+            used_colors.add(code)
+            color_counts[code] = color_counts.get(code, 0) + 1
+
+    chromatic_bound = min(rows, mod) * min(cols, mod)
+    return {
+        "rows": rows,
+        "cols": cols,
+        "radius": radius,
+        "active_seats": rows * cols,
+        "chromatic_number": chromatic_bound,
+        "used_colors": len(used_colors),
+        "acr_percent": 0.0,
+        "color_counts": color_counts,
+        "seat_assignments": seat_assignments,
+    }
+
+
+def find_max_clique_bron_kerbosch(
+    adj: Dict[Tuple[int, int], List[Tuple[int, int]]],
+    max_nodes_exact: int = 120,
+) -> int:
+    """Thuật toán Bron–Kerbosch có chọn trục (pivoting) tìm kích thước clique cực đại omega(G)."""
+    if not adj:
+        return 0
+    adj_sets: Dict[Tuple[int, int], Set[Tuple[int, int]]] = {u: set(nbrs) for u, nbrs in adj.items()}
+    best = 1
+
+    if len(adj) > max_nodes_exact:
+        for u, nbrs in adj_sets.items():
+            sub_nodes = nbrs | {u}
+            sub_adj = {v: list(adj_sets[v] & sub_nodes) for v in sub_nodes}
+            best = max(best, find_max_clique_bron_kerbosch(sub_adj, max_nodes_exact=len(sub_nodes) + 1))
+        return best
+
+    def _bk(R: Set[Tuple[int, int]], P: Set[Tuple[int, int]], X: Set[Tuple[int, int]]) -> None:
+        nonlocal best
+        if not P and not X:
+            if len(R) > best:
+                best = len(R)
+            return
+        if len(R) + len(P) <= best:
+            return
+        pivot = max(P | X, key=lambda v: len(P & adj_sets[v]))
+        for v in list(P - adj_sets[pivot]):
+            nbrs = adj_sets[v]
+            _bk(R | {v}, P & nbrs, X & nbrs)
+            P.remove(v)
+            X.add(v)
+
+    _bk(set(), set(adj_sets.keys()), set())
+    return best
+
+
+def solve_balanced_dsatur(
+    rows: int,
+    cols: int,
+    broken_seats: Set[Tuple[int, int]],
+    num_codes: int = 4,
+    radius: int = 1,
+) -> Dict:
     if rows <= 0 or cols <= 0:
         raise ValueError("Kích thước phòng thi R, C phải dương.")
     if num_codes < 1:
@@ -38,7 +126,7 @@ def solve_balanced_dsatur(rows: int, cols: int, broken_seats: Set[Tuple[int, int
         else:
             chosen = min(
                 range(1, num_codes + 1),
-                key=lambda c: (sum(1 for v in adj[best_u] if colors.get(v) == c), color_counts[c])
+                key=lambda c: (sum(1 for v in adj[best_u] if colors.get(v) == c), color_counts[c]),
             )
 
         colors[best_u] = chosen
@@ -51,19 +139,21 @@ def solve_balanced_dsatur(rows: int, cols: int, broken_seats: Set[Tuple[int, int
 
     total_directed_edges = sum(len(neighbors) for neighbors in adj.values())
     conflict_edges = sum(
-        1
-        for u, neighbors in adj.items()
-        for v in neighbors
-        if colors[u] == colors[v]
+        1 for u, neighbors in adj.items() for v in neighbors if colors[u] == colors[v]
     )
     acr = 0.0 if total_directed_edges == 0 else round((conflict_edges / total_directed_edges) * 100, 2)
 
+    clique_lb = find_max_clique_bron_kerbosch(adj)
+    used_colors_count = sum(1 for cnt in color_counts.values() if cnt > 0)
     formatted_colors = {f"{r}-{c}": code for (r, c), code in colors.items()}
     return {
         "rows": rows,
         "cols": cols,
         "active_seats": len(adj),
         "acr_percent": acr,
+        "lower_bound_clique": clique_lb,
+        "used_colors": used_colors_count,
+        "is_certified_optimal": (acr == 0.0 and used_colors_count <= clique_lb),
         "color_counts": color_counts,
         "seat_assignments": formatted_colors,
     }

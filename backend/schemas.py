@@ -7,7 +7,7 @@ class GenerateExamRequest(BaseModel):
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
     seed: int = Field(default=42, description="Hạt giống ngẫu nhiên tái lập kết quả")
     min_distance: Optional[int] = Field(
-        default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu d_min giữa các mã đề"
+        default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu giữa các mã đề"
     )
 
 
@@ -47,3 +47,17 @@ class AnalyzeIRTRequest(BaseModel):
     response_matrix: List[List[int]]
     students: Optional[List[StudentResponseRow]] = None
     z_threshold: float = Field(default=3.0, ge=1.0, le=6.0)
+
+
+class ParallelAssemblyCell(BaseModel):
+    topic: str
+    level: str
+    count: int = Field(..., ge=1, le=50)
+
+
+class ParallelAssemblyRequest(BaseModel):
+    num_forms: int = Field(default=2, ge=1, le=8)
+    matrix_cells: List[ParallelAssemblyCell]
+    theta_grid: List[float] = Field(default_factory=lambda: [-2.0, -1.0, 0.0, 1.0, 2.0])
+    target_tif: Optional[List[float]] = None
+    pool_limit: int = Field(default=200, ge=20, le=3000)

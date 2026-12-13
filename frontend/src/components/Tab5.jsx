@@ -1,4 +1,4 @@
-﻿// src/components/Tab5.jsx
+// src/components/Tab5.jsx
 import React, { useMemo } from 'react';
 import {
   BarChart,
@@ -63,7 +63,7 @@ export default function Tab5({
             So sánh thuật toán DSATUR với cách phân bổ thông thường
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Tự động cập nhật theo sơ đồ ghế hiện tại ({summary.dsaturRes.activeCount} thí sinh).
+            Tự động cập nhật theo sơ đồ ghế ({summary.dsaturRes.activeCount} thí sinh).
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export default function Tab5({
               onClick={onProceedIRT}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
             >
-              <span>Chấm 2PL-IRT &amp; ĐGNL</span>
+              <span>IRT</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}

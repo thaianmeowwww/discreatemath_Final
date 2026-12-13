@@ -1,4 +1,4 @@
-﻿// src/components/Tab8.jsx
+// src/components/Tab8.jsx
 import React, { useState, useMemo } from 'react';
 import { CheckCircle2, FileCode2, Award, RefreshCw } from 'lucide-react';
 import {
@@ -11,6 +11,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { runUniformityChiSquare, benchmarkPermutationBounds } from '../core/examgenCore';
+import { assembleParallelExamsBackend } from '../services/api';
 
 const LEAN4_CODE = `-- Tệp kiểm chứng: lean_proofs/PermutationCode.lean (Lean 4)
 def prefixProj {alpha : Type} : (n : Nat) -> List alpha -> List alpha
@@ -35,7 +36,15 @@ theorem singleton_injectivity {alpha : Type} [DecidableEq alpha]
 
 export default function Tab8() {
   const [chiRes, setChiRes] = useState(() => runUniformityChiSquare(4, 9000));
-  const boundsTable = useMemo(() => benchmarkPermutationBounds(8), []);
+  const boundsTable = useMemo(() => benchmarkPermutationBounds(12), []);
+  const [milpResult, setMilpResult] = useState(null);
+  const [milpLoading, setMilpLoading] = useState(false);
+  const handleRunMilp = async () => {
+    setMilpLoading(true);
+    const res = await assembleParallelExamsBackend(2);
+    setMilpResult(res);
+    setMilpLoading(false);
+  };
 
   return (
     <div className="space-y-5 leading-relaxed">
@@ -129,7 +138,7 @@ export default function Tab8() {
           <div>
             <span className="text-xs font-semibold text-teal-700">Bảng tra cứu lý thuyết</span>
             <h3 className="font-bold text-sm text-slate-900">
-              Đối chiếu số mã đề thực tế với các cận lý thuyết
+              Đối chiếu cỡ mã hoán vị (N3: q ≤ 12)
             </h3>
           </div>
 
@@ -162,6 +171,57 @@ export default function Tab8() {
             </table>
           </div>
         </div>
+      </div>
+
+
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="text-xs font-semibold text-teal-700">Hướng mở rộng 1 (+1.0đ)</span>
+            <h3 className="font-bold text-sm text-slate-900">
+              Lắp ráp đề thi song song tối ưu bằng MILP (van der Linden, 2005)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Tối ưu minimax sai lệch hàm thông tin TIF trên lưới năng lực θ ∈ &#123;-2, -1, 0, 1, 2&#125; với bộ giải HiGHS.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRunMilp}
+            disabled={milpLoading}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${milpLoading ? 'animate-spin' : ''}`} />
+            <span>{milpLoading ? 'Đang giải MILP...' : 'Chạy lắp ráp 2 đề song song'}</span>
+          </button>
+        </div>
+
+        {milpResult && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="text-slate-500">Bộ giải</div>
+              <div className="font-semibold text-slate-900 mt-0.5">{milpResult.solver}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="text-slate-500">Cận dưới (LB) / Cận trên (UB)</div>
+              <div className="font-mono font-semibold text-violet-700 mt-0.5">
+                {milpResult.lower_bound} / {milpResult.upper_bound}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="text-slate-500">MIP Gap (M4)</div>
+              <div className="font-mono font-semibold text-teal-700 mt-0.5">
+                {milpResult.mip_gap ?? 0}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div className="text-slate-500">Đề 1 vs Đề 2 (không trùng câu)</div>
+              <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                {milpResult.forms?.[0]?.length || 0} câu / {milpResult.forms?.[1]?.length || 0} câu
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">

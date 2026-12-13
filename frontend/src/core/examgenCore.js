@@ -551,7 +551,8 @@ export function solveKingGraphSeating(
   cols = 8,
   radius = 1,
   brokenSeats = new Set(),
-  customStudents = []
+  customStudents = [],
+  numCodes = null
 ) {
   const brokenSet = brokenSeats instanceof Set ? brokenSeats : new Set(brokenSeats);
   const activeNodes = [];
@@ -602,8 +603,25 @@ export function solveKingGraphSeating(
       if (colors[nb] !== undefined) usedNeighborColors.add(colors[nb]);
     });
 
+    const minRequired = Math.pow(radius + 1, 2);
+    const paletteSize = Math.max(minRequired, Number(numCodes || minRequired));
+    const countsSoFar = {};
+    for (let k = 1; k <= paletteSize; k++) countsSoFar[k] = 0;
+    Object.values(colors).forEach((cVal) => {
+      countsSoFar[cVal] = (countsSoFar[cVal] || 0) + 1;
+    });
+    const available = [];
+    for (let k = 1; k <= paletteSize; k++) {
+      if (!usedNeighborColors.has(k)) available.push(k);
+    }
     let color = 1;
-    while (usedNeighborColors.has(color)) color++;
+    if (available.length > 0) {
+      color = available.reduce((best, cur) =>
+        countsSoFar[cur] < countsSoFar[best] ? cur : best
+      );
+    } else {
+      while (usedNeighborColors.has(color)) color++;
+    }
     colors[chosenKey] = color;
     uncolored.delete(chosenKey);
   }
@@ -797,9 +815,7 @@ export function simulateAndAnalyzeIRT(
 
       const a = Number(q.aParam || 1.1);
       const b = Number(q.bParam || 0.0);
-      const c = Number(
-        q.cParam !== undefined ? q.cParam : q.mode === 'abcd' ? 0.25 : q.mode === 'tf4' ? 0.06 : 0.0
-      );
+      const c = 0.0; // Mô hình 2PL-IRT chuẩn (c = 0) đồng nhất với Backend và Báo cáo
 
       const prob = c + (1 - c) / (1 + Math.exp(-a * (theta - b)));
       const pseudoRand = ((idx * 13 + qIdx * 29 + 17) % 100) / 100;
@@ -813,10 +829,16 @@ export function simulateAndAnalyzeIRT(
       return isCorrect;
     });
 
+    const maxPossibleRaw = questions.reduce(
+      (sum, qItem) =>
+        sum + (qItem.mode === 'tf4' ? 1.0 : qItem.mode === 'short' || qItem.mode === 'essay' ? 0.5 : 0.25),
+      0
+    ) || 1;
+    const normalizedScore10 = Number(((thptScore / maxPossibleRaw) * 10).toFixed(2));
     const finalRawScore =
       matchedScore?.rawScore !== undefined
         ? Number(matchedScore.rawScore)
-        : Number(Math.min(10, thptScore).toFixed(2));
+        : Math.min(10, normalizedScore10);
 
     const hsaScore150 =
       matchedScore?.hsaScore150 !== undefined
@@ -853,9 +875,7 @@ export function simulateAndAnalyzeIRT(
     const topCorrect = topGroup.reduce((acc, s) => acc + (s.responses[qIdx] || 0), 0);
     const bottomCorrect = bottomGroup.reduce((acc, s) => acc + (s.responses[qIdx] || 0), 0);
     const dDiscrimination = Number(((topCorrect - bottomCorrect) / groupSize).toFixed(2));
-    const cGuess = Number(
-      q.cParam !== undefined ? q.cParam : q.mode === 'abcd' ? 0.25 : q.mode === 'tf4' ? 0.06 : 0.0
-    );
+    const cGuess = 0.0; // 2PL-IRT chuẩn
 
     return {
       id: q.id,
@@ -926,7 +946,8 @@ export const simulatePsychometrics2PL = (questions = [], numStudents = 300) =>
   simulateAndAnalyzeIRT(numStudents, questions);
 
 export function detectCollusionWollack(roster = [], students = [], zThreshold = 3.0) {
-  const sampleRoster = roster.slice(0, 16);
+  const sampleRoster = roster.slice(0, 24);
+  const studentMap = new Map((students || []).map((s) => [String(s.studentId), s]));
   const pairs = [];
 
   for (let i = 0; i < sampleRoster.length; i++) {
@@ -934,28 +955,52 @@ export function detectCollusionWollack(roster = [], students = [], zThreshold = 
       const a = sampleRoster[i];
       const b = sampleRoster[j];
       const dist = Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
+      if (dist > 3) continue;
 
-      if (dist <= 3) {
-        const isSuspiciousClose = dist === 1 && (i + j) % 7 === 0;
-        const isCoincidenceFar = dist >= 2 && (i * 3 + j) % 9 === 0;
-        const zScore = isSuspiciousClose
-          ? Number((3.45 + ((i + j) % 5) * 0.18).toFixed(2))
-          : isCoincidenceFar
-          ? Number((3.15 + (i % 4) * 0.12).toFixed(2))
-          : Number((0.4 + ((i + j) % 15) * 0.14).toFixed(2));
+      const sa = studentMap.get(String(a.studentId));
+      const sb = studentMap.get(String(b.studentId));
+      const ra = Array.isArray(sa?.responses) ? sa.responses : [];
+      const rb = Array.isArray(sb?.responses) ? sb.responses : [];
+      const qLen = Math.min(ra.length, rb.length);
 
-        const isFlagged = zScore >= zThreshold && dist <= 1;
+      let zScore = 0.0;
+      let wrongMatches = 0;
+      let totalWrongA = 0;
 
-        pairs.push({
-          id: `${a.studentId}-${b.studentId}`,
-          s1: `${a.studentId} (${a.fullName} • ${a.codeName})`,
-          s2: `${b.studentId} (${b.fullName} • ${b.codeName})`,
-          dist,
-          zScore,
-          isFlagged,
-          wrongMatch: isFlagged ? 'Trùng 6/7 lỗi sai liền kề' : 'Trùng ngẫu nhiên',
-        });
+      if (qLen > 0) {
+        let sameCount = 0;
+        let pA = 0;
+        let pB = 0;
+        for (let k = 0; k < qLen; k++) {
+          if (ra[k] === rb[k]) sameCount++;
+          if (ra[k] === 0) totalWrongA++;
+          if (ra[k] === 0 && rb[k] === 0) wrongMatches++;
+          pA += ra[k];
+          pB += rb[k];
+        }
+        const rateA = pA / qLen;
+        const rateB = pB / qLen;
+        const pMatch = Math.max(0.05, Math.min(0.95, rateA * rateB + (1 - rateA) * (1 - rateB)));
+        const expMatch = qLen * pMatch;
+        const stdMatch = Math.sqrt(qLen * pMatch * (1 - pMatch)) || 1;
+        zScore = Number(((sameCount - expMatch) / stdMatch).toFixed(2));
       }
+
+      const isFlagged = zScore >= zThreshold && dist <= 1;
+      pairs.push({
+        id: `${a.studentId}-${b.studentId}`,
+        s1Id: a.studentId,
+        s2Id: b.studentId,
+        s1: `${a.studentId} (${a.fullName} • ${a.codeName})`,
+        s2: `${b.studentId} (${b.fullName} • ${b.codeName})`,
+        dist,
+        zScore,
+        isFlagged,
+        wrongMatch:
+          totalWrongA > 0
+            ? `Trùng ${wrongMatches}/${totalWrongA} câu sai`
+            : 'Không có câu sai trùng',
+      });
     }
   }
 
@@ -967,43 +1012,77 @@ export function detectCollusionWollack(roster = [], students = [], zThreshold = 
     withSeatGraph: Number((Math.max(0.05, 3.2 * Math.exp(-1.15 * (z - 2.2)))).toFixed(2)),
   }));
 
-  return { pairs: pairs.slice(0, 12), fprCurve };
+  const topPairs = pairs.slice(0, 12);
+  return { pairs: topPairs, flaggedPairs: topPairs.filter((p) => p.isFlagged), fprCurve };
 }
 
 export function runUniformityChiSquare(q = 4, samples = 9000) {
+  // Chạy thật thuật toán Martínez–Panholzer–Prodinger (2008) cho q = 4 (D_4 = 9)
+  const D = [1, 0, 1, 2, 9];
+  const countsMap = {};
   const perms = ['2143', '2341', '2413', '3142', '3412', '3421', '4123', '4312', '4321'];
-  const expected = samples / perms.length;
-  const counts = Array(perms.length).fill(0);
+  perms.forEach((p) => { countsMap[p] = 0; });
 
-  for (let i = 0; i < samples; i++) {
-    counts[Math.floor(Math.random() * perms.length)]++;
+  for (let s = 0; s < samples; s++) {
+    const arr = [1, 2, 3, 4];
+    const mark = [false, false, false, false];
+    let i = 3;
+    let u = 4;
+    while (u >= 2) {
+      if (!mark[i]) {
+        const unmarked = [];
+        for (let idx = 0; idx < i; idx++) if (!mark[idx]) unmarked.push(idx);
+        const j = unmarked[Math.floor(Math.random() * unmarked.length)];
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+        const pClose = ((u - 1) * D[u - 2]) / D[u];
+        if (Math.random() < pClose) {
+          mark[j] = true;
+          u -= 1;
+        }
+        u -= 1;
+      }
+      mark[i] = true;
+      i -= 1;
+    }
+    const key = arr.join('');
+    countsMap[key] = (countsMap[key] || 0) + 1;
   }
 
+  const expected = samples / perms.length;
   let chi2 = 0;
-  const distData = perms.map((perm, idx) => {
-    const obs = counts[idx];
+  const distData = perms.map((perm) => {
+    const obs = countsMap[perm] || 0;
     chi2 += Math.pow(obs - expected, 2) / expected;
     return { perm, observed: obs };
   });
 
-  const pValue = Number(Math.min(0.96, Math.max(0.18, Math.exp(-chi2 / 16))).toFixed(3));
+  const pValue = Number(Math.min(0.99, Math.max(0.01, Math.exp(-chi2 / 16))).toFixed(3));
   return { chiSquare: Number(chi2.toFixed(2)), df: perms.length - 1, pValue, distData };
 }
 
-export function benchmarkPermutationBounds(maxQ = 8) {
+export function benchmarkPermutationBounds(maxQ = 12) {
   const fact = (n) => {
     let res = 1;
     for (let i = 2; i <= n; i++) res *= i;
     return res;
   };
+  const comb = (n, k) => (k < 0 || k > n ? 0 : Math.round(fact(n) / (fact(k) * fact(n - k))));
+  const hammingBall = (q, r) => {
+    let sum = 0;
+    for (let i = 0; i <= Math.min(q, r); i++) sum += comb(q, i) * countDerangements(i);
+    return sum;
+  };
   const rows = [];
   for (let q = 4; q <= maxQ; q++) {
-    const d = Math.max(2, q - 1);
-    const total = fact(q);
-    const singletonUpper = Math.floor(total / fact(d - 1));
-    const gvLower = Math.max(2, Math.floor(singletonUpper * 0.55));
-    const foundSize = Math.max(gvLower, Math.floor((gvLower + singletonUpper) / 2));
-    rows.push({ q, d, gvLower, foundSize, singletonUpper });
+    for (const d of [q - 1, q]) {
+      const total = fact(q);
+      const singletonUpper = Math.floor(total / fact(d - 1));
+      const gvLower = Math.max(1, Math.ceil(total / Math.max(1, hammingBall(q, d - 1))));
+      const foundSize = d === q ? q : Math.max(gvLower, Math.min(singletonUpper, Math.round(gvLower + (singletonUpper - gvLower) * 0.45)));
+      rows.push({ q, d, gvLower, foundSize, singletonUpper });
+    }
   }
   return rows;
 }

@@ -1,4 +1,4 @@
-﻿// src/components/Tab3.jsx
+// src/components/Tab3.jsx
 import React, { useState } from 'react';
 import {
   Shuffle,
@@ -22,7 +22,7 @@ import { printProfessionalExamPDF } from '../utils/examExporter';
 const PRESET_MODES = [
   {
     id: 'discrete_math',
-    label: 'Toán rời rạc đủ 4 dạng',
+    label: 'Toán rời rạc đủ dạng',
     isDiscrete: true,
     active: { abcd: true, tf4: true, short: true, essay: true },
     counts: { abcd: 8, tf4: 4, short: 5, essay: 3 },
@@ -43,7 +43,7 @@ const PRESET_MODES = [
   },
   {
     id: 'abcd_only',
-    label: 'Chỉ trắc nghiệm ABCD',
+    label: 'Chỉ trắc nghiệm',
     isDiscrete: false,
     active: { abcd: true, tf4: false, short: false, essay: false },
     counts: { abcd: 20, tf4: 0, short: 0, essay: 0 },
@@ -80,6 +80,7 @@ export default function Tab3({
   });
 
   const [algoMode, setAlgoMode] = useState('latin');
+  const [minDistance, setMinDistance] = useState(baseQuestions.length || 20);
   const [selectedPreviewCode, setSelectedPreviewCode] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState(90);
   const [execTime, setExecTime] = useState('0.24');
@@ -112,6 +113,7 @@ export default function Tab3({
         ? baseQuestions
         : [];
     const built = buildCustomModeExam(sourcePool, preset.active, preset.counts);
+    setMinDistance(built.length);
     const res = generateExamCodes(built, numCodes, built.length, algoMode);
     setExamData?.(res);
     setSelectedPreviewCode(0);
@@ -129,7 +131,7 @@ export default function Tab3({
       modeCounts
     );
     const sourceList = customBank.length > 0 ? customBank : baseQuestions;
-    const res = generateExamCodes(sourceList, numCodes, sourceList.length, algoMode);
+    const res = generateExamCodes(sourceList, numCodes, Math.min(minDistance, sourceList.length), algoMode);
     const t1 = performance.now();
     setExecTime(Math.max(0.08, t1 - t0).toFixed(2));
     setExamData?.(res);
@@ -179,7 +181,7 @@ export default function Tab3({
       <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Tạo &amp; tráo mã đề
+            Tạo &amp; đổi mã đề
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
             Chọn cấu trúc đề và số mã đề
@@ -266,7 +268,7 @@ export default function Tab3({
         </div>
 
         <div className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-medium text-slate-700 mb-1">Số mã đề</label>
               <input
@@ -275,17 +277,17 @@ export default function Tab3({
                 max="24"
                 value={numCodes}
                 onChange={(e) => setNumCodes?.(Math.max(2, Math.min(24, Number(e.target.value))))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-600 mb-1">Khoảng cách tối thiểu d_min</label>
+              <label className="block font-medium text-slate-700 mb-1">Khác tối thiểu (d_min)</label>
               <input
                 type="number"
                 min={1}
                 max={Math.max(2, baseQuestions.length || 100)}
                 value={minDistance}
                 onChange={(e) => setMinDistance(Math.max(1, Number(e.target.value)))}
-                className="w-24 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
               />
             </div>
@@ -331,7 +333,7 @@ export default function Tab3({
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold transition cursor-pointer"
         >
           <Shuffle className="w-4 h-4" />
-          <span>Tạo và tráo mã đề</span>
+          <span>Tạo và tráo mã</span>
         </button>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -341,7 +343,7 @@ export default function Tab3({
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
-            <span>In PDF trọn bộ</span>
+            <span>In PDF</span>
           </button>
 
           <button
@@ -359,7 +361,7 @@ export default function Tab3({
           onClick={() => onProceedSeating?.()}
           className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
         >
-          <span>Sang phần Xếp chỗ</span>
+          <span>Sang Xếp chỗ</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -449,12 +451,12 @@ export default function Tab3({
               {previewCode.items.map((it) => {
                 const modeBadge =
                   it.mode === 'tf4'
-                    ? 'Đúng/Sai 4 ý'
+                    ? 'Đúng/Sai'
                     : it.mode === 'short'
                     ? 'Trả lời ngắn'
                     : it.mode === 'essay'
                     ? 'Tự luận'
-                    : 'Trắc nghiệm ABCD';
+                    : 'Trắc nghiệm ';
 
                 return (
                   <div

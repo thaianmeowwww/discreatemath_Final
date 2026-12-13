@@ -1,4 +1,4 @@
-﻿// src/components/Tab7.jsx
+// src/components/Tab7.jsx
 import React, { useState, useMemo } from 'react';
 import { SlidersHorizontal, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
@@ -40,7 +40,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
 
         <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-200/80 space-y-1">
           <div className="text-xs font-medium text-slate-800">
-            Ngưỡng thống kê (z-score):{' '}
+            Ngưỡng cảnh báo trùng bài:{' '}
             <span className="font-mono font-semibold text-violet-700">
               {zThreshold.toFixed(1)}
             </span>
@@ -108,7 +108,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
 
         <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
           <h4 className="font-bold text-sm text-slate-900">
-            So sánh tỷ lệ nhiễu thống kê (FPR %)
+            So sánh tỷ lệ báo động giả (FPR %)
           </h4>
           <p className="text-xs text-slate-500">
             Đối chiếu tỷ lệ nhiễu khi chỉ xét thống kê đơn lẻ và khi kết hợp đồ thị vị trí ghế.

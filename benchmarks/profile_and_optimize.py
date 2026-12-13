@@ -1,6 +1,6 @@
 """
 R8 Benchmark & Profiling:
-So sánh hiệu năng trước/sau tối ưu (trung vị & IQR qua 30 lần chạy) và dùng cProfile xác định điểm nóng.
+So sánh hiệu năng trước/sau tối ưu và dùng cProfile xác định điểm nóng.
 """
 import cProfile
 import io
@@ -12,7 +12,7 @@ from typing import List
 
 
 def _naive_hamming_matrix(codes: List[List[int]]) -> List[List[int]]:
-    """Phiên bản chưa tối ưu: tính đầy đủ n x n cặp (lặp đối xứng + không dùng tuple/zip nhanh)."""
+    """Phiên bản chưa tối ưu: tính đầy đủ n x n cặp """
     k = len(codes)
     m = len(codes[0])
     mat = [[0] * k for _ in range(k)]

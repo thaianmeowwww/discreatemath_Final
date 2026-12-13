@@ -42,10 +42,10 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     use_unicode = reg_font is not None
 
     if use_unicode and reg_font and bold_font and mono_font:
-        pdf.add_font("VN", "", reg_font, uni=True)
-        pdf.add_font("VN", "B", bold_font, uni=True)
-        pdf.add_font("VNMono", "", mono_font, uni=True)
-        pdf.add_font("VNMono", "B", mono_font, uni=True)
+        pdf.add_font("VN", "", reg_font)
+        pdf.add_font("VN", "B", bold_font)
+        pdf.add_font("VNMono", "", mono_font)
+        pdf.add_font("VNMono", "B", mono_font)
         sans = "VN"
         mono = "VNMono"
     else:
@@ -65,33 +65,33 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     # 1. TRANG BÁO CÁO THỐNG KÊ & MA TRẬN HOÁN VỊ
     pdf.add_page()
     pdf.set_font(sans, "B", 14)
-    pdf.cell(0, 9, exam_title.upper(), ln=True, align="C")
+    pdf.cell(0, 9, exam_title.upper(), new_x="LMARGIN", new_y="NEXT", align="C")
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), ln=True, align="C")
+    pdf.cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
 
     pdf.set_font(sans, "", 10)
     pdf.cell(
         0,
         7,
         fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự D_q: {d_space}"),
-        ln=True,
+        new_x="LMARGIN", new_y="NEXT",
         align="C",
     )
     pdf.ln(5)
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("1. THÔNG SỐ BẢO CHỨNG TOÁN RỜI RẠC & AN TOÀN PHÒNG THI"), ln=True)
+    pdf.cell(0, 8, fmt("1. KẾT QUẢ KIỂM CHỨNG "), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(mono, "", 9.5)
     min_dist = result.get("min_distance", num_q)
     acr = result.get("acr", 0.0)
-    pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu (d_min): {min_dist} / {num_q}"), ln=True)
-    pdf.cell(0, 6, fmt(f"- Tỷ lệ xung đột kề cận phòng thi (ACR): {acr}% (Chebyshev r=1)"), ln=True)
-    pdf.cell(0, 6, fmt("- Kiểm chứng hình thức Lean 4: PASSED (0 sorry)"), ln=True)
+    pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu: {min_dist} / {num_q}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, fmt(f"- Tỷ lệ xung đột kề cận phòng thi: {acr}% (Chebyshev r=1)"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, fmt("- Kiểm chứng bằng Lean 4: PASSED (0 sorry)"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("2. BẢNG KHÓA ĐÁP ÁN & THỨ TỰ HOÁN VỊ CÁC MÃ ĐỀ"), ln=True)
+    pdf.cell(0, 8, fmt("2. BẢNG ĐÁP ÁN VÀ THỨ TỰ MÃ ĐỀ"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(mono, "B", 9.5)
     for item in result.get("codes", []):
         code_id = fmt(item.get("code_id", "Mã"))
@@ -112,9 +112,9 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         pdf.add_page()
         code_id = fmt(item.get("code_id", "Mã đề"))
         pdf.set_font(sans, "B", 13)
-        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT - ĐHQGHN | {code_id.upper()}"), ln=True, align="C")
+        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT | {code_id.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.set_font(sans, "", 10)
-        pdf.cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), ln=True, align="C")
+        pdf.cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.ln(4)
 
         for q in items_list:

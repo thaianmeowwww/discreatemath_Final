@@ -124,21 +124,37 @@ export function printProfessionalExamPDF({
     .map((codeObj) => {
       const codeNumber = codeObj.codeId.replace(/\D/g, '') || codeObj.codeId;
       const questionsHtml = codeObj.items
-        .map(
-          (it) => `
+        .map((it) => {
+          const mode = it.mode || (it.part === 2 ? 'tf4' : it.part === 3 ? 'short' : it.part === 4 ? 'essay' : 'abcd');
+          let bodyHtml = '';
+          if (mode === 'tf4') {
+            const subs = it.shuffledSubs || [];
+            bodyHtml = `<div style="padding-left:14px;margin-top:3px;">${subs
+              .map((s, idx) => `<div><b>${['a)', 'b)', 'c)', 'd)'][idx] || ''}</b> ${escapeHtml(s)} <i>(Đúng / Sai)</i></div>`)
+              .join('')}</div>`;
+          } else if (mode === 'short') {
+            bodyHtml = `<div style="padding-left:14px;margin-top:4px;font-style:italic;">Trả lời ngắn: ..................................................</div>`;
+          } else if (mode === 'essay') {
+            bodyHtml = `<div style="padding-left:14px;margin-top:4px;font-style:italic;">(Thí sinh trình bày lời giải chi tiết vào giấy thi)</div>`;
+          } else {
+            const opts = it.shuffledOptions || [];
+            bodyHtml = `
+            <div class="options-grid">
+              <div class="opt"><b>A.</b> ${escapeHtml(opts[0] || '')}</div>
+              <div class="opt"><b>B.</b> ${escapeHtml(opts[1] || '')}</div>
+              <div class="opt"><b>C.</b> ${escapeHtml(opts[2] || '')}</div>
+              <div class="opt"><b>D.</b> ${escapeHtml(opts[3] || '')}</div>
+            </div>`;
+          }
+          return `
           <div class="question-block">
             <div class="q-title">
               <span class="q-num">Câu ${it.newPos}:</span> ${escapeHtml(it.content)}
             </div>
-            <div class="options-grid">
-              <div class="opt"><b>A.</b> ${escapeHtml(it.shuffledOptions[0])}</div>
-              <div class="opt"><b>B.</b> ${escapeHtml(it.shuffledOptions[1])}</div>
-              <div class="opt"><b>C.</b> ${escapeHtml(it.shuffledOptions[2])}</div>
-              <div class="opt"><b>D.</b> ${escapeHtml(it.shuffledOptions[3])}</div>
-            </div>
+            ${bodyHtml}
           </div>
-        `
-        )
+        `;
+        })
         .join('');
 
       return `
@@ -249,7 +265,8 @@ export function printProfessionalExamPDF({
 
     let seatingSectionHtml = '';
     if (seatingData) {
-      const { rows, cols, radius, broken } = roomConfig;
+      const { rows, cols, radius } = roomConfig;
+      const broken = roomConfig.brokenSeats || roomConfig.broken || new Set();
       const gridRows = [];
       for (let r = 0; r < rows; r++) {
         const cells = [];

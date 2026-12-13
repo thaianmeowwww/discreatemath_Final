@@ -1,6 +1,6 @@
 import math
 import random
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 def count_derangements(q: int) -> int:
@@ -27,20 +27,37 @@ def fisher_yates_shuffle(items: List[int], seed: Optional[int] = None) -> List[i
     return arr
 
 
+def rejection_derangement(items: List[int], seed: Optional[int] = None) -> Tuple[List[int], int]:
+    """
+    Sinh mất thứ tự ngẫu nhiên đều bằng lấy mẫu loại bỏ (T2).
+    Trả về (hoán_vị_mất_thứ_tự, số_lần_thử). Kỳ vọng E[X] = q! / D_q -> e.
+    """
+    n = len(items)
+    if n < 2:
+        raise ValueError("Cần ít nhất 2 phần tử để sinh mất thứ tự.")
+    rng = random.Random(seed)
+    attempts = 0
+    while True:
+        attempts += 1
+        arr = list(items)
+        for i in range(n - 1, 0, -1):
+            j = rng.randint(0, i)
+            arr[i], arr[j] = arr[j], arr[i]
+        if all(arr[idx] != items[idx] for idx in range(n)):
+            return arr, attempts
+
+
 def martinez_derangement(items: List[int], seed: Optional[int] = None) -> List[int]:
     """
     Thuật toán Martínez–Panholzer–Prodinger (2008) sinh mất thứ tự ngẫu nhiên đều
-    không dùng loại bỏ (non-rejection, O(n) thời gian kỳ vọng).
-    Đảm bảo đầu ra không có điểm bất động (out[i] != items[i] với mọi i).
+    không dùng loại bỏ (non-rejection, O(n) thời gian tất định).
     """
     n = len(items)
     if n < 2:
         raise ValueError("Cần ít nhất 2 phần tử để sinh mất thứ tự.")
 
-    # Bảng D_0..D_n
     D = [0] * (n + 1)
-    D[0] = 1
-    D[1] = 0
+    D[0], D[1] = 1, 0
     for k in range(2, n + 1):
         D[k] = (k - 1) * (D[k - 1] + D[k - 2])
 
@@ -52,11 +69,9 @@ def martinez_derangement(items: List[int], seed: Optional[int] = None) -> List[i
 
     while u >= 2:
         if not mark[i]:
-            # Chọn ngẫu nhiên một chỉ số chưa đánh dấu j < i (có thể chọn trong u-1 phần tử chưa đánh dấu khác i)
-            unmarked = [idx for idx in range(n) if not mark[idx] and idx != i]
+            unmarked = [idx for idx in range(i) if not mark[idx]]
             j = unmarked[rng.randrange(len(unmarked))]
             arr[i], arr[j] = arr[j], arr[i]
-            # Xác suất đóng chu trình 2 phần tử (i, j) là (u - 1) * D[u - 2] / D[u]
             p = ((u - 1) * D[u - 2]) / D[u]
             if rng.random() < p:
                 mark[j] = True
@@ -80,10 +95,7 @@ def hamming_ball_size(q: int, radius: int) -> int:
     if radius < 0:
         return 0
     r = min(radius, q)
-    total = 0
-    for k in range(r + 1):
-        total += math.comb(q, k) * count_derangements(k)
-    return total
+    return sum(math.comb(q, k) * count_derangements(k) for k in range(r + 1))
 
 
 def gilbert_varshamov_bound(q: int, d: int) -> int:
@@ -97,12 +109,24 @@ def gilbert_varshamov_bound(q: int, d: int) -> int:
 
 
 def singleton_bound(q: int, d: int) -> int:
-    """Cận trên kiểu Singleton (Deza–Vanstone) cho mã hoán vị: |C| <= q! / (d - 1)!."""
+    """Cận trên kiểu Singleton (Frankl–Deza, 1977): |C| <= q! / (d - 1)!."""
     if d <= 1:
         return math.factorial(q)
     if d > q:
         return 1
     return math.factorial(q) // math.factorial(d - 1)
+
+
+def latin_square_codes(num_questions: int, num_codes: int, seed: int = 42) -> List[List[int]]:
+    """Sinh k <= q mã đề đôi một mất thứ tự (d_H = q) bằng Hình vuông Latin dịch vòng (T3)."""
+    if num_questions < 2:
+        raise ValueError("Số câu hỏi mỗi đề phải từ 2 trở lên.")
+    if not (1 <= num_codes <= num_questions):
+        raise ValueError(f"Số mã đề k phải nằm trong đoạn [1, {num_questions}].")
+    rng = random.Random(seed)
+    base = fisher_yates_shuffle(list(range(1, num_questions + 1)), seed=seed)
+    shifts = rng.sample(range(num_questions), num_codes)
+    return [[base[(c + s) % num_questions] for c in range(num_questions)] for s in shifts]
 
 
 def generate_permutation_code(
@@ -112,10 +136,7 @@ def generate_permutation_code(
     seed: int = 42,
     max_attempts: int = 4000,
 ) -> Dict:
-    """
-    Sinh tập k mã đề có khoảng cách Hamming từng cặp >= min_distance
-    bằng thuật toán tham lam ngẫu nhiên hóa (kết hợp khởi tạo dịch vòng Hình vuông Latin).
-    """
+    """Sinh tập k mã đề có khoảng cách Hamming từng cặp >= min_distance (tham lam ngẫu nhiên hóa)."""
     if num_questions < 2:
         raise ValueError("Số câu hỏi mỗi đề phải từ 2 trở lên.")
     if num_codes < 1:
@@ -123,31 +144,50 @@ def generate_permutation_code(
 
     target_d = num_questions if min_distance is None else min(num_questions, max(1, min_distance))
 
-    # Nếu k <= q và target_d == q, Hình vuông Latin dịch vòng cho đúng k mã tối ưu tuyệt đối d_min = q
     if num_codes <= num_questions and target_d == num_questions:
-        return generate_deranged_codes(num_questions=num_questions, num_codes=num_codes, seed=seed)
+        res = generate_deranged_codes(num_questions=num_questions, num_codes=num_codes, seed=seed)
+        res["requested_codes"] = num_codes
+        res["target_min_distance"] = target_d
+        res["gv_bound"] = gilbert_varshamov_bound(num_questions, target_d)
+        res["singleton_bound"] = singleton_bound(num_questions, target_d)
+        return res
 
     rng = random.Random(seed)
     base = list(range(1, num_questions + 1))
     selected: List[List[int]] = [fisher_yates_shuffle(base, seed=seed)]
 
     attempts = 0
+    max_allowed_matches = num_questions - target_d
     while len(selected) < num_codes and attempts < max_attempts:
         attempts += 1
-        cand = fisher_yates_shuffle(base, seed=rng.randint(0, 10**9))
-        if all(hamming_distance(cand, prev) >= target_d for prev in selected):
+        cand = list(base)
+        for i in range(num_questions - 1, 0, -1):
+            j = rng.randint(0, i)
+            cand[i], cand[j] = cand[j], cand[i]
+        ok = True
+        for prev in selected:
+            matches = 0
+            for x, y in zip(cand, prev):
+                if x == y:
+                    matches += 1
+                    if matches > max_allowed_matches:
+                        ok = False
+                        break
+            if not ok:
+                break
+        if ok:
             selected.append(cand)
 
     codes = [{"code_id": f"MÃ {101 + idx}", "order": order} for idx, order in enumerate(selected)]
-    hamming_matrix = [
-        [hamming_distance(c1["order"], c2["order"]) for c2 in codes]
-        for c1 in codes
-    ]
-    pairwise_dists = [
-        hamming_matrix[i][j]
-        for i in range(len(codes))
-        for j in range(i + 1, len(codes))
-    ]
+    k_len = len(codes)
+    hamming_matrix = [[0] * k_len for _ in range(k_len)]
+    pairwise_dists = []
+    for i in range(k_len):
+        for j in range(i + 1, k_len):
+            d_ij = hamming_distance(codes[i]["order"], codes[j]["order"])
+            hamming_matrix[i][j] = d_ij
+            hamming_matrix[j][i] = d_ij
+            pairwise_dists.append(d_ij)
     actual_d_min = min(pairwise_dists) if pairwise_dists else num_questions
 
     return {
@@ -182,26 +222,20 @@ def generate_deranged_codes(
     if not (1 <= num_codes <= num_questions):
         raise ValueError(f"Số mã đề k phải nằm trong đoạn [1, {num_questions}].")
 
-    base = fisher_yates_shuffle(list(range(1, num_questions + 1)), seed=seed)
-    step = max(1, num_questions // num_codes)
-    codes = []
+    orders = latin_square_codes(num_questions=num_questions, num_codes=num_codes, seed=seed)
+    codes = [{"code_id": f"MÃ {101 + r}", "order": order} for r, order in enumerate(orders)]
 
-    for r in range(num_codes):
-        shift = (r * step) % num_questions
-        if r > 0 and shift == 0:
-            shift = r % num_questions
-        order = [base[(c + shift) % num_questions] for c in range(num_questions)]
-        codes.append({"code_id": f"MÃ {101 + r}", "order": order})
-
-    hamming_matrix = [
-        [hamming_distance(c1["order"], c2["order"]) for c2 in codes]
-        for c1 in codes
-    ]
+    hamming_matrix = [[0] * num_codes for _ in range(num_codes)]
+    for i in range(num_codes):
+        for j in range(i + 1, num_codes):
+            d_ij = hamming_distance(codes[i]["order"], codes[j]["order"])
+            hamming_matrix[i][j] = d_ij
+            hamming_matrix[j][i] = d_ij
 
     return {
         "num_questions": num_questions,
         "num_codes": num_codes,
-        "min_distance": num_questions if num_codes > 1 else num_questions,
+        "min_distance": num_questions,
         "derangement_space": str(count_derangements(num_questions)),
         "codes": codes,
         "hamming_matrix": hamming_matrix,
