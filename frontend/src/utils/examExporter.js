@@ -664,7 +664,6 @@ export function printOmrSheetPDF({
       <div style="text-align:center;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:12px;">
         <div style="font-size:10.5pt;"> TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
         <h2 style="margin:4px 0 2px;font-size:14pt;">PHIẾU TRẢ LỜI TRẮC NGHIỆM</h2>
-        <div style="font-size:10.5pt;">${examTitle} • Học phần: <b>${subjectName}</b></div>
       </div>
 
       <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px;">
