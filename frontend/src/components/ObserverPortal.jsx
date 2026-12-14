@@ -87,9 +87,8 @@ export default function ObserverPortal({
 
   return (
     <div className="space-y-6 leading-relaxed">
-      {/* Header theo phong cách Hero + dải Navy của mẫu */}
+      {/* Header với nền lưới mờ + Dải Ribbon 4 màu chủ đạo */}
       <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-sm">
-        {/* Nền lưới mờ đặc trưng ở phần trên */}
         <div
           className="p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4"
           style={{
@@ -104,12 +103,11 @@ export default function ObserverPortal({
             </div>
             <div>
               <h3 className="text-lg sm:text-xl font-bold text-[#0E172E]">
-                Giám sát số liệu thống kê
+                Giám sát số liệu
               </h3>
             </div>
           </div>
 
-          {/* Nút bấm bo tròn pill màu Cam San Hô (#FF7A59) đặc trưng */}
           <button
             type="button"
             onClick={handleExportPDF}
@@ -120,24 +118,16 @@ export default function ObserverPortal({
           </button>
         </div>
 
-        {/* Dải Navy đậm (#0E172E) lấy cảm hứng từ thanh Trustpilot trong mẫu */}
-        <div className="bg-[#0E172E] px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-white/90 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-sm bg-[#16C79A] text-white">
-              <CheckCircle2 className="w-3 h-3" />
-            </span>
-            <span className="font-medium text-white">Đã xác thực</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-sm bg-[#16C79A] text-white">
-              <ShieldCheck className="w-3 h-3" />
-            </span>
-            <span className="font-medium text-white">Cân bằng tốt</span>
-          </div>
+        {/* Dải Ribbon trang trí 4 màu đồng bộ với 4 thẻ KPI */}
+        <div className="h-2.5 w-full flex" aria-hidden="true">
+          <div className="h-full w-2/5 bg-[#0E172E]" />
+          <div className="h-full w-1/5 bg-[#16C79A]" />
+          <div className="h-full w-1/5 bg-[#9B7BF7]" />
+          <div className="h-full w-1/5 bg-[#FF7A59]" />
         </div>
       </div>
 
-      {/* 4 thẻ KPI rực rỡ lấy cảm hứng từ hàng thẻ màu đặc (.com / .org / .xyz / .online) */}
+      {/* 4 thẻ KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Xanh Ngọc (#16C79A) */}
         <div className="rounded-xl p-5 bg-[#16C79A] text-white shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col justify-between gap-3">
@@ -192,7 +182,7 @@ export default function ObserverPortal({
         </div>
       </div>
 
-      {/* 2 biểu đồ thống kê đồng bộ bảng màu Cam San Hô - Tím - Xanh Ngọc */}
+      {/* 2 biểu đồ thống kê */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Biểu đồ 1 */}
         <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
@@ -205,7 +195,7 @@ export default function ObserverPortal({
                 Năng lực sinh mã đề an toàn theo độ dài đề thi
               </h4>
               <p className="text-xs text-slate-500">
-                Đối chiếu mức đảm bảo tối thiểu, số mã đề thực tế tạo được và ngưỡng tối đa theo lý thuyết.
+                Đối chiếu mức đảm bảo tối thiểu, số mã đề thực tế tạo được và ngưỡng tối đa
               </p>
             </div>
           </div>
@@ -298,7 +288,7 @@ export default function ObserverPortal({
                 </h4>
                 <p className="text-xs text-slate-500">
                   Điểm trung bình:{' '}
-                  <strong className="text-[#0E172E] bg-[#FF7A59]/15 text-[#FF7A59] px-2 py-0.5 rounded-full">
+                  <strong className="bg-[#FF7A59]/15 text-[#FF7A59] px-2 py-0.5 rounded-full">
                     {avgScore}
                   </strong>
                 </p>
