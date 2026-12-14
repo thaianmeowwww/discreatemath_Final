@@ -65,8 +65,8 @@ function PracticalShuffleDemo() {
     <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3.5">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-bold text-slate-900">Tráo đề chống nhìn bài</div>
-          <div className="text-[11px] text-slate-500">Hai bạn ngồi cạnh nhau nhận thứ tự khác</div>
+          <div className="text-xs font-bold text-slate-900">Mỗi người một mã đề</div>
+          <div className="text-[11px] text-slate-500">Hai bạn ngồi cạnh nhau nhận mã đề khác nhau</div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-[11px] font-semibold">
           {current.code} • {current.tag}
@@ -125,7 +125,7 @@ function PracticalSeatingDemo() {
       <div className="flex items-center justify-between">
         <div>
           <div className="text-xs font-bold text-slate-900">Xếp chỗ trong phòng</div>
-          <div className="text-[11px] text-slate-500">Ghế quanh chỗ đang chọn ưu tiên mã khác</div>
+          <div className="text-[11px] text-slate-500">Các vị trí xung quanh đang chọn ưu tiên mã đề khác</div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-semibold">
           Sơ đồ bàn ghế
@@ -190,7 +190,7 @@ function PracticalInsightDemo() {
       <div className="flex items-center justify-between">
         <div>
           <div className="text-xs font-bold text-slate-900">Đọc kết quả sau kiểm tra</div>
-          <div className="text-[11px] text-slate-500">Biết ngay phần nào đang làm tốt hoặc còn hổng</div>
+          <div className="text-[11px] text-slate-500">Biết ngay phần nào đang làm tốt hoặc chưa làm được</div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-[11px] font-semibold">
           {cur.pct}
@@ -234,8 +234,8 @@ const USER_SCENARIOS = [
     badgeClass: 'bg-violet-100 text-violet-800',
     borderClass: 'border-violet-200/80 hover:border-violet-400',
     points: [
-      'Tráo nhanh nhiều mã đề từ một bộ câu hỏi và in PDF có sẵn đáp án',
-      'Xếp chỗ ngồi theo từng phòng, đánh dấu bàn hỏng và xuất danh sách dán phòng',
+      'Tráo nhanh nhiều mã đề từ một bộ câu hỏi có sẵn đáp án',
+      'Xếp chỗ ngồi theo từng phòng, đánh dấu bàn không sử dụng và xuất danh sách phòng thi',
       'Xem nhanh câu nào nhiều người làm sai để sửa bài trên lớp',
     ],
     cta: 'Soạn và tráo đề ngay',
@@ -247,9 +247,9 @@ const USER_SCENARIOS = [
     badgeClass: 'bg-teal-100 text-teal-800',
     borderClass: 'border-teal-200/80 hover:border-teal-400',
     points: [
-      'Luyện đề với nhiều thứ tự câu hỏi khác nhau để không học vẹt theo vị trí',
+      'Luyện đề với nhiều thứ tự câu hỏi khác nhau',
       'Tự kiểm tra điểm số và nhận biết dạng bài còn yếu',
-      'Dễ dàng nạp file đề hoặc bảng điểm mới cho từng môn học',
+      'Dễ dàng nạp đề hoặc bảng điểm mới cho từng môn học',
     ],
     cta: 'Mở ngân hàng câu hỏi',
     tabId: 2,
@@ -337,7 +337,7 @@ export default function Tab1({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-violet-700 border border-violet-200 text-xs font-semibold shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-violet-600" />
-                <span>Trợ lý soạn đề &amp; tổ chức kiểm tra</span>
+                <span>Soạn đề &amp;Kiểm tra</span>
               </span>
 
               <button
@@ -354,9 +354,9 @@ export default function Tab1({
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-snug">
-              Làm đề kiểm tra, xếp chỗ ngồi và xem kết quả{' '}
+              Làm đề kiểm tra, xếp chỗ và xem kết quả{' '}
               <span className="bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
-                gọn gàng trong một nơi.
+                 trong một nơi.
               </span>
             </h2>
 
@@ -371,7 +371,7 @@ export default function Tab1({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
               >
                 <Shuffle className="w-4 h-4" />
-                <span>Bắt đầu tráo đề</span>
+                <span>Bắt đầu sinh hoán vị</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

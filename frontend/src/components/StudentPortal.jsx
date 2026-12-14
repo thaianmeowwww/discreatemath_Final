@@ -225,9 +225,9 @@ export default function StudentPortal({
 
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-full">
           {[
-            { id: 'card', label: 'Thẻ dự thi & Vị trí ghế', icon: IdCard },
-            { id: 'mock', label: 'Phòng thi thử trực tuyến', icon: PlayCircle },
-            { id: 'profile', label: 'Hồ sơ năng lực & Phiếu điểm', icon: Award },
+            { id: 'card', label: 'Thẻ dự thi', icon: IdCard },
+            { id: 'mock', label: 'Thi thử trực tuyến', icon: PlayCircle },
+            { id: 'profile', label: 'Hồ sơ năng lực', icon: Award },
           ].map((t) => {
             const Icon = t.icon;
             const active = subView === t.id;
@@ -257,7 +257,7 @@ export default function StudentPortal({
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[11px] font-semibold">
-                  Thẻ dự thi điện tử
+                  Thẻ dự thi
                 </span>
                 <h3 className="text-lg font-bold text-slate-900 mt-1.5">{student.fullName}</h3>
                 <p className="text-xs text-slate-500">Học phần: {subjectName}</p>
@@ -277,7 +277,7 @@ export default function StudentPortal({
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-200/70">
-                <div className="text-violet-700">Mã đề được cấp</div>
+                <div className="text-violet-700">Mã đề</div>
                 <div className="font-mono font-bold text-violet-900 text-sm mt-0.5">
                   {student.codeName}
                 </div>
@@ -287,7 +287,7 @@ export default function StudentPortal({
                 <div className="font-semibold text-slate-900 mt-0.5">{roomName}</div>
               </div>
               <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/70">
-                <div className="text-teal-700">Vị trí ghế ngồi</div>
+                <div className="text-teal-700">Vị trí ngồi</div>
                 <div className="font-semibold text-teal-900 mt-0.5">{student.seatLabel}</div>
               </div>
             </div>
@@ -298,7 +298,7 @@ export default function StudentPortal({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
             >
               <BookOpenCheck className="w-4 h-4" />
-              <span>Vào phòng thi thử với {student.codeName}</span>
+              <span>Vào phòng thi với {student.codeName}</span>
             </button>
           </div>
 
@@ -307,14 +307,14 @@ export default function StudentPortal({
               <div>
                 <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-violet-600" />
-                  <span>Sơ đồ định vị chỗ ngồi của bạn ({roomName})</span>
+                  <span>Sơ đồ định vị chỗ ngồi({roomName})</span>
                 </h4>
                 <p className="text-xs text-slate-500">
                   Ô màu tím đậm là vị trí ngồi của thí sinh {student.studentId}.
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-semibold">
-                Bảng &amp; Bàn giám thị ở phía trên
+                Bảng 
               </span>
             </div>
 
@@ -372,7 +372,7 @@ export default function StudentPortal({
                 {student.codeName} • {subjectName}
               </span>
               <h3 className="text-base font-bold text-slate-900 mt-1">
-                Phòng thi thử trực tuyến ({mockQuestions.length} câu hỏi)
+                Thi thử trực tuyến ({mockQuestions.length} câu hỏi)
               </h3>
             </div>
 
@@ -475,7 +475,7 @@ export default function StudentPortal({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Nộp bài &amp; Chấm điểm tức thì</span>
+                <span>Nộp bài &amp; Chấm điểm</span>
               </button>
             ) : (
               <div className="flex items-center gap-3">
@@ -502,7 +502,7 @@ export default function StudentPortal({
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[11px] font-semibold">
-                Hồ sơ kết quả cá nhân
+                Hồ sơ kết quả
               </span>
               <h3 className="text-base font-bold text-slate-900 mt-1">
                 {student.fullName} ({student.studentId}) — {student.codeName}
@@ -522,7 +522,7 @@ export default function StudentPortal({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Xuất phiếu báo điểm cá nhân (PDF)</span>
+              <span>Xuất phiếu kết quả</span>
             </button>
           </div>
 
@@ -538,10 +538,10 @@ export default function StudentPortal({
             </div>
 
             <div className="p-4 rounded-xl bg-teal-50/70 border border-teal-200/70">
-              <div className="text-teal-700 font-medium">Đánh giá mức độ nắm vững</div>
+              <div className="text-teal-700 font-medium">Đánh giá khả năng</div>
               <div className="text-lg font-bold text-slate-900 mt-1">{scoreInfo.level}</div>
               <div className="text-slate-600 mt-0.5">
-                Chỉ số ước lượng năng lực: {scoreInfo.masteryIndex >= 0 ? `+${scoreInfo.masteryIndex}` : scoreInfo.masteryIndex}
+                Chỉ số năng lực: {scoreInfo.masteryIndex >= 0 ? `+${scoreInfo.masteryIndex}` : scoreInfo.masteryIndex}
               </div>
             </div>
 
@@ -557,7 +557,7 @@ export default function StudentPortal({
 
           <div>
             <h4 className="font-bold text-sm text-slate-900 mb-3">
-              Mức độ thành thạo theo từng chuyên đề (%)
+              Mức độ thành thạo theo chuyên đề (%)
             </h4>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
