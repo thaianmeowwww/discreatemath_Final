@@ -106,10 +106,10 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
     const desc = calcScoreSummary(rawScores);
 
     const tiers = [
-      { key: 'weak', label: 'Yếu/Kém (<5.0)', count: 0, color: '#EF4444' },
+      { key: 'weak', label: 'Yếu(<5.0)', count: 0, color: '#EF4444' },
       { key: 'avg', label: 'Trung bình (5.0–<6.5)', count: 0, color: '#F59E0B' },
       { key: 'good', label: 'Khá (6.5–<8.0)', count: 0, color: '#3B82F6' },
-      { key: 'exc', label: 'Giỏi/Xuất sắc (≥8.0)', count: 0, color: '#10B981' },
+      { key: 'exc', label: 'Giỏi(≥8.0)', count: 0, color: '#10B981' },
     ];
     rawScores.forEach((sc) => {
       if (sc < 5.0) tiers[0].count += 1;
@@ -290,7 +290,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-              Thống kê điểm số &amp; Phân tích 2PL-IRT
+              Thống kê điểm số
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
               Tổng hợp kết quả {stats.desc.n.toLocaleString('vi-VN')} thí sinh (thang điểm 10)
@@ -362,7 +362,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
           <div>
             <h4 className="font-bold text-xs text-slate-900 mb-2 flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-violet-600" />
-              <span>Phổ điểm thang 10</span>
+              <span>Phổ điểm</span>
             </h4>
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
@@ -402,7 +402,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
           <Building2 className="w-4 h-4 text-violet-600" />
-          <span>Thống kê liên phòng ({stats.roomRows.length} phòng thi)</span>
+          <span>Thống kê ({stats.roomRows.length} phòng thi)</span>
         </h4>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -528,7 +528,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
           <div>
             <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
               <Target className="w-4 h-4 text-violet-600" />
-              <span>Thống kê theo câu hỏi (CTT &amp; 2PL-IRT)</span>
+              <span>Thống kê theo câu hỏi</span>
             </h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
@@ -693,7 +693,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
-            <span>Bảng tốp phân vị thí sinh</span>
+            <span>Bảng phân vị thí sinh</span>
           </h4>
         </div>
 

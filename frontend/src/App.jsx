@@ -44,9 +44,9 @@ export default function App() {
       icon: BookOpen,
       tabs: [
         { id: 1, label: 'Tổng quan', icon: Home },
-        { id: 2, label: 'Ngân hàng câu hỏi' },
-        { id: 3, label: 'Trộn mã đề & Cân bằng độ khó' },
-        { id: 6, label: 'Đánh giá chất lượng đề & điểm' },
+        { id: 2, label: 'Câu hỏi' },
+        { id: 3, label: 'Sinh hoán vị' },
+        { id: 6, label: 'Thông kê' },
       ],
     },
     {
@@ -54,23 +54,23 @@ export default function App() {
       label: 'Khảo thí',
       icon: ShieldCheck,
       tabs: [
-        { id: 4, label: 'Sơ đồ chỗ ngồi chống nhìn bài' },
+        { id: 4, label: 'Sơ đồ chỗ ngồi' },
         { id: 5, label: 'So sánh phương án xếp chỗ' },
-        { id: 7, label: 'Chấm phiếu & Phát hiện sao chép' },
+        { id: 7, label: 'Phát hiện sao chép' },
       ],
     },
     {
       id: 'student',
       label: 'Sinh viên',
       icon: GraduationCap,
-      tabs: [{ id: 'student', label: 'Tra cứu SBD, Thi thử & Phiếu điểm' }],
+      tabs: [{ id: 'student', label: 'Tra cứu và phiếu điểm' }],
     },
     {
       id: 'observer',
       label: 'Giám sát',
       icon: Eye,
       tabs: [
-        { id: 'observer', label: 'Giám sát minh bạch kỳ thi' },
+        { id: 'observer', label: 'Giám sát kỳ thi' },
         { id: 8, label: 'Kiểm chứng thuật toán' },
       ],
     },
@@ -119,7 +119,7 @@ export default function App() {
             ...q,
             part: q.part || 1,
             mode: q.mode || 'abcd',
-            typeLabel: q.typeLabel || 'Trắc nghiệm ABCD',
+            typeLabel: q.typeLabel || 'Trắc nghiệm',
             answer: q.answerLetter || (typeof q.answer === 'number' ? ['A', 'B', 'C', 'D'][q.answer] || 'A' : q.answer || 'A'),
             aParam: Number(q.aParam ?? q.a_param ?? 1.1),
             bParam: Number(q.bParam ?? q.b_param ?? 0.0),
@@ -140,7 +140,7 @@ export default function App() {
     if (mode === '40seats') {
       const demo40 = Array.from({ length: 40 }, (_, i) => ({
         studentId: `SV${String(i + 1).padStart(3, '0')}`,
-        fullName: `Thí sinh Mẫu ${i + 1}`,
+        fullName: `Thí sinh mẫu ${i + 1}`,
         roomId: 'P01',
       }));
       setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
@@ -150,7 +150,7 @@ export default function App() {
       setCols(8);
       setBroken(new Set());
       setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40, uploadedScores));
-      setImportStatus('Đã kích hoạt Demo 40 chỗ (1 phòng 5×8)');
+      setImportStatus('Đã kích hoạt 40 chỗ (1 phòng 5×8)');
     } else if (mode === '200students') {
       const demo200 = Array.from({ length: 200 }, (_, i) => ({
         studentId: `SV${String(i + 1).padStart(3, '0')}`,
@@ -164,7 +164,7 @@ export default function App() {
       setCols(8);
       setBroken(new Set());
       setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200, uploadedScores));
-      setImportStatus('Đã kích hoạt Demo 200 thí sinh (5 phòng × 40 chỗ)');
+      setImportStatus('Đã kích hoạt 200 thí sinh (5 phòng × 40 chỗ)');
     }
   };
 
@@ -255,7 +255,7 @@ export default function App() {
     setIrtData(
       simulateAndAnalyzeIRT(allStudents.length, selectedQuestions, allStudents, uploadedScores)
     );
-    setImportStatus(`Đã cập nhật bộ đề mới cho môn ${newSubject || subjectName}`);
+    setImportStatus(`Đã cập nhật đề mới cho môn ${newSubject || subjectName}`);
     navigateToTab(3);
   };
 
@@ -404,7 +404,7 @@ export default function App() {
                 className="h-6 w-1 rounded-full bg-gradient-to-b from-violet-600 to-teal-500 shrink-0"
               />
               <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
-                Sinh đề thi{' '}
+                Hoán vị đề thi{' '}
                 <span className="bg-gradient-to-r from-violet-600 to-teal-600 bg-clip-text text-transparent">
                   &amp; Thống kê
                 </span>
@@ -481,7 +481,7 @@ export default function App() {
 
                       <label className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-violet-50 text-slate-700 hover:text-violet-900 cursor-pointer font-medium">
                         <Users className="w-3.5 h-3.5 text-violet-600" />
-                        <span>Tải danh sách thí sinh (CSV/JSON)</span>
+                        <span>Tải danh sách thí sinh</span>
                         <input
                           type="file"
                           accept=".csv,.txt,.json"
@@ -495,7 +495,7 @@ export default function App() {
 
                       <label className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-violet-50 text-slate-700 hover:text-violet-900 cursor-pointer font-medium">
                         <FileSpreadsheet className="w-3.5 h-3.5 text-teal-600" />
-                        <span>Tải bảng điểm / bài làm</span>
+                        <span>Tải bảng điểm</span>
                         <input
                           type="file"
                           accept=".csv,.txt,.json"
@@ -526,7 +526,7 @@ export default function App() {
                           }}
                           className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
-                          Dữ liệu mẫu: 200 thí sinh (5 phòng)
+                          Dữ liệu mẫu: 200 thí sinh
                         </button>
                         <button
                           type="button"
@@ -715,12 +715,6 @@ export default function App() {
         {activeTab === 8 && <Tab8 />}
       </main>
 
-      <footer className="bg-white border-t border-slate-200/70 py-4 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
-          <span>ExamGen • Hỗ trợ soạn đề, xếp chỗ và phân tích kết quả</span>
-          <span>Hỗ trợ nạp tệp CSV, TXT và JSON</span>
-        </div>
-      </footer>
     </div>
   );
 }

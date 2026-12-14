@@ -92,7 +92,7 @@ export default function Tab4({
         </div>
 
         <div className="w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
-          BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI
+          BẢNG PHÒNG THI
         </div>
 
         <div className="overflow-x-auto py-2 relative">
@@ -167,7 +167,7 @@ export default function Tab4({
                       className="h-16 rounded-xl border border-dashed border-slate-300 text-slate-500 flex flex-col items-center justify-center text-[10px] font-medium cursor-pointer hover:border-slate-400 transition"
                     >
                       <span>({r + 1},{c + 1})</span>
-                      <span>GHẾ HỎNG</span>
+                      <span>KHÔNG SỬ DỤNG</span>
                     </button>
                   );
                 }
@@ -225,10 +225,10 @@ export default function Tab4({
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 bg-slate-100"></span>{' '}
-              Ghế hỏng / trống
+              Không sử dụng
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Nghi vấn sao chép (Tab 7)
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Nghi vấn sao chép
             </span>
           </div>
 
@@ -239,7 +239,7 @@ export default function Tab4({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Xuất danh sách phòng (CSV)</span>
+              <span>Xuất danh sách phòng</span>
             </button>
 
             <button
@@ -256,7 +256,7 @@ export default function Tab4({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>In sơ đồ dán phòng (PDF)</span>
+              <span>In sơ đồ phòng</span>
             </button>
 
             {onProceedBenchmark && (
@@ -275,7 +275,7 @@ export default function Tab4({
 
       <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-sm text-slate-900">Cấu hình phòng &amp; Xếp chỗ tự động</h3>
+          <h3 className="font-bold text-sm text-slate-900">Xếp chỗ tự động</h3>
           <button
             type="button"
             onClick={() => {
@@ -342,7 +342,7 @@ export default function Tab4({
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
           <div className="font-semibold text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
-            <span>Chứng nhận tối ưu số mã đề:</span>
+            <span>Tối ưu số mã đề:</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Số mã đề tối thiểu bắt buộc:</span>
@@ -365,7 +365,7 @@ export default function Tab4({
 
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="text-xs font-semibold text-slate-900">
-            Phân bổ số bản photo từng mã đề:
+            Phân bổ số bản từng mã đề:
           </div>
           <div className="max-h-36 overflow-y-auto space-y-2 pr-1">
             {Object.entries(colorCounts)

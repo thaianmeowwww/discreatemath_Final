@@ -81,7 +81,7 @@ export default function Tab5({
               onClick={onProceedIRT}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
             >
-              <span>Chấm điểm &amp; Phân tích</span>
+              <span>Phân tích kết quả</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -154,7 +154,7 @@ export default function Tab5({
                 <td className="py-2.5 px-3 text-slate-500">N/A</td>
               </tr>
               <tr>
-                <td className="py-2.5 px-3 font-medium text-slate-800">5. Điểm phân bổ tổng hợp</td>
+                <td className="py-2.5 px-3 font-medium text-slate-800">5. Phân bố điểm </td>
                 <td className="py-2.5 px-3 font-mono font-semibold text-teal-700 flex items-center gap-1">
                   <ShieldCheck className="w-4 h-4" /> {summary.egMetrics.safetyScore} / 100
                 </td>

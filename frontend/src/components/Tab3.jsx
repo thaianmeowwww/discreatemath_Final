@@ -45,7 +45,7 @@ const PRESET_MODES = [
   },
   {
     id: 'abcd_only',
-    label: 'Chỉ trắc nghiệm ABCD',
+    label: 'Chỉ trắc nghiệm ',
     isDiscrete: false,
     active: { abcd: true, tf4: false, short: false, essay: false },
     counts: { abcd: 20, tf4: 0, short: 0, essay: 0 },
@@ -345,7 +345,7 @@ export default function Tab3({
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
-            <span>In PDF trọn bộ</span>
+            <span>In PDF toàn bộ</span>
           </button>
 
           <button
@@ -370,7 +370,7 @@ export default function Tab3({
           className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5 shrink-0" />
-          <span>In phiếu trả lời trắc nghiệm chuẩn quét OMR</span>
+          <span>In phiếu trả lời trắc nghiệm</span>
         </button>
 
         <button
@@ -475,12 +475,12 @@ export default function Tab3({
               {previewCode.items.map((it) => {
                 const modeBadge =
                   it.mode === 'tf4'
-                    ? 'Đúng/Sai 4 ý'
+                    ? 'Đúng/Sai'
                     : it.mode === 'short'
                     ? 'Trả lời ngắn'
                     : it.mode === 'essay'
                     ? 'Tự luận'
-                    : 'Trắc nghiệm ABCD';
+                    : 'Trắc nghiệm';
 
                 return (
                   <div

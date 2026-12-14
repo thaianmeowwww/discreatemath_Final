@@ -28,13 +28,13 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Phân tích tương đồng &amp; Đồ thị chỗ ngồi
+            Phân tích tương đồng
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
             Đối chiếu mức trùng khớp bài làm kết hợp khoảng cách ghế
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Kết hợp chỉ số trùng khớp thống kê và khoảng cách trên lưới ghế giúp đánh giá khách quan, giảm nhiễu thống kê.
+            Kết hợp chỉ số trùng khớp thống kê và khoảng cách ghế giúp đánh giá khách quan, giảm nhiễu thống kê.
           </p>
         </div>
 
@@ -61,7 +61,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
         <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-violet-600" />
-            <span>Bảng đối chiếu kép ({flaggedCount} cặp vượt ngưỡng &amp; gần ghế)</span>
+            <span>Bảng đối chiếu kép ({flaggedCount} cặp vượt ngưỡng )</span>
           </h4>
 
           <div className="overflow-x-auto max-h-80 rounded-xl border border-slate-200/80">
