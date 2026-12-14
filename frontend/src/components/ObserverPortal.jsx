@@ -86,15 +86,9 @@ export default function ObserverPortal({
       {/* Tiêu đề & Nút xuất biên bản 1 chạm */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
-            Công khai &amp; Giám sát trực tiếp
-          </span>
           <h3 className="text-lg font-bold text-slate-900 mt-1.5">
-            Trung tâm Giám sát Minh bạch Kỳ thi
+            Giám sát số liệu thống kê
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Theo dõi trực quan mức độ an toàn phòng thi, sự khác biệt giữa các mã đề và phổ điểm toàn khóa.
-          </p>
         </div>
 
         <button
@@ -103,7 +97,7 @@ export default function ObserverPortal({
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
         >
           <Printer className="w-4 h-4" />
-          <span>Xuất Thông cáo Minh bạch &amp; Biên bản Kiểm định (PDF)</span>
+          <span>Xuất báo cáo </span>
         </button>
       </div>
 
@@ -116,9 +110,6 @@ export default function ObserverPortal({
           <div className="text-2xl font-extrabold font-mono text-emerald-600">
             {conflictRate}%
           </div>
-          <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5" /> Không có thí sinh kề nhau dùng cùng mã đề
-          </div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-1.5">
@@ -127,9 +118,6 @@ export default function ObserverPortal({
           </div>
           <div className="text-2xl font-extrabold font-mono text-violet-700">
             {minDiff}/{totalQuestions} câu
-          </div>
-          <div className="inline-flex items-center gap-1 text-[11px] text-slate-600">
-            <Layers className="w-3.5 h-3.5 text-violet-600" /> Đảo vị trí rõ rệt giữa mọi cặp đề
           </div>
         </div>
 
@@ -140,9 +128,6 @@ export default function ObserverPortal({
           <div className="text-2xl font-extrabold text-teal-700">
             Đã xác thực
           </div>
-          <div className="inline-flex items-center gap-1 text-[11px] text-teal-700 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Kiểm chứng tự động đạt chuẩn toàn phần
-          </div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-1.5">
@@ -150,10 +135,7 @@ export default function ObserverPortal({
             Độ công bằng phân bổ đáp án
           </div>
           <div className="text-2xl font-extrabold text-indigo-700">
-            Cân bằng đều
-          </div>
-          <div className="text-[11px] text-slate-600">
-            Không thiên lệch vị trí câu hỏi hay phương án A–D
+            Cân bằng tốt
           </div>
         </div>
       </div>
@@ -212,10 +194,10 @@ export default function ObserverPortal({
             <div>
               <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                 <BarChart3 className="w-4 h-4 text-teal-600" />
-                <span>Phổ điểm toàn khóa ({totalStudents} thí sinh)</span>
+                <span>Phổ điểm ({totalStudents} thí sinh)</span>
               </h4>
               <p className="text-xs text-slate-500">
-                Điểm trung bình hiện tại: <strong className="text-slate-900">{avgScore} / 10</strong>
+                Điểm trung bình: <strong className="text-slate-900">{avgScore}</strong>
               </p>
             </div>
           </div>
