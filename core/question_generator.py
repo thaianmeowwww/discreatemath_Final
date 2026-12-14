@@ -13,13 +13,18 @@ _SAFE_OPS = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.FloorDiv: o
 
 
 def _safe_eval_expr(expr: str) -> int:
-    node = ast.parse(expr, mode="eval").body
+    try:
+        node = ast.parse(expr, mode="eval").body
+    except SyntaxError as exc:
+        raise ValueError(f"Biểu thức AST không hợp lệ: {expr}") from exc
+
     def _eval(n: ast.AST) -> int:
         if isinstance(n, ast.Constant) and isinstance(n.value, int):
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _SAFE_OPS:
             return int(_SAFE_OPS[type(n.op)](_eval(n.left), _eval(n.right)))
         raise ValueError(f"Biểu thức AST không hợp lệ: {expr}")
+
     return _eval(node)
 
 
