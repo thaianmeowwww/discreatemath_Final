@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useState, useMemo, useEffect } from 'react';
-import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home, GraduationCap, ShieldCheck, Eye, BookOpen } from 'lucide-react';
+import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
 import {
   DISCRETE_MATH_EXAM_META,
   DISCRETE_MATH_ROOMS,
@@ -35,6 +35,7 @@ const SOFT_FONT_STYLE = {
 export default function App() {
   const [activeTab, setActiveTab] = useState(1);
   const [activeRole, setActiveRole] = useState('lecturer');
+  const [dataMenuOpen, setDataMenuOpen] = useState(false);
 
   const ROLE_WORKSPACES = [
     {
@@ -50,7 +51,7 @@ export default function App() {
     },
     {
       id: 'proctor',
-      label: 'Cán bộ Khảo thí',
+      label: 'Khảo thí',
       icon: ShieldCheck,
       tabs: [
         { id: 4, label: 'Sơ đồ chỗ ngồi chống nhìn bài' },
@@ -60,13 +61,13 @@ export default function App() {
     },
     {
       id: 'student',
-      label: 'Sinh viên / Thí sinh',
+      label: 'Sinh viên',
       icon: GraduationCap,
       tabs: [{ id: 'student', label: 'Tra cứu SBD, Thi thử & Phiếu điểm' }],
     },
     {
       id: 'observer',
-      label: 'Hội đồng giám sát',
+      label: 'Giám sát',
       icon: Eye,
       tabs: [
         { id: 'observer', label: 'Giám sát minh bạch kỳ thi' },
@@ -389,113 +390,32 @@ export default function App() {
 
   return (
     <div style={SOFT_FONT_STYLE} className="min-h-screen bg-slate-50/80 text-slate-900 flex flex-col">
-      <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigateToTab(1)}
-                className="flex items-center gap-2.5 text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3 pl-0.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-7 w-1 rounded-full bg-gradient-to-b from-violet-600 to-teal-500 shrink-0"
-                  />
-                  <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-snug text-slate-900">
-                    Hệ thống sinh hoán vị đề thi học phần{' '}
-                    <span className="bg-gradient-to-r from-violet-600 to-teal-600 bg-clip-text text-transparent">
-                      và thống kê điểm số
-                    </span>
-                  </h1>
-                </div>
-              </button>
-            </div>
+      <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4">
+          {/* HÀNG 1: Thương hiệu — 4 Phân hệ — Chọn phòng & Menu Dữ liệu gọn nhẹ */}
+          <div className="h-14 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => navigateToTab(1)}
+              className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            >
+              <span
+                aria-hidden="true"
+                className="h-6 w-1 rounded-full bg-gradient-to-b from-violet-600 to-teal-500 shrink-0"
+              />
+              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
+                Sinh đề thi{' '}
+                <span className="bg-gradient-to-r from-violet-600 to-teal-600 bg-clip-text text-transparent">
+                  &amp; Thống kê
+                </span>
+              </h1>
+            </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-medium cursor-pointer transition">
-                <Users className="w-3.5 h-3.5 text-violet-600" />
-                <span>Tải danh sách</span>
-                <input
-                  type="file"
-                  accept=".csv,.txt,.json"
-                  onChange={handleUploadStudentFile}
-                  className="hidden"
-                />
-              </label>
-
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer transition">
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Tải bảng điểm</span>
-                <input
-                  type="file"
-                  accept=".csv,.txt,.json"
-                  onChange={handleUploadScoresFile}
-                  className="hidden"
-                />
-              </label>
-
-              <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${backendOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                {backendOnline ? 'FastAPI Online' : 'Local Fallback'}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => handleLoadDemoPreset('40seats')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-medium cursor-pointer transition"
-              >
-                <span>Demo 40 chỗ</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLoadDemoPreset('200students')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-medium cursor-pointer transition"
-              >
-                <span>Demo 200 TS</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetDemoData}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium cursor-pointer transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Dữ liệu gốc</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="inline-flex items-center gap-1.5 text-slate-600">
-              <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-              <span>{importStatus}</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-full">
-              {roomList.map((r) => {
-                const isSelected = r.roomId === selectedRoomId;
-                return (
-                  <button
-                    key={r.roomId}
-                    type="button"
-                    onClick={() => handleSelectRoom(r.roomId)}
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-violet-600 text-white shadow-2xs'
-                        : 'text-slate-600 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    {r.roomId}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chuyển đổi phân hệ người dùng">
+            <div
+              className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-full"
+              role="tablist"
+              aria-label="Chuyển đổi phân hệ người dùng"
+            >
               {ROLE_WORKSPACES.map((role) => {
                 const RIcon = role.icon;
                 const isRoleActive = activeRole === role.id;
@@ -504,10 +424,10 @@ export default function App() {
                     key={role.id}
                     type="button"
                     onClick={() => handleSelectRole(role.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                       isRoleActive
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <RIcon className="w-3.5 h-3.5" />
@@ -517,7 +437,142 @@ export default function App() {
               })}
             </div>
 
-            <nav className="flex overflow-x-auto gap-1.5">
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                aria-label="Chọn phòng thi"
+                value={selectedRoomId}
+                onChange={(e) => handleSelectRoom(e.target.value)}
+                className="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold border border-transparent focus:border-violet-400 focus:outline-none cursor-pointer"
+              >
+                {roomList.map((r) => (
+                  <option key={r.roomId} value={r.roomId}>
+                    Phòng {r.roomId}
+                  </option>
+                ))}
+              </select>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDataMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  <span>Dữ liệu</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                </button>
+
+                {dataMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setDataMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-lg p-2 z-40 space-y-1 text-xs">
+                      <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-500 border-b border-slate-100">
+                        <span className="truncate">{importStatus}</span>
+                        <span
+                          className={`ml-2 w-2 h-2 rounded-full shrink-0 ${
+                            backendOnline ? 'bg-emerald-500' : 'bg-amber-400'
+                          }`}
+                          title={backendOnline ? 'Máy chủ đang kết nối' : 'Chạy cục bộ trên trình duyệt'}
+                        />
+                      </div>
+
+                      <label className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-violet-50 text-slate-700 hover:text-violet-900 cursor-pointer font-medium">
+                        <Users className="w-3.5 h-3.5 text-violet-600" />
+                        <span>Tải danh sách thí sinh (CSV/JSON)</span>
+                        <input
+                          type="file"
+                          accept=".csv,.txt,.json"
+                          onChange={(e) => {
+                            handleUploadStudentFile(e);
+                            setDataMenuOpen(false);
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <label className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-violet-50 text-slate-700 hover:text-violet-900 cursor-pointer font-medium">
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-teal-600" />
+                        <span>Tải bảng điểm / bài làm</span>
+                        <input
+                          type="file"
+                          accept=".csv,.txt,.json"
+                          onChange={(e) => {
+                            handleUploadScoresFile(e);
+                            setDataMenuOpen(false);
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <div className="border-t border-slate-100 my-1 pt-1 space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleLoadDemoPreset('40seats');
+                            setDataMenuOpen(false);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          Dữ liệu mẫu: 1 phòng 40 chỗ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleLoadDemoPreset('200students');
+                            setDataMenuOpen(false);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          Dữ liệu mẫu: 200 thí sinh (5 phòng)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleResetDemoData();
+                            setDataMenuOpen(false);
+                          }}
+                          className="w-full flex items-center gap-1.5 text-left px-2.5 py-1.5 rounded-xl hover:bg-rose-50 text-rose-700 font-medium cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Khôi phục dữ liệu gốc</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Thanh vai trò gọn cho màn hình nhỏ */}
+          <div className="flex md:hidden overflow-x-auto gap-1 pb-2">
+            {ROLE_WORKSPACES.map((role) => {
+              const RIcon = role.icon;
+              const isRoleActive = activeRole === role.id;
+              return (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => handleSelectRole(role.id)}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                    isRoleActive
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <RIcon className="w-3.5 h-3.5" />
+                  <span>{role.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* HÀNG 2: Các mục con của phân hệ đang chọn (chỉ hiện khi có từ 2 mục trở lên) */}
+          {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs?.length || 0) > 1 && (
+            <nav className="flex overflow-x-auto gap-1.5 py-2 border-t border-slate-100">
               {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs || []).map((t) => {
                 const IconComp = t.icon;
                 const isActive = activeTab === t.id;
@@ -526,7 +581,7 @@ export default function App() {
                     key={t.id}
                     type="button"
                     onClick={() => navigateToTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                       isActive
                         ? 'bg-violet-600 text-white shadow-2xs font-semibold'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -538,7 +593,7 @@ export default function App() {
                 );
               })}
             </nav>
-          </div>
+          )}
         </div>
       </header>
 

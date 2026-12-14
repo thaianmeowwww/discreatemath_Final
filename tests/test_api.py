@@ -33,3 +33,10 @@ def test_analyze_irt_endpoint():
     r = client.post("/api/v1/grading/analyze-irt", json={"response_matrix": mat})
     assert r.status_code == 200
     assert len(r.json()["irt"]["items"]) == 3
+
+
+def test_export_omr_sheet_pdf():
+    from backend.services.pdf_exporter import export_omr_sheet_pdf
+    pdf_bytes = export_omr_sheet_pdf(total_questions=30, subject_name="Toán rời rạc")
+    assert isinstance(pdf_bytes, (bytes, bytearray))
+    assert pdf_bytes[:4] == b"%PDF"
