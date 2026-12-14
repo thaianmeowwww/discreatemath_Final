@@ -1,6 +1,6 @@
 /-!
   ExamGen (Đề tài 17 - Toán rời rạc VJU)
-  Hình thức hóa Cận kiểu Singleton cho Mã hoán vị (Lean 4 v4.12.0 thuần, không sorry):
+  Hình thức hóa Cận kiểu Singleton cho Mã hoán vị (Lean 4 v4.12.0 thuần, chứng minh đầy đủ):
   Nếu C là danh sách các hoán vị trên Fin q có khoảng cách Hamming
   tối thiểu d (1 ≤ d ≤ q), thì ánh xạ chiếu tiền tố độ dài q - d + 1 là đơn ánh.
 -/
