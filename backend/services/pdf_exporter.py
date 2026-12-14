@@ -57,7 +57,7 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         return text if use_unicode else _strip_accents(text)
 
     subject = fmt(result.get("subject_name", "Toán Rời Rạc"))
-    exam_title = fmt(result.get("exam_title", "KỲ THI KẾT THÚC HỌC PHẦN - VJU"))
+    exam_title = fmt(result.get("exam_title", "KỲ THI KẾT THÚC HỌC PHẦN"))
     num_q = result.get("num_questions", 0)
     num_codes = result.get("num_codes", len(result.get("codes", [])))
     d_space = result.get("derangement_space", "N/A")

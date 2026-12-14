@@ -112,7 +112,7 @@ export function printProfessionalExamPDF({
 }) {
   const printWindow = window.open('', '_blank', 'width=1080,height=840');
   if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để xuất PDF!');
+    alert('Trình duyệt đang chặn cửa sổ bật lên');
     return;
   }
 
@@ -137,7 +137,7 @@ export function printProfessionalExamPDF({
           } else if (mode === 'short') {
             bodyHtml = `<div style="padding-left:14px;margin-top:4px;font-style:italic;">Trả lời ngắn: ..................................................</div>`;
           } else if (mode === 'essay') {
-            bodyHtml = `<div style="padding-left:14px;margin-top:4px;font-style:italic;">(Thí sinh trình bày lời giải chi tiết vào giấy thi)</div>`;
+            bodyHtml = `<div style="padding-left:14px;margin-top:4px;font-style:italic;">(Trình bày lời giải chi tiết vào giấy thi)</div>`;
           } else {
             const opts = it.shuffledOptions || [];
             bodyHtml = `
@@ -166,7 +166,7 @@ export function printProfessionalExamPDF({
               <td class="org-cell">
                 <div class="org-upper">ĐẠI HỌC QUỐC GIA HÀ NỘI</div>
                 <div class="org-main">TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
-                <div class="org-sub">Đề thi chính thức gồm ${codeObj.items.length} câu trắc nghiệm</div>
+                <div class="org-sub">Đề thi chính thức </div>
               </td>
               <td class="title-cell">
                 <div class="exam-title">${escapeHtml(examTitle.toUpperCase())}</div>
@@ -202,7 +202,7 @@ export function printProfessionalExamPDF({
       ? `
       <div class="exam-page">
         <div class="section-header">
-          <h2>PHỤ LỤC 1: BẢNG ĐÁP ÁN TỔNG HỢP CÁC MÃ ĐỀ (ANSWER KEY)</h2>
+          <h2>PHỤ LỤC 1: ĐÁP ÁN </h2>
           <p>${escapeHtml(examTitle)} — Môn: <b>${escapeHtml(subjectName)}</b> (${codes[0].items.length} câu/đề)</p>
         </div>
         <table class="data-table">
@@ -239,7 +239,7 @@ export function printProfessionalExamPDF({
     const hammingHtml =
       hammingMatrix && hammingMatrix.length > 0
         ? `
-        <h3>2. Bảng độ khác biệt giữa từng cặp mã đề (tối thiểu ${minDistVal} câu khác vị trí)</h3>
+        <h3>2. Bảng so sánh khác biệt giữa từng cặp mã đề </h3>
         <table class="data-table">
           <thead>
             <tr>
@@ -302,19 +302,16 @@ export function printProfessionalExamPDF({
         .join('');
 
       seatingSectionHtml = `
-        <h3>3. Sơ đồ phân bổ mã đề chống nhìn bài (phạm vi cách ly ${radius} bàn, tỷ lệ trùng kề: ${seatingData.acr}%)</h3>
-        <div class="board-banner">BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI</div>
+        <h3>3. Sơ đồ phân bổ mã đề </h3>
+        <div class="board-banner">BẢNG</div>
         <table class="seat-table">
           <tbody>${gridRows.join('')}</tbody>
         </table>
-        <p class="note-text">
-          • Chứng nhận tối ưu DSATUR: Cận dưới Clique ω(G) = <b>${seatingData.maxClique}</b>, Sắc số sử dụng χ(G) = <b>${seatingData.chromaticUsed}</b> (${seatingData.isOptimalCertified ? 'Đạt sắc số tối thiểu tuyệt đối' : 'Khả thi tối ưu'}).
-        </p>
         <table class="data-table" style="width: 65%; margin-top: 8px;">
           <thead>
             <tr>
-              <th>Mã đề in ấn</th>
-              <th>Số lượng bản photo</th>
+              <th>Mã đề</th>
+              <th>Số lượng</th>
               <th>Tỷ trọng</th>
             </tr>
           </thead>
@@ -353,7 +350,7 @@ export function printProfessionalExamPDF({
       irtSectionHtml = `
         <div class="exam-page">
           <div class="section-header">
-            <h2>PHỤ LỤC 3: ĐÁNH GIÁ CHẤT LƯỢNG CÂU HỎI &amp; PHỔ ĐIỂM TOÀN KHÓA</h2>
+            <h2>PHỤ LỤC 3: ĐÁNH GIÁ CHẤT LƯỢNG CÂU HỎI</h2>
             <p>Dữ liệu phân tích trên <b>${totalStudents.toLocaleString()} thí sinh</b> • Điểm trung bình: <b>${avgScore} / 10</b></p>
           </div>
           <table class="data-table">
@@ -362,15 +359,15 @@ export function printProfessionalExamPDF({
                 <th>Mã câu</th>
                 <th>Chủ đề / Môn</th>
                 <th>Tỷ lệ đúng (p)</th>
-                <th>Độ phân biệt (D_27%)</th>
-                <th>IRT Độ phân biệt (a_i)</th>
-                <th>IRT Độ khó (b_i)</th>
+                <th>Độ phân biệt (D-27%)</th>
+                <th>IRT Độ phân biệt(a)</th>
+                <th>IRT Độ khó(b)</th>
               </tr>
             </thead>
             <tbody>${itemRows}</tbody>
           </table>
           <p class="note-text">
-            <i>Ghi chú: Tham số (a_i, b_i) được ước lượng theo hàm xác suất P_i(θ) = 1 / (1 + exp(-a_i(θ - b_i))).</i>
+            <i>Ghi chú: Tham số (a, b) được ước lượng theo hàm xác suất</i>
           </p>
         </div>
       `;
@@ -379,11 +376,11 @@ export function printProfessionalExamPDF({
     statsHtml = `
       <div class="exam-page">
         <div class="section-header">
-          <h2>PHỤ LỤC 2: BÁO CÁO ĐỘ KHÁC BIỆT MÃ ĐỀ &amp; AN TOÀN PHÒNG THI</h2>
+          <h2>PHỤ LỤC 2: BÁO CÁO ĐỘ KHÁC BIỆT MÃ ĐỀ</h2>
           <p>${escapeHtml(examTitle)} — Môn: <b>${escapeHtml(subjectName)}</b></p>
         </div>
 
-        <h3>1. Tổng hợp chỉ số bảo chứng thuật toán (Rubric ExamGen VJU)</h3>
+        <h3>1. Tổng hợp chỉ số</h3>
         <table class="data-table">
           <thead>
             <tr>
@@ -397,7 +394,6 @@ export function printProfessionalExamPDF({
             <tr>
               <td style="text-align:left">Số câu hỏi / Số mã đề hoán vị</td>
               <td class="bold-cell">${qCount} câu / ${codes.length} mã</td>
-              <td>Tùy biến đa môn</td>
               <td class="bold-cell">Đạt</td>
             </tr>
             <tr>
@@ -410,10 +406,9 @@ export function printProfessionalExamPDF({
               <td style="text-align:left">Tỷ lệ xung đột kề cận phòng thi (ACR)</td>
               <td class="bold-cell">${seatingData ? seatingData.acr : 0}%</td>
               <td>ACR = 0% (Chebyshev r=${roomConfig.radius})</td>
-              <td class="bold-cell">An toàn tuyệt đối</td>
             </tr>
             <tr>
-              <td style="text-align:left">Kiểm chứng hình thức Lean 4 (T1–T5)</td>
+              <td style="text-align:left">Kiểm chứng hình thức Lean 4</td>
               <td class="bold-cell">0 từ khóa sorry</td>
               <td>lake build thành công</td>
               <td class="bold-cell">Đã chứng minh</td>
@@ -433,7 +428,7 @@ export function printProfessionalExamPDF({
     <html lang="vi">
     <head>
       <meta charset="UTF-8" />
-      <title>Hồ sơ Đề thi & Thống kê - ${escapeHtml(subjectName)}</title>
+      <title>Thống kê- ${escapeHtml(subjectName)}</title>
       <style>
         @page {
           size: A4;
@@ -615,7 +610,7 @@ export function printOmrSheetPDF({
 } = {}) {
   const printWindow = window.open('', '_blank', 'width=960,height=840');
   if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để in phiếu trả lời!');
+    alert('Trình duyệt đang chặn cửa sổ bật lên');
     return;
   }
 
@@ -652,7 +647,7 @@ export function printOmrSheetPDF({
     <html lang="vi">
     <head>
       <meta charset="utf-8" />
-      <title>Phiếu trả lời trắc nghiệm OMR - ${subjectName}</title>
+      <title>Phiếu trả lời trắc nghiệm </title>
       <style>
         @page { size: A4; margin: 12mm; }
         body { font-family: "Times New Roman", serif; color: #000; margin: 0; padding: 14mm; position: relative; }
@@ -667,9 +662,9 @@ export function printOmrSheetPDF({
       <div class="fid" style="bottom:8mm;right:8mm;"></div>
 
       <div style="text-align:center;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:12px;">
-        <div style="font-size:10.5pt;">ĐẠI HỌC QUỐC GIA HÀ NỘI — TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
-        <h2 style="margin:4px 0 2px;font-size:14pt;">PHIẾU TRẢ LỜI TRẮC NGHIỆM (CHUẨN QUÉT OMR)</h2>
-        <div style="font-size:10.5pt;">${examTitle} • Học phần: <b>${subjectName}</b> (${count} câu)</div>
+        <div style="font-size:10.5pt;"> TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
+        <h2 style="margin:4px 0 2px;font-size:14pt;">PHIẾU TRẢ LỜI TRẮC NGHIỆM</h2>
+        <div style="font-size:10.5pt;">${examTitle} • Học phần: <b>${subjectName}</b></div>
       </div>
 
       <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px;">
@@ -678,7 +673,6 @@ export function printOmrSheetPDF({
           <div>Ngày sinh: ....................... Phòng thi: ...........................</div>
           <div>Chữ ký thí sinh: ............................................................</div>
           <div>Chữ ký cán bộ coi thi: ...................................................</div>
-          <div style="font-size:9.5pt;font-style:italic;margin-top:4px;">Lưu ý: Dùng bút chì tô kín ô tròn, không gạch chéo hoặc để lem mực.</div>
         </div>
         <div style="display:flex;gap:10px;">
           ${digitGrid(6, 'SỐ BÁO DANH')}
@@ -709,7 +703,7 @@ export function printSeatingPosterPDF({
 } = {}) {
   const printWindow = window.open('', '_blank', 'width=1024,height=840');
   if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để in sơ đồ phòng thi!');
+    alert('Trình duyệt đang chặn cửa sổ bật lên');
     return;
   }
 
@@ -773,13 +767,12 @@ export function printSeatingPosterPDF({
     </head>
     <body>
       <div style="text-align:center;margin-bottom:10px;">
-        <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT — ĐẠI HỌC QUỐC GIA HÀ NỘI</div>
-        <h2 style="margin:4px 0;">SƠ ĐỒ DÁN CỬA PHÒNG THI &amp; DANH SÁCH KÝ NỘP BÀI</h2>
-        <div style="font-size:10.5pt;"><b>${roomName}</b> • Sĩ số: ${roster.length} thí sinh • Tỷ lệ trùng mã đề kề nhau: <b>${seatingData?.acr ?? 0}%</b></div>
+        <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬTI</div>
+        <h2 style="margin:4px 0;">DANH SÁCH THÍ SINH DỰ THI</h2>
       </div>
 
       <div style="width:240px;margin:0 auto 10px;padding:4px;border:1.5px solid #0f172a;text-align:center;font-weight:bold;font-size:10pt;background:#f8fafc;">
-        BÀN GIÁM THỊ &amp; BẢNG PHÒNG THI
+        BẢNG
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(${cols}, 1fr);gap:5px;margin-bottom:16px;">
@@ -807,7 +800,7 @@ export function printStudentReportPDF({
 } = {}) {
   const printWindow = window.open('', '_blank', 'width=860,height=760');
   if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để in phiếu báo điểm!');
+    alert('Trình duyệt đang chặn cửa sổ bật lên ');
     return;
   }
 
@@ -824,7 +817,7 @@ export function printStudentReportPDF({
     <html lang="vi">
     <head>
       <meta charset="utf-8" />
-      <title>Phiếu báo điểm cá nhân - ${student.studentId || ''}</title>
+      <title>Phiếu báo điểm- ${student.studentId || ''}</title>
       <style>
         @page { size: A4; margin: 15mm; }
         body { font-family: "Times New Roman", serif; color: #0f172a; line-height: 1.5; padding: 10mm; }
@@ -836,8 +829,8 @@ export function printStudentReportPDF({
     <body>
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
         <div>
-          <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT — ĐHQGHN</div>
-          <h2 style="margin:4px 0 2px;">PHIẾU XÁC NHẬN KẾT QUẢ CÁ NHÂN</h2>
+          <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
+          <h2 style="margin:4px 0 2px;">PHIẾU XÁC NHẬN KẾT QUẢ</h2>
           <div>Học phần: <b>${subjectName}</b></div>
         </div>
         ${qr}
@@ -845,11 +838,11 @@ export function printStudentReportPDF({
 
       <p>Họ và tên thí sinh: <b>${student.fullName || ''}</b> — Số báo danh: <b>${student.studentId || ''}</b></p>
       <p>Phòng thi: <b>${roomName}</b> — Vị trí ghế: <b>${student.seatLabel || ''}</b> — Mã đề: <b>${student.codeName || ''}</b></p>
-      <p>Điểm số đạt được: <b style="font-size:14pt;">${scoreInfo.score10 ?? 0} / 10</b> (${scoreInfo.correct ?? 0}/${scoreInfo.total ?? 0} câu đúng) • Mức độ nắm vững: <b>${scoreInfo.level || ''}</b></p>
+      <p>Điểm: <b style="font-size:14pt;">${scoreInfo.score10 ?? 0} / 10</b> (${scoreInfo.correct ?? 0}/${scoreInfo.total ?? 0} câu đúng) • Mức độ nắm vững: <b>${scoreInfo.level || ''}</b></p>
 
-      <h3 style="margin-top:16px;">Mức độ thành thạo theo từng chuyên đề</h3>
+      <h3 style="margin-top:16px;">Mức độ theo chuyên đề</h3>
       <table>
-        <thead><tr><th>Chuyên đề</th><th>Số câu đúng</th><th>Tỷ lệ thành thạo</th></tr></thead>
+        <thead><tr><th>Chuyên đề</th><th>Số câu đúng</th><th>Tỷ lệ</th></tr></thead>
         <tbody>${topicRows}</tbody>
       </table>
       <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
@@ -871,7 +864,7 @@ export function printTransparencyReportPDF({
 } = {}) {
   const printWindow = window.open('', '_blank', 'width=920,height=800');
   if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để in biên bản!');
+    alert('Trình duyệt đang chặn cửa sổ bật lên');
     return;
   }
 
@@ -884,7 +877,7 @@ export function printTransparencyReportPDF({
     <html lang="vi">
     <head>
       <meta charset="utf-8" />
-      <title>Thông cáo Minh bạch & Biên bản Kiểm định Kỳ thi</title>
+      <title>BÁO CÁO KẾT QUẢ KỲ THI</title>
       <style>
         @page { size: A4; margin: 14mm; }
         body { font-family: "Times New Roman", serif; color: #0f172a; line-height: 1.5; padding: 10mm; }
@@ -897,7 +890,7 @@ export function printTransparencyReportPDF({
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
         <div>
           <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT — ĐẠI HỌC QUỐC GIA HÀ NỘI</div>
-          <h2 style="margin:4px 0 2px;">THÔNG CÁO MINH BẠCH &amp; BIÊN BẢN KIỂM ĐỊNH KỲ THI</h2>
+          <h2 style="margin:4px 0 2px;">BÁO CÁO KẾT QUẢ KỲ THI</h2>
           <div>${examTitle} • Học phần: <b>${subjectName}</b></div>
         </div>
         ${qr}
@@ -915,12 +908,12 @@ export function printTransparencyReportPDF({
         </tbody>
       </table>
 
-      <h3 style="margin-top:16px;">2. Biểu đồ phổ điểm toàn khóa</h3>
+      <h3 style="margin-top:16px;">2.Phổ điểm</h3>
       ${chartSvg}
 
       <div style="display:flex;justify-content:space-between;margin-top:28px;text-align:center;font-size:10.5pt;">
-        <div style="width:45%;"><b>ĐẠI DIỆN BAN KHẢO THÍ</b><br/><i>(Ký và ghi rõ họ tên)</i></div>
-        <div style="width:45%;"><b>ĐẠI DIỆN HỘI ĐỒNG GIÁM SÁT</b><br/><i>(Ký và ghi rõ họ tên)</i></div>
+        <div style="width:45%;"><b>BAN KHẢO THÍ</b><br/><i>(Ký và ghi rõ họ tên)</i></div>
+        <div style="width:45%;"><b>HỘI ĐỒNG GIÁM SÁT</b><br/><i>(Ký và ghi rõ họ tên)</i></div>
       </div>
       <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
     </body>
