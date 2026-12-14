@@ -1,6 +1,7 @@
 // src/components/Tab4.jsx
 import React, { useState } from 'react';
-import { ShieldCheck, RotateCcw, Download, Award, ArrowRight } from 'lucide-react';
+import { ShieldCheck, RotateCcw, Download, Award, ArrowRight, Printer } from 'lucide-react';
+import { printSeatingPosterPDF } from '../utils/examExporter';
 
 const CODE_PALETTE = [
   'bg-violet-50 border-violet-300 text-violet-950',
@@ -74,7 +75,7 @@ export default function Tab4({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-              Phạm vi cách ly mã đề: {radius} bàn xung quanh (Chebyshev r = {radius}) (Tối thiểu {(radius + 1) ** 2} mã)
+              Phạm vi chống nhìn bài: {radius} bàn xung quanh (Cần tối thiểu {(radius + 1) ** 2} mã đề)
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
               Sơ đồ chỗ ngồi: {roomName} ({seatingData?.activeCount ?? 0} thí sinh)
@@ -86,7 +87,7 @@ export default function Tab4({
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
             <ShieldCheck className="w-4 h-4" />
-            <span>Tỷ lệ ngồi gần trùng mã đề (ACR): {seatingData?.acr ?? 0}%</span>
+            <span>Tỷ lệ trùng mã đề ngồi cạnh nhau: {seatingData?.acr ?? 0}%</span>
           </div>
         </div>
 
@@ -102,11 +103,47 @@ export default function Tab4({
                 <circle cx="2" cy="7" r="2.5" fill="#7c3aed" />
                 <circle cx="22" cy="7" r="2.5" fill="#0d9488" />
               </svg>
-              <span>Tia nhìn Chebyshev r={radius} quanh ghế {hoveredSeat}</span>
+              <span>Vùng dễ quan sát xung quanh ghế đang chọn (bán kính {radius} bàn)</span>
             </div>
           )}
+          <div className="relative mx-auto w-fit">
+            {hoveredSeat && (() => {
+              const [hr, hc] = hoveredSeat.split('-').map(Number);
+              const rays = [];
+              for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                  if (r === hr && c === hc) continue;
+                  if (brokenSet.has(`${r}-${c}`)) continue;
+                  if (Math.max(Math.abs(hr - r), Math.abs(hc - c)) <= radius) {
+                    rays.push({ r, c });
+                  }
+                }
+              }
+              return (
+                <svg
+                  className="pointer-events-none absolute inset-0 w-full h-full z-20"
+                  viewBox={`0 0 ${cols * 100} ${rows * 100}`}
+                  preserveAspectRatio="none"
+                >
+                  {rays.map((nb) => (
+                    <line
+                      key={`${nb.r}-${nb.c}`}
+                      x1={hc * 100 + 50}
+                      y1={hr * 100 + 50}
+                      x2={nb.c * 100 + 50}
+                      y2={nb.r * 100 + 50}
+                      stroke="#0d9488"
+                      strokeWidth="3"
+                      strokeDasharray="6 4"
+                      strokeOpacity="0.7"
+                    />
+                  ))}
+                  <circle cx={hc * 100 + 50} cy={hr * 100 + 50} r="7" fill="#7c3aed" fillOpacity="0.85" />
+                </svg>
+              );
+            })()}
           <div
-            className="grid gap-2 mx-auto w-fit"
+            className="grid gap-2 mx-auto w-fit relative z-10"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(84px, 1fr))` }}
           >
             {Array.from({ length: rows }).map((_, r) =>
@@ -178,6 +215,7 @@ export default function Tab4({
               })
             )}
           </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
@@ -204,6 +242,23 @@ export default function Tab4({
               <span>Xuất danh sách phòng (CSV)</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() =>
+                printSeatingPosterPDF({
+                  roomName,
+                  rows,
+                  cols,
+                  broken: brokenSet,
+                  seatingData,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>In sơ đồ dán phòng (PDF)</span>
+            </button>
+
             {onProceedBenchmark && (
               <button
                 type="button"
@@ -220,7 +275,7 @@ export default function Tab4({
 
       <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-sm text-slate-900">Cấu hình phòng &amp; Tối ưu mã đề (DSATUR)</h3>
+          <h3 className="font-bold text-sm text-slate-900">Cấu hình phòng &amp; Xếp chỗ tự động</h3>
           <button
             type="button"
             onClick={() => {
@@ -238,7 +293,7 @@ export default function Tab4({
         <div className="space-y-3 text-xs">
           <div>
             <div className="flex justify-between font-medium text-slate-700 mb-1">
-              <span>Phạm vi cách ly (Chebyshev r):</span>
+              <span>Phạm vi chống nhìn bài:</span>
               <span className="font-mono font-semibold text-violet-700">
                 r = {radius} ({(radius + 1) ** 2} mã)
               </span>
@@ -290,20 +345,20 @@ export default function Tab4({
             <span>Chứng nhận tối ưu số mã đề:</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Số mã tối thiểu bắt buộc (Clique ω):</span>
+            <span className="text-slate-500">Số mã đề tối thiểu bắt buộc:</span>
             <span className="font-mono font-semibold text-slate-900">
               {seatingData?.maxClique ?? 4}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Số mã đang phân bổ (χ):</span>
+            <span className="text-slate-500">Số mã đề đang phân bổ:</span>
             <span className="font-mono font-semibold text-teal-700">
               {seatingData?.chromaticUsed ?? 4}
             </span>
           </div>
           <div className="text-[11px] font-medium text-teal-700 pt-0.5">
             {seatingData?.isOptimalCertified
-              ? '✓ ω(G) = χ(G): Đạt sắc số tối thiểu!'
+              ? '✓ Đạt mức phân bổ tối ưu nhất có thể!'
               : '✓ Nghiệm tối ưu trên lưới có ghế trống'}
           </div>
         </div>

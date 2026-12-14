@@ -129,3 +129,57 @@ def export_exam_codes_pdf(result: dict) -> bytes:
             pdf.ln(2)
 
     return bytes(pdf.output())
+
+def export_omr_sheet_pdf(total_questions: int = 40, subject_name: str = "Toán rời rạc") -> bytes:
+    """Xuất phiếu trả lời trắc nghiệm chuẩn quét OMR (4 dấu định vị góc) khổ A4."""
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=False)
+    pdf.add_page()
+
+    reg_font = _find_font("regular")
+    bold_font = _find_font("bold") or reg_font
+    use_unicode = reg_font is not None
+    if use_unicode and reg_font and bold_font:
+        pdf.add_font("VN", "", reg_font)
+        pdf.add_font("VN", "B", bold_font)
+        sans = "VN"
+    else:
+        sans = "Helvetica"
+
+    def fmt(s: object) -> str:
+        text = str(s)
+        return text if use_unicode else _strip_accents(text)
+
+    # 4 dấu định vị góc (fiducial markers)
+    pdf.set_fill_color(0, 0, 0)
+    for fx, fy in [(8, 8), (196, 8), (8, 283), (196, 283)]:
+        pdf.rect(fx, fy, 6, 6, style="F")
+
+    pdf.set_y(16)
+    pdf.set_font(sans, "B", 13)
+    pdf.cell(0, 7, fmt("TRƯỜNG ĐẠI HỌC VIỆT NHẬT - ĐHQGHN"), new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.set_font(sans, "B", 11)
+    pdf.cell(0, 6, fmt(f"PHIẾU TRẢ LỜI TRẮC NGHIỆM (OMR) - {subject_name.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+
+    pdf.set_font(sans, "", 9.5)
+    pdf.set_xy(18, 34)
+    pdf.cell(0, 6, fmt("Họ và tên thí sinh: .........................................................  SBD: [ ][ ][ ][ ][ ][ ]  Mã đề: [ ][ ][ ]"))
+
+    q_count = max(20, min(60, int(total_questions)))
+    per_col = 20
+    for idx in range(q_count):
+        col = idx // per_col
+        row = idx % per_col
+        x0 = 20 + col * 60
+        y0 = 48 + row * 10.5
+        pdf.set_xy(x0, y0)
+        pdf.set_font(sans, "B", 9)
+        pdf.cell(9, 6, f"{idx + 1}.", align="R")
+        pdf.set_font(sans, "", 8)
+        for o_i, ch in enumerate(["A", "B", "C", "D"]):
+            cx = x0 + 11 + o_i * 10
+            pdf.ellipse(cx, y0 + 0.5, 5.5, 5.5)
+            pdf.set_xy(cx, y0 + 0.4)
+            pdf.cell(5.5, 5.5, ch, align="C")
+
+    return bytes(pdf.output())

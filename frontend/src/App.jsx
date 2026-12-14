@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useState, useMemo, useEffect } from 'react';
-import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home } from 'lucide-react';
+import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home, GraduationCap, ShieldCheck, Eye, BookOpen } from 'lucide-react';
 import {
   DISCRETE_MATH_EXAM_META,
   DISCRETE_MATH_ROOMS,
@@ -24,6 +24,8 @@ import Tab5 from './components/Tab5';
 import Tab6 from './components/Tab6';
 import Tab7 from './components/Tab7';
 import Tab8 from './components/Tab8';
+import StudentPortal from './components/StudentPortal';
+import ObserverPortal from './components/ObserverPortal';
 
 const SOFT_FONT_STYLE = {
   fontFamily:
@@ -32,6 +34,60 @@ const SOFT_FONT_STYLE = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState(1);
+  const [activeRole, setActiveRole] = useState('lecturer');
+
+  const ROLE_WORKSPACES = [
+    {
+      id: 'lecturer',
+      label: 'Giảng viên',
+      icon: BookOpen,
+      tabs: [
+        { id: 1, label: 'Tổng quan', icon: Home },
+        { id: 2, label: 'Ngân hàng câu hỏi' },
+        { id: 3, label: 'Trộn mã đề & Cân bằng độ khó' },
+        { id: 6, label: 'Đánh giá chất lượng đề & điểm' },
+      ],
+    },
+    {
+      id: 'proctor',
+      label: 'Cán bộ Khảo thí',
+      icon: ShieldCheck,
+      tabs: [
+        { id: 4, label: 'Sơ đồ chỗ ngồi chống nhìn bài' },
+        { id: 5, label: 'So sánh phương án xếp chỗ' },
+        { id: 7, label: 'Chấm phiếu & Phát hiện sao chép' },
+      ],
+    },
+    {
+      id: 'student',
+      label: 'Sinh viên / Thí sinh',
+      icon: GraduationCap,
+      tabs: [{ id: 'student', label: 'Tra cứu SBD, Thi thử & Phiếu điểm' }],
+    },
+    {
+      id: 'observer',
+      label: 'Hội đồng giám sát',
+      icon: Eye,
+      tabs: [
+        { id: 'observer', label: 'Giám sát minh bạch kỳ thi' },
+        { id: 8, label: 'Kiểm chứng thuật toán' },
+      ],
+    },
+  ];
+
+  const navigateToTab = (tabId) => {
+    setActiveTab(tabId);
+    const owner = ROLE_WORKSPACES.find((r) => r.tabs.some((t) => t.id === tabId));
+    if (owner) setActiveRole(owner.id);
+  };
+
+  const handleSelectRole = (roleId) => {
+    setActiveRole(roleId);
+    const ws = ROLE_WORKSPACES.find((r) => r.id === roleId);
+    if (ws && ws.tabs.length > 0) {
+      setActiveTab(ws.tabs[0].id);
+    }
+  };
 
   const [examTitle, setExamTitle] = useState(DISCRETE_MATH_EXAM_META.examTitle);
   const [subjectName, setSubjectName] = useState(DISCRETE_MATH_EXAM_META.subjectName);
@@ -199,7 +255,7 @@ export default function App() {
       simulateAndAnalyzeIRT(allStudents.length, selectedQuestions, allStudents, uploadedScores)
     );
     setImportStatus(`Đã cập nhật bộ đề mới cho môn ${newSubject || subjectName}`);
-    setActiveTab(3);
+    navigateToTab(3);
   };
 
   const handleActivateDiscreteMode = () => {
@@ -217,7 +273,7 @@ export default function App() {
         uploadedScores
       )
     );
-    setActiveTab(3);
+    navigateToTab(3);
   };
 
   const handleUploadStudentFile = (e) => {
@@ -331,17 +387,6 @@ export default function App() {
     setImportStatus('Đã khôi phục dữ liệu mẫu ban đầu');
   };
 
-  const tabs = [
-    { id: 1, label: 'Trang chủ', icon: Home },
-    { id: 2, label: 'Ngân hàng đề' },
-    { id: 3, label: 'Tráo mã đề' },
-    { id: 4, label: 'Xếp chỗ' },
-    { id: 5, label: 'So sánh cách xếp' },
-    { id: 6, label: 'Chấm điểm & Phân tích' },
-    { id: 7, label: 'Đối chiếu bài làm' },
-    { id: 8, label: 'Cơ sở thuật toán' },
-  ];
-
   return (
     <div style={SOFT_FONT_STYLE} className="min-h-screen bg-slate-50/80 text-slate-900 flex flex-col">
       <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
@@ -350,7 +395,7 @@ export default function App() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setActiveTab(1)}
+                onClick={() => navigateToTab(1)}
                 className="flex items-center gap-2.5 text-left cursor-pointer"
               >
                 <div className="flex items-center gap-3 pl-0.5">
@@ -449,27 +494,51 @@ export default function App() {
             </div>
           </div>
 
-          <nav className="flex overflow-x-auto gap-1.5 pt-0.5">
-            {tabs.map((t) => {
-              const IconComp = t.icon;
-              const isActive = activeTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setActiveTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-                    isActive
-                      ? 'bg-violet-600 text-white shadow-2xs font-semibold'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  {IconComp && <IconComp className="w-3.5 h-3.5" />}
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chuyển đổi phân hệ người dùng">
+              {ROLE_WORKSPACES.map((role) => {
+                const RIcon = role.icon;
+                const isRoleActive = activeRole === role.id;
+                return (
+                  <button
+                    key={role.id}
+                    type="button"
+                    onClick={() => handleSelectRole(role.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
+                      isRoleActive
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    <RIcon className="w-3.5 h-3.5" />
+                    <span>{role.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <nav className="flex overflow-x-auto gap-1.5">
+              {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs || []).map((t) => {
+                const IconComp = t.icon;
+                const isActive = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => navigateToTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                      isActive
+                        ? 'bg-violet-600 text-white shadow-2xs font-semibold'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    {IconComp && <IconComp className="w-3.5 h-3.5" />}
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         </div>
       </header>
 
@@ -477,7 +546,7 @@ export default function App() {
         {activeTab === 1 && (
           <Tab1
             onStart={() => setActiveTab(2)}
-            onNavigateTab={(id) => setActiveTab(id)}
+            onNavigateTab={navigateToTab}
             onSelectDiscretePreset={handleActivateDiscreteMode}
             baseQuestions={baseQuestions}
             examData={examData}
@@ -513,7 +582,7 @@ export default function App() {
             seatingData={seatingData}
             roomConfig={roomConfig}
             irtData={irtData}
-            onProceedSeating={() => setActiveTab(4)}
+            onProceedSeating={() => navigateToTab(4)}
           />
         )}
 
@@ -530,7 +599,7 @@ export default function App() {
             seatingData={seatingData}
             roomName={currentRoom.roomName}
             suspectedIds={suspectedIds}
-            onProceedBenchmark={() => setActiveTab(5)}
+            onProceedBenchmark={() => navigateToTab(5)}
           />
         )}
 
@@ -542,7 +611,7 @@ export default function App() {
             radius={radius}
             numCodes={numCodes}
             examData={examData}
-            onProceedIRT={() => setActiveTab(6)}
+            onProceedIRT={() => navigateToTab(6)}
           />
         )}
 
@@ -559,6 +628,32 @@ export default function App() {
           <Tab7
             seatingData={seatingData}
             irtData={irtData}
+          />
+        )}
+
+
+        {activeTab === 'student' && (
+          <StudentPortal
+            allStudents={allStudents}
+            seatingData={seatingData}
+            examData={examData}
+            baseQuestions={baseQuestions}
+            rows={rows}
+            cols={cols}
+            broken={broken}
+            roomName={currentRoom.roomName}
+            subjectName={subjectName}
+          />
+        )}
+
+        {activeTab === 'observer' && (
+          <ObserverPortal
+            seatingData={seatingData}
+            examData={examData}
+            irtData={irtData}
+            baseQuestions={baseQuestions}
+            subjectName={subjectName}
+            examTitle={examTitle}
           />
         )}
 

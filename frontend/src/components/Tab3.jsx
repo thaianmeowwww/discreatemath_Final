@@ -17,7 +17,9 @@ import {
   buildCustomModeExam,
   QUESTION_MODES,
 } from '../core/examgenCore';
-import { printProfessionalExamPDF } from '../utils/examExporter';
+import { printProfessionalExamPDF, printOmrSheetPDF } from '../utils/examExporter';
+import MathText from './MathText';
+import QrBadge from './QrBadge';
 
 const PRESET_MODES = [
   {
@@ -281,7 +283,7 @@ export default function Tab3({
               />
             </div>
             <div>
-              <label className="block font-medium text-slate-700 mb-1">Khác tối thiểu (d_min)</label>
+              <label className="block font-medium text-slate-700 mb-1">Số câu khác tối thiểu</label>
               <input
                 type="number"
                 min={1}
@@ -358,6 +360,21 @@ export default function Tab3({
 
         <button
           type="button"
+          onClick={() =>
+            printOmrSheetPDF({
+              totalQuestions: Math.max(20, Math.min(60, q || 40)),
+              subjectName: effectiveSubject,
+              examTitle: examTitle || 'KỲ THI KẾT THÚC HỌC PHẦN',
+            })
+          }
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"
+        >
+          <Printer className="w-3.5 h-3.5 shrink-0" />
+          <span>In phiếu trả lời trắc nghiệm chuẩn quét OMR</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => onProceedSeating?.()}
           className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
         >
@@ -409,10 +426,17 @@ export default function Tab3({
                   {row.map((val, cIdx) => (
                     <td key={cIdx} className="p-1">
                       <div
-                        className={`py-1.5 rounded-lg font-mono font-semibold ${
+                        title={rIdx === cIdx ? 'Cùng mã đề' : `Khác nhau ${val}/${q} câu`}
+                        style={
                           rIdx === cIdx
-                            ? 'bg-slate-100 text-slate-400'
-                            : 'bg-violet-50 text-violet-900 border border-violet-200/60'
+                            ? undefined
+                            : {
+                                backgroundColor: `rgba(124, 58, 237, ${(0.12 + 0.65 * Math.min(1, val / Math.max(1, q))).toFixed(2)})`,
+                                color: val / Math.max(1, q) >= 0.72 ? '#ffffff' : '#3b0764',
+                              }
+                        }
+                        className={`py-1.5 rounded-lg font-mono font-semibold transition ${
+                          rIdx === cIdx ? 'bg-slate-100 text-slate-400' : 'border border-violet-300/50'
                         }`}
                       >
                         {val}
@@ -427,7 +451,7 @@ export default function Tab3({
 
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-800">Xem trước đề đã tráo</span>
+            <div className="flex items-center gap-2.5"><span className="text-xs font-semibold text-slate-800">Xem trước đề đã tráo</span>{previewCode && <QrBadge value={`${effectiveSubject}-${previewCode.codeId}`} size={36} />}</div>
             <div className="flex flex-wrap gap-1.5">
               {codesList.map((c, idx) => (
                 <button
@@ -471,7 +495,7 @@ export default function Tab3({
                         <span className="text-violet-700 font-semibold">
                           Câu {it.partPos || it.newPos}:
                         </span>{' '}
-                        {it.content}
+                        <MathText text={it.content} />
                       </div>
                       {it.mode !== 'essay' && (
                         <span className="shrink-0 px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-mono text-[10px] font-semibold">
