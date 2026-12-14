@@ -74,9 +74,9 @@ def api_get_question_bank(limit: int = Query(default=3000, ge=1, le=5000)):
 
 @app.get("/api/v1/grading/sample-responses")
 def api_get_sample_responses(limit: int = Query(default=500, ge=1, le=2000)):
-    csv_path = DATA_DIR / "responses_500.csv"
+    csv_path = DATA_DIR / "responses_1000.csv"
     if not csv_path.exists():
-        raise HTTPException(status_code=404, detail="Không tìm thấy data/responses_500.csv.")
+        raise HTTPException(status_code=404, detail="Không tìm thấy data/responses_1000.csv.")
 
     with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
