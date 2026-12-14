@@ -157,3 +157,58 @@ def test_generate_exams_converts_value_error_to_400():
     r = client.post("/api/v1/exams/generate", json={"num_questions": 2, "num_codes": 4})
 
     assert r.status_code == 400
+
+
+def test_seating_endpoint_returns_layout():
+    r = client.post(
+        "/api/v1/seating/optimize",
+        json={"rows": 2, "cols": 2, "num_codes": 4, "radius": 1},
+    )
+
+    assert r.status_code == 200
+    assert r.json()["active_seats"] == 4
+
+
+def test_export_pdf_converts_value_error_to_400():
+    r = client.post("/api/v1/exams/export-pdf", json={"num_questions": 2, "num_codes": 4})
+
+    assert r.status_code == 400
+
+
+def test_parallel_assembly_endpoint_validates_target_tif():
+    payload = {
+        "pool_limit": 100,
+        "matrix_cells": [{"topic": "Tổ hợp & Hoán vị", "level": "Nhận biết", "count": 1}],
+    }
+
+    r = client.post("/api/v1/exams/assemble-parallel", json=payload)
+
+    assert r.status_code == 200
+    assert len(r.json()["forms"]) == 2
+
+    payload["target_tif"] = [0.0]
+    r = client.post("/api/v1/exams/assemble-parallel", json=payload)
+    assert r.status_code == 400
+
+
+def test_analyze_irt_with_students():
+    r = client.post(
+        "/api/v1/grading/analyze-irt",
+        json={
+            "response_matrix": [[1, 0, 1], [0, 0, 1], [1, 1, 1], [0, 1, 0]],
+            "students": [
+                {"id": "S1", "r": 0, "c": 0, "answers": ["A", "B", "A"], "key": ["C", "C", "C"]},
+                {"id": "S2", "r": 0, "c": 1, "answers": ["A", "D", "A"], "key": ["C", "C", "C"]},
+            ],
+        },
+    )
+
+    assert r.status_code == 200
+    assert r.json()["collusion_flags"][0]["student_1"] == "S1"
+    assert r.json()["collusion_flags"][0]["student_2"] == "S2"
+
+
+def test_analyze_irt_converts_value_error_to_400():
+    r = client.post("/api/v1/grading/analyze-irt", json={"response_matrix": []})
+
+    assert r.status_code == 400
