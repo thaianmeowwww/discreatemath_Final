@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lean 4 build cache
+.lake/
+lean_proofs/.lake/
