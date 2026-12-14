@@ -451,7 +451,7 @@ export default function Tab3({
 
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5"><span className="text-xs font-semibold text-slate-800">Xem trước đề đã tráo</span>{previewCode && <QrBadge value={`${effectiveSubject}-${previewCode.codeId}`} size={36} />}</div>
+            <div className="flex items-center gap-2.5"><span className="text-xs font-semibold text-slate-800">Xem trước đề đã tráo</span>{previewCode && <QrBadge value={`VJU | ${previewCode.codeId} | ${effectiveSubject}`} size={56} />}</div>
             <div className="flex flex-wrap gap-1.5">
               {codesList.map((c, idx) => (
                 <button

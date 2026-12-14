@@ -263,7 +263,7 @@ export default function StudentPortal({
                 <p className="text-xs text-slate-500">Học phần: {subjectName}</p>
               </div>
               <QrBadge
-                value={`${student.studentId}-${student.codeName}-${roomName}`}
+                value={`VJU | SBD: ${student.studentId} | ${student.codeName} | ${student.seatLabel}`}
                 size={76}
                 label={student.codeName}
               />
@@ -551,7 +551,7 @@ export default function StudentPortal({
                 <div className="text-sm font-bold text-slate-900 mt-1">{roomName}</div>
                 <div className="text-slate-500 mt-0.5">{student.seatLabel}</div>
               </div>
-              <QrBadge value={`SCORE-${student.studentId}-${scoreInfo.score10}`} size={58} />
+              <QrBadge value={`VJU | SBD: ${student.studentId} | Diem: ${scoreInfo.score10}/10`} size={58} />
             </div>
           </div>
 
