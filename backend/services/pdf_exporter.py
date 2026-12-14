@@ -74,14 +74,14 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     pdf.cell(
         0,
         7,
-        fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự D_q: {d_space}"),
+        fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự: {d_space}"),
         new_x="LMARGIN", new_y="NEXT",
         align="C",
     )
     pdf.ln(5)
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("1. THÔNG SỐ BẢO CHỨNG TOÁN RỜI RẠC & AN TOÀN PHÒNG THI"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, fmt("1. THÔNG SỐ THỰC NGHIỆM"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(mono, "", 9.5)
     min_dist = result.get("min_distance", num_q)
     acr = result.get("acr", 0.0)
@@ -91,7 +91,7 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     pdf.ln(4)
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("2. BẢNG KHÓA ĐÁP ÁN & THỨ TỰ HOÁN VỊ CÁC MÃ ĐỀ"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, fmt("2. BẢNG ĐÁP ÁN & THỨ TỰ HOÁN VỊ"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(mono, "B", 9.5)
     for item in result.get("codes", []):
         code_id = fmt(item.get("code_id", "Mã"))
@@ -112,7 +112,7 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         pdf.add_page()
         code_id = fmt(item.get("code_id", "Mã đề"))
         pdf.set_font(sans, "B", 13)
-        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT - ĐHQGHN | {code_id.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT | {code_id.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.set_font(sans, "", 10)
         pdf.cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.ln(4)
@@ -131,7 +131,7 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     return bytes(pdf.output())
 
 def export_omr_sheet_pdf(total_questions: int = 40, subject_name: str = "Toán rời rạc") -> bytes:
-    """Xuất phiếu trả lời trắc nghiệm chuẩn quét OMR (4 dấu định vị góc) khổ A4."""
+    """Xuất phiếu trả lời trắc nghiệm"""
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=False)
     pdf.add_page()
@@ -157,9 +157,9 @@ def export_omr_sheet_pdf(total_questions: int = 40, subject_name: str = "Toán r
 
     pdf.set_y(16)
     pdf.set_font(sans, "B", 13)
-    pdf.cell(0, 7, fmt("TRƯỜNG ĐẠI HỌC VIỆT NHẬT - ĐHQGHN"), new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.cell(0, 7, fmt("TRƯỜNG ĐẠI HỌC VIỆT NHẬT"), new_x="LMARGIN", new_y="NEXT", align="C")
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 6, fmt(f"PHIẾU TRẢ LỜI TRẮC NGHIỆM (OMR) - {subject_name.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.cell(0, 6, fmt(f"PHIẾU TRẢ LỜI TRẮC NGHIỆM - {subject_name.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
 
     pdf.set_font(sans, "", 9.5)
     pdf.set_xy(18, 34)
