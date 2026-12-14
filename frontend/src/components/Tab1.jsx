@@ -28,7 +28,7 @@ function PracticalShuffleDemo() {
 
   const variants = [
     {
-      code: 'Mã 101',
+      code: '101',
       tag: 'Bản gốc',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 1 • Hàm số', pill: 'bg-violet-100 text-violet-800' },
@@ -38,7 +38,7 @@ function PracticalShuffleDemo() {
       ],
     },
     {
-      code: 'Mã 102',
+      code: '102',
       tag: 'Đã tráo',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 3 • Đồ thị', pill: 'bg-sky-100 text-sky-800' },
@@ -48,7 +48,7 @@ function PracticalShuffleDemo() {
       ],
     },
     {
-      code: 'Mã 103',
+      code: '103',
       tag: 'Đã tráo',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 4 • Tổ hợp', pill: 'bg-amber-100 text-amber-800' },
