@@ -1,5 +1,5 @@
 import { parseScoresOrResponsesFile, summarizeResults } from '../core/examgenCore.js';
-import { sampleKeys } from '../data/sampleKeys.js';
+import { encodeCsv } from '../utils/csv.js';
 
 const API_BASE = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -27,7 +27,23 @@ export async function checkBackendHealth() {
   }
 }
 
-export const fetchQuestionBank3000 = (limit = 3000) => request('questions/bank?limit=' + limit);
+export async function fetchQuestionBank(scope, signal) {
+  const questions = [];
+  for (;;) {
+    const params = new URLSearchParams({ scope, offset: String(questions.length), limit: '1000' });
+    const page = await request('questions/bank?' + params, null, { signal });
+    questions.push(...page.questions.map(q => ({ ...q, answer: q.answerLetter, fromBank: true })));
+    if (!page.questions.length || questions.length >= page.available) return questions;
+  }
+}
+
+export function importQuestions(questions) {
+  return request('questions/import', { questions });
+}
+
+export function generateParameterizedQuestions(count, seed) {
+  return request('questions/import', { generate_param_count: count, seed });
+}
 
 export const runPermutationUniformityExperiment = ({ samples = 9000, seed } = {}) => {
   const params = new URLSearchParams({ samples: String(samples) });
@@ -39,6 +55,15 @@ export const analyzeWollackCollusion = payload => request('collusion/wollack', p
 
 export async function generateExam(payload, signal) {
   const data = await request('exams/generate', payload, { signal });
+  return toExam(data, payload);
+}
+
+export async function fetchExam(examId) {
+  const data = await request('exams/' + encodeURIComponent(examId));
+  return toExam(data);
+}
+
+function toExam(data, payload = {}) {
   const codes = data.codes.map(code => ({
     codeId: code.code_id.replace('MÃ', 'Mã'), order: code.order, answerKey: code.answer_key,
     items: code.items.map((item, i) => ({
@@ -54,18 +79,32 @@ export async function generateExam(payload, signal) {
   }).sort((a, b) => a.origPos - b.origPos);
   return {
     codes, questions, examId: data.exam_id, hammingMatrix: data.hamming_matrix,
-    actualMinDist: data.min_distance, targetD: payload.min_distance, matrixCells: payload.matrix_cells,
-    seed: data.seed,
+    actualMinDist: data.min_distance, targetD: payload.min_distance ?? data.target_min_distance ?? data.min_distance,
+    matrixCells: payload.matrix_cells, seed: data.seed, subjectName: data.subject_name,
+    examTitle: data.exam_title, examDate: data.exam_date, durationMinutes: data.duration_minutes,
   };
 }
 
-export async function downloadExamPDF(examId) {
-  const blob = await request('exams/export-pdf', { exam_id: examId }, { pdf: true });
+function downloadFile(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'ExamGen-' + examId.slice(0, 8) + '.pdf';
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+export async function downloadExamPDF(examId, document = 'papers') {
+  const blob = await request('exams/export-pdf', { exam_id: examId, document }, { pdf: true });
+  downloadFile(blob, `ExamGen-${examId.slice(0, 8)}-${document === 'answers' ? 'DapAn' : 'DeThi'}.pdf`);
+}
+
+export function downloadGradingTemplate(exam, roster = []) {
+  const columns = Array.from({ length: exam.questions.length }, (_, i) => `q${i + 1}`);
+  const rows = roster.length ? roster : [{}];
+  const data = [['exam_id', 'student_id', 'exam_code', ...columns], ...rows.map(student =>
+    [exam.examId, student.studentId, student.codeName, ...columns.map(() => '')])];
+  const text = encodeCsv(data);
+  downloadFile(new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }), `Phieu-${exam.examId.slice(0, 8)}.csv`);
 }
 
 export function fetchOptimizedSeating(rows, cols, broken, numCodes, radius, signal) {
@@ -75,37 +114,27 @@ export function fetchOptimizedSeating(rows, cols, broken, numCodes, radius, sign
   }, { signal });
 }
 
-const normalize = code => code.toUpperCase().replace('Ã', 'A').replaceAll(' ', '').replace(/^MA/, '');
-
-function mapGrade(row, exam) {
-  const code = normalize(row.exam_code);
-  const form = exam?.codes.find(c => normalize(c.codeId) === code);
-  const printedKey = form?.answerKey ?? sampleKeys['MA' + code];
-  const answers = [], key = [];
-  row.answers.forEach((value, i) => {
-    const item = form?.items[i];
-    const pos = item ? item.origPos - 1 : i;
-    const restore = letter => item ? 'ABCD'[item.option_order['ABCD'.indexOf(letter)]] : letter;
-    answers[pos] = restore(value.trim().toUpperCase());
-    key[pos] = restore(printedKey[i]);
-  });
+function mapGrade(row) {
   return {
     studentId: row.student_id, roomId: row.room_id, examCode: row.exam_code,
-    answers, key, responses: row.binary_responses, correctCount: row.correct_count, rawScore: row.score,
+    answers: row.canonical_answers, key: row.canonical_key,
+    responses: row.binary_responses, correctCount: row.correct_count, rawScore: row.score,
   };
 }
 
-export async function analyzeFile(file, exam, questions, roster, signal) {
+export async function analyzeFile(file, exam, questions, roster, signal, { allowSample = true } = {}) {
   const text = (await file.text()).trim();
   const printed = !/^[{[]/.test(text) && text.split(/\r?\n/, 1)[0].split(',').some(s => s.replaceAll('"', '').trim() === 'exam_code');
-  let rows, irt;
+  let rows, irt, irtReason;
   if (printed) {
+    if (!exam && !allowSample) throw Error('Hãy tạo đề trước khi tải phiếu theo mã đề.');
     const body = new FormData();
     body.append('file', file);
     if (exam) body.append('exam_id', exam.examId);
     const result = await request('grading/analyze-irt', body, { signal });
-    rows = result.responses.map(row => mapGrade(row, exam));
+    rows = result.responses.map(mapGrade);
     irt = result.irt;
+    irtReason = result.irt_reason;
     if (!exam) questions = [];
   } else {
     rows = parseScoresOrResponsesFile(text, questions.length);
@@ -114,6 +143,7 @@ export async function analyzeFile(file, exam, questions, roster, signal) {
       if (!rows.every(row => row.responses)) throw Error('Thiếu ma trận trả lời của một số thí sinh');
       const result = await request('grading/analyze-irt', { response_matrix: rows.map(row => row.responses) }, { signal });
       irt = result.irt;
+      irtReason = result.irt_reason;
     }
   }
   const byId = new Map(roster.map(s => [s.studentId, s]));
@@ -122,10 +152,10 @@ export async function analyzeFile(file, exam, questions, roster, signal) {
     return { ...s, roomId: s.roomId || known?.roomId || 'P01', fullName: s.fullName || known?.fullName || s.studentId,
       sessionId: known?.sessionId || 'Đợt 1', theta: irt?.thetas[i] };
   });
-  const items = irt?.items.map(({ a, b }, i) => ({
-    id: 'Q' + (i + 1), ...questions[i], aParam: a, bParam: b,
-  })) ?? [];
-  return { ...summarizeResults(students, items), imported: true, irt, sample: printed && !exam };
+  const items = Array.from({ length: rows[0]?.responses?.length ?? 0 }, (_, i) => ({
+    id: 'Q' + (i + 1), ...questions[i], aParam: irt?.items[i].a ?? null, bParam: irt?.items[i].b ?? null,
+  }));
+  return { ...summarizeResults(students, items, !!irt), imported: true, irt, irtReason, sample: printed && !exam };
 }
 
 export function assembleParallelExamsBackend(numForms = 2) {

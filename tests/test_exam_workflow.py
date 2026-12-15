@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from backend.main import app
 from backend.services.exams import DATA
-from core.irt import _gauss_hermite_21_grid, estimate_2pl_em, estimate_ability_mle
+from core.irt import _gauss_hermite_21_grid, estimate_2pl_em, estimate_ability_mle, log_likelihood_derivatives
 from core.collusion import detect_collusion_pairs
 from core.question_generator import generate_kings_coloring_question, generate_singleton_bound_question
 from core.seating import solve_balanced_dsatur
@@ -69,11 +69,11 @@ def test_matrix_pdf_and_grade_500(client):
         }
     stream = io.StringIO()
     writer = csv.writer(stream)
-    writer.writerow(["student_id", "exam_code"] + [f"q{i+1}" for i in range(60)])
+    writer.writerow(["exam_id", "student_id", "exam_code"] + [f"q{i+1}" for i in range(60)])
     expected = []
     for i in range(500):
         form = exam["codes"][i%24]
-        row = [f"TEST{i}", form["code_id"]]
+        row = [exam["exam_id"], f"TEST{i}", form["code_id"]]
         bits = [0] * 60
         for j, q in enumerate(form["items"]):
             correct = q["shuffledOptions"].index(lookup[q["id"]])
@@ -157,9 +157,56 @@ def test_reject_invalid_input_before_irt(client):
 
 def test_generated_answers_verified_and_restored(client):
     exam = client.post(GENERATE, json={"num_questions": 4, "num_codes": 2}).json()
-    students = [dict(id=str(i), r=0, c=i, exam_code=form["code_id"], answers=form["answer_key"])
+    students = [dict(id=str(i), r=0, c=i, exam_id=exam["exam_id"], exam_code=form["code_id"], answers=form["answer_key"])
                 for i, form in enumerate(exam["codes"])]
     payload = dict(exam_id=exam["exam_id"], students=students, response_matrix=[[1]*4, [1]*4])
     assert client.post(GRADE, json=payload).status_code == 200
     payload["response_matrix"][0][0] = 0
     assert client.post(GRADE, json=payload).status_code == 400
+
+
+def test_normal_bank_and_scoped_generation(client):
+    imported = client.post(IMPORT, json={"generate_param_count": 50, "seed": 24}).json()
+    assert len({q["content"] for q in imported["parameterized_questions"]}) == 50
+    assert client.post(IMPORT, json={"generate_param_count": 50, "seed": 24}).json()["added_count"] == 0
+    assert len(client.get(BANK + "&scope=seed").json()["questions"]) == 3000
+    bank = client.get("/api/v1/questions/bank?scope=imported&limit=2&offset=48").json()
+    assert bank["available"] == 50
+    question_ids = [q["id"] for q in bank["questions"]]
+    payload = dict(bank_scope="imported", question_ids=question_ids, num_questions=2, num_codes=2)
+    exam = client.post(GENERATE, json=payload).json()
+    assert {q["id"] for q in exam["codes"][0]["items"]} == set(question_ids)
+    assert client.post(GENERATE, json=dict(payload, bank_scope="seed")).status_code == 400
+    seating = client.post("/api/v1/seating/optimize", json=dict(rows=4, cols=6, num_codes=24))
+    assert seating.json()["used_colors"] == 24
+
+
+def test_grade_manifest_blanks_and_separate_exports(client):
+    request = dict(num_questions=4, num_codes=2, duration_minutes=45, exam_date="2026-12-16")
+    exam = client.post(GENERATE, json=dict(request, seed=1)).json()
+    other = client.post(GENERATE, json=dict(request, seed=2)).json()
+    form = exam["codes"][0]
+    stream = io.StringIO()
+    writer = csv.writer(stream)
+    writer.writerow(["exam_id", "student_id", "exam_code", "q1", "q2", "q3", "q4"])
+    writer.writerow([exam["exam_id"], "S1", form["code_id"], "", *form["answer_key"][1:]])
+    file = {"file": ("scans.csv", stream.getvalue(), "text/csv")}
+    accepted = client.post(GRADE, data={"exam_id": exam["exam_id"]}, files=file).json()
+    student = accepted["responses"][0]
+    assert student["score"] == 7.5 and student["canonical_answers"][form["order"][0] - 1] == ""
+    assert accepted["irt"] is None and accepted["irt_reason"]
+    assert client.post(GRADE, data={"exam_id": other["exam_id"]}, files=file).status_code == 400
+    missing = {"file": ("scans.csv", stream.getvalue().replace(exam["exam_id"], ""), "text/csv")}
+    assert client.post(GRADE, data={"exam_id": exam["exam_id"]}, files=missing).status_code == 400
+    for document, page_count in (("papers", 2), ("answers", 1), ("combined", 3)):
+        pdf = client.post(PDF, json={"exam_id": exam["exam_id"], "document": document})
+        assert pdf.status_code == 200
+        assert len(re.findall(rb"/Type\s*/Page\b", pdf.content)) == page_count
+
+
+def test_irt_gradient_matches_log_likelihood_in_tail():
+    items = [(1.0, 0.0)] * 3
+    responses = [0, 0, 1]
+    ll, grad, _ = log_likelihood_derivatives(100.0, responses, items)
+    shifted, _, _ = log_likelihood_derivatives(100.01, responses, items)
+    assert grad == pytest.approx((shifted - ll) / 0.01)

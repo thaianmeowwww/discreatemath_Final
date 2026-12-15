@@ -18,7 +18,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
       const student = byId.get(String(seat.studentId));
       if (!student || !Array.isArray(student.answers) || !Array.isArray(student.key) ||
           student.answers.length !== items.length || student.key.length !== items.length ||
-          !Number.isFinite(Number(student.theta))) return [];
+          !Number.isFinite(Number(student.theta)) || student.answers.some(answer => !answer)) return [];
       return [{
         id: String(student.studentId), r: Number(seat.r), c: Number(seat.c),
         theta: Number(student.theta), answers: student.answers, key: student.key,
@@ -88,7 +88,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
       </div>
 
       {!input && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        Cần nạp phiếu trắc nghiệm có đáp án A–D, chạy ước lượng IRT 2PL và gán thí sinh vào sơ đồ ghế để tính ω.
+        Cần ít nhất hai phiếu đã trả lời đủ A–D, có ước lượng IRT 2PL và vị trí ghế để tính ω.
         Dữ liệu mô phỏng tổng điểm không đủ thông tin cho kiểm định này.
       </div>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

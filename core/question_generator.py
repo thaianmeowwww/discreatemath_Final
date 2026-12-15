@@ -76,10 +76,11 @@ def _unique_choices(answer: int, *distractors: int) -> list[str]:
 def generate_kings_coloring_question(radius: int) -> Dict:
     if radius < 1 or radius > 5:
         raise ValueError("Bán kính Chebyshev r phải nằm trong [1, 5].")
-    formula_ans = (radius + 1) ** 2
-    verified_ans = _safe_eval_expr(f"({radius} + 1) ** 2")
+    formula_ans = _safe_eval_expr(f"({radius} + 1) ** 2")
+    # Every pair of seats in this block conflicts, so each seat needs a distinct color.
+    verified_ans = len({(r, c) for r in range(radius + 1) for c in range(radius + 1)})
     if formula_ans != verified_ans:
-        raise RuntimeError("Sai lệch kiểm chứng chéo AST!")
+        raise RuntimeError("Sai lệch kiểm chứng chéo bằng clique!")
     return {
         "topic": "Lý thuyết Đồ thị",
         "level": "Thông hiểu",
@@ -91,8 +92,8 @@ def generate_kings_coloring_question(radius: int) -> Dict:
 
 
 def generate_singleton_bound_question(q: int, d: int) -> Dict:
-    if not (2 <= d <= q <= 8):
-        raise ValueError("Yêu cầu 2 <= d <= q <= 8.")
+    if not (2 <= d <= q <= 12):
+        raise ValueError("Yêu cầu 2 <= d <= q <= 12.")
     ans = math.factorial(q) // math.factorial(d - 1)
     verified = 1
     for v in range(d, q + 1):
@@ -102,7 +103,7 @@ def generate_singleton_bound_question(q: int, d: int) -> Dict:
     return {
         "topic": "Tổ hợp & Hoán vị",
         "level": "Vận dụng cao",
-        "statement": f"Theo cận kiểu Singleton (Frankl–Deza), mã hoán vị độ dài {q} có khoảng cách Hamming tối thiểu d = {d} chứa tối đa bao nhiêu mã đề?",
+        "statement": f"Cận trên kiểu Singleton (Frankl–Deza) cho số mã hoán vị độ dài {q} với khoảng cách Hamming tối thiểu d = {d} là bao nhiêu?",
         "answer": str(ans),
         "verified_answer": str(verified),
         "options": _four_distinct_options(

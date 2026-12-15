@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, RotateCcw, Download, Award, ArrowRight, Printer } from 'lucide-react';
 import { printSeatingPosterPDF } from '../utils/examExporter';
+import { encodeCsv } from '../utils/csv';
 
 const CODE_PALETTE = [
   'bg-violet-50 border-violet-300 text-violet-950',
@@ -36,6 +37,7 @@ export default function Tab4({
   const roster = Array.isArray(seatingData?.roster) ? seatingData.roster : [];
   const colorsMap = seatingData?.colors || {};
   const colorCounts = seatingData?.colorCounts || {};
+  const incomplete = !!seatingData.error || seatingData.unseated > 0;
 
   const toggleBroken = (key) => {
     const next = new Set(brokenSet);
@@ -52,16 +54,15 @@ export default function Tab4({
   };
 
   const handleExportRoomCSV = () => {
-    const header = 'STT,SBD,HoTen,ViTriGhe,MaDe\n';
-    const body = roster
-      .map((r) => `${r.stt},${r.studentId},"${r.fullName}","${r.seatLabel}",${r.codeName}`)
-      .join('\n');
-    const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8;' });
+    const csv = encodeCsv([['STT', 'SBD', 'HoTen', 'ViTriGhe', 'MaDe'],
+      ...roster.map(r => [r.stt, r.studentId, r.fullName, r.seatLabel, r.codeName])]);
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `DanhSach_DanPhong_${roomName.replace(/\s+/g, '_')}_r${radius}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
   const rosterMap = {};
@@ -238,7 +239,7 @@ export default function Tab4({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={!!seatingData.error || !roster.length}
+              disabled={incomplete || !roster.length}
               onClick={handleExportRoomCSV}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
             >
@@ -248,7 +249,7 @@ export default function Tab4({
 
             <button
               type="button"
-              disabled={!!seatingData.error}
+              disabled={incomplete}
               onClick={() =>
                 printSeatingPosterPDF({
                   roomName,

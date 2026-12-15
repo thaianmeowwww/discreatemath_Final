@@ -1,10 +1,12 @@
 import { buildQrSvgString } from './qrCode.js';
 
-// src/utils/examExporter.js
+import { parseDelimited } from './csv.js';
+
+const escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 export function parseRawExamText(rawText, subjectName = 'Môn học tổng hợp') {
-  const blocks = rawText
-    .trim()
+  const blocks = rawText.trim()
     .split(/(?=(?:Câu|Question|Bài)\s*\d+\s*[:.])/i)
     .map((b) => b.trim())
     .filter(Boolean);
@@ -17,11 +19,9 @@ export function parseRawExamText(rawText, subjectName = 'Môn học tổng hợp
       .map((l) => l.trim())
       .filter(Boolean);
 
-    if (lines.length < 2) return;
-
     const questionLine = lines[0].replace(/^(?:Câu|Question|Bài)\s*\d+\s*[:.]\s*/i, '').trim();
     const options = ['', '', '', ''];
-    let answer = 'A';
+    let answer = '';
 
     lines.slice(1).forEach((line) => {
       if (/^A\s*[.):]/i.test(line)) {
@@ -32,24 +32,17 @@ export function parseRawExamText(rawText, subjectName = 'Môn học tổng hợp
         options[2] = line.replace(/^C\s*[.):]\s*/i, '').trim();
       } else if (/^D\s*[.):]/i.test(line)) {
         options[3] = line.replace(/^D\s*[.):]\s*/i, '').trim();
-      } else if (/^(?:Đáp án|Dap an|Answer|Key)\s*[:.]?\s*([A-D])/i.test(line)) {
-        const match = line.match(/^(?:Đáp án|Dap an|Answer|Key)\s*[:.]?\s*([A-D])/i);
+      } else {
+        const match = line.match(/^(?:Đáp án|Dap an|Answer|Key)\s*[:.]?\s*([A-D])$/i);
         if (match) answer = match[1].toUpperCase();
       }
     });
 
-    if (questionLine && options[0] && options[1]) {
-      parsed.push({
-        id: `EXT${String(idx + 1).padStart(3, '0')}`,
-        topic: subjectName,
-        level: 'Đề nhập ngoài',
-        content: questionLine,
-        options: options.map((opt, i) => opt || `Phương án ${['A', 'B', 'C', 'D'][i]}`),
-        answer,
-        aParam: Number((0.85 + (idx % 10) * 0.08).toFixed(2)),
-        bParam: Number((-1.2 + (idx % 15) * 0.16).toFixed(2)),
-      });
+    while (options.length && !options.at(-1)) options.pop();
+    if (!questionLine || options.length < 2 || options.some(opt => !opt) || !options['ABCD'.indexOf(answer)]) {
+      throw Error('Câu ' + (idx + 1) + ' cần ít nhất hai phương án liên tiếp và đáp án hợp lệ.');
     }
+    parsed.push({ topic: subjectName, level: 'Đề nhập ngoài', content: questionLine, options, answer });
   });
 
   return parsed;
@@ -64,33 +57,25 @@ export function parseUploadedExamFile(fileName, content, subjectName = 'Môn h�
       topic: item.topic || subjectName,
       level: item.level || 'Chuẩn hóa',
       content: item.content || item.question || '',
-      options: item.options || [item.A, item.B, item.C, item.D],
-      answer: (item.answer || 'A').toUpperCase(),
-      aParam: Number(item.aParam || 1.0),
-      bParam: Number(item.bParam || 0.0),
+      options: item.options || [item.A, item.B, item.C, item.D].filter(value => value != null),
+      answer: String(item.answerLetter || item.answer || '').trim().toUpperCase(),
+      aParam: item.aParam ?? item.a_param,
+      bParam: item.bParam ?? item.b_param,
     }));
   }
 
   if (fileName.toLowerCase().endsWith('.csv')) {
-    const lines = content.trim().split('\n').slice(1);
-    return lines
-      .map((line, idx) => {
-        const cols = line
-          .split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/)
-          .map((c) => c.replace(/^"|"$/g, '').trim());
-        if (cols.length < 6) return null;
-        return {
-          id: `EXT${String(idx + 1).padStart(3, '0')}`,
-          topic: cols[6] || subjectName,
-          level: 'Nhập CSV',
-          content: cols[0],
-          options: [cols[1], cols[2], cols[3], cols[4]],
-          answer: (cols[5] || 'A').toUpperCase(),
-          aParam: 1.05,
-          bParam: Number((-1.0 + (idx % 10) * 0.2).toFixed(2)),
-        };
-      })
-      .filter(Boolean);
+    const [header, ...rows] = parseDelimited(content.trim());
+    if (!header || new Set(header).size !== header.length) throw Error('Tiêu đề CSV thiếu hoặc có cột trùng.');
+    return rows.map((cols, index) => {
+      if (cols.length !== header.length) throw Error('Sai số cột ở dòng ' + (index + 2));
+      const row = Object.fromEntries(header.map((name, i) => [name.toLowerCase(), cols[i]]));
+      const options = ['a', 'b', 'c', 'd'].map(letter => row['opt_' + letter] ?? row[letter] ?? '');
+      while (options.length && !options.at(-1)) options.pop();
+      return { topic: row.topic || row.chude || subjectName, level: row.level || row.mucdo || 'Nhập CSV',
+        content: row.content || row.cauhoi || '', options, answer: (row.answer || row.dapan || '').toUpperCase(),
+        aParam: row.a_param || undefined, bParam: row.b_param || undefined };
+    });
   }
 
   return parseRawExamText(content, subjectName);
@@ -106,6 +91,7 @@ export function printProfessionalExamPDF({
   examDate = '2026-12-20',
   includeAnswerKey = true,
   includeStatistics = true,
+  answersOnly = false,
   seatingData = null,
   roomConfig = { rows: 5, cols: 8, radius: 1, broken: new Set() },
   irtData = null,
@@ -116,13 +102,7 @@ export function printProfessionalExamPDF({
     return;
   }
 
-  const escapeHtml = (str) =>
-    String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-  const examSheetsHtml = codes
+  const examSheetsHtml = answersOnly ? '' : codes
     .map((codeObj) => {
       const codeNumber = codeObj.codeId.replace(/\D/g, '') || codeObj.codeId;
       const questionsHtml = codeObj.items
@@ -597,6 +577,7 @@ function _buildScoreBarSvg(distribution = []) {
 
 export function printOmrSheetPDF({
   totalQuestions = 40,
+  examId,
   subjectName = 'Toán rời rạc',
   examTitle = 'KỲ THI KẾT THÚC HỌC PHẦN',
 } = {}) {
@@ -657,6 +638,7 @@ export function printOmrSheetPDF({
         <div style="font-size:10.5pt;"> TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
         <h2 style="margin:4px 0 2px;font-size:14pt;">PHIẾU TRẢ LỜI TRẮC NGHIỆM</h2>
         <div>${escapeHtml(examTitle)} · ${escapeHtml(subjectName)} · ${count} câu</div>
+        ${examId ? `<div style="font-size:9pt;overflow-wrap:anywhere">ID kỳ thi: ${escapeHtml(examId)}</div>` : ''}
       </div>
 
       <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px;">
@@ -720,8 +702,8 @@ export function printSeatingPosterPDF({
         gridCells.push(`
           <div style="border:1px solid #334155;background:${bg};padding:6px 4px;text-align:center;font-size:9pt;">
             <div style="font-weight:bold;">Mã ${100 + codeNum}</div>
-            <div style="font-family:monospace;font-size:8.5pt;">${st ? st.studentId : `H${r + 1}-G${c + 1}`}</div>
-            <div style="font-size:8pt;">${st ? st.fullName.split(' ').slice(-2).join(' ') : ''}</div>
+            <div style="font-family:monospace;font-size:8.5pt;">${st ? escapeHtml(st.studentId) : `H${r + 1}-G${c + 1}`}</div>
+            <div style="font-size:8pt;">${st ? escapeHtml(st.fullName.split(' ').slice(-2).join(' ')) : ''}</div>
           </div>
         `);
       }
@@ -733,10 +715,10 @@ export function printSeatingPosterPDF({
       (r) => `
       <tr>
         <td style="text-align:center;">${r.stt}</td>
-        <td style="font-family:monospace;text-align:center;">${r.studentId}</td>
-        <td>${r.fullName}</td>
-        <td style="text-align:center;">${r.seatLabel}</td>
-        <td style="text-align:center;font-weight:bold;">${r.codeName}</td>
+        <td style="font-family:monospace;text-align:center;">${escapeHtml(r.studentId)}</td>
+        <td>${escapeHtml(r.fullName)}</td>
+        <td style="text-align:center;">${escapeHtml(r.seatLabel)}</td>
+        <td style="text-align:center;font-weight:bold;">${escapeHtml(r.codeName)}</td>
         <td></td>
       </tr>`
     )
@@ -748,7 +730,7 @@ export function printSeatingPosterPDF({
     <html lang="vi">
     <head>
       <meta charset="utf-8" />
-      <title>Sơ đồ phòng thi ${roomName}</title>
+      <title>Sơ đồ phòng thi ${escapeHtml(roomName)}</title>
       <style>
         @page { size: A4; margin: 12mm; }
         body { font-family: "Times New Roman", serif; color: #0f172a; margin: 0; padding: 10mm; }
@@ -799,7 +781,7 @@ export function printStudentReportPDF({
   const qr = buildQrSvgString(`REPORT-${student.studentId}-${scoreInfo.score10}`, 64);
   const topicRows = (scoreInfo.topicChart || [])
     .map(
-      (t) => `<tr><td>${t.topic}</td><td style="text-align:center;">${t.right}/${t.total}</td><td style="text-align:center;font-weight:bold;">${t.pct}%</td></tr>`
+      (t) => `<tr><td>${escapeHtml(t.topic)}</td><td style="text-align:center;">${t.right}/${t.total}</td><td style="text-align:center;font-weight:bold;">${t.pct}%</td></tr>`
     )
     .join('');
 
@@ -809,7 +791,7 @@ export function printStudentReportPDF({
     <html lang="vi">
     <head>
       <meta charset="utf-8" />
-      <title>Phiếu báo điểm- ${student.studentId || ''}</title>
+      <title>Phiếu báo điểm- ${escapeHtml(student.studentId || '')}</title>
       <style>
         @page { size: A4; margin: 15mm; }
         body { font-family: "Times New Roman", serif; color: #0f172a; line-height: 1.5; padding: 10mm; }
@@ -823,13 +805,13 @@ export function printStudentReportPDF({
         <div>
           <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
           <h2 style="margin:4px 0 2px;">PHIẾU XÁC NHẬN KẾT QUẢ</h2>
-          <div>Học phần: <b>${subjectName}</b></div>
+          <div>Học phần: <b>${escapeHtml(subjectName)}</b></div>
         </div>
         ${qr}
       </div>
 
-      <p>Họ và tên thí sinh: <b>${student.fullName || ''}</b> — Số báo danh: <b>${student.studentId || ''}</b></p>
-      <p>Phòng thi: <b>${roomName}</b> — Vị trí ghế: <b>${student.seatLabel || ''}</b> — Mã đề: <b>${student.codeName || ''}</b></p>
+      <p>Họ và tên thí sinh: <b>${escapeHtml(student.fullName || '')}</b> — Số báo danh: <b>${escapeHtml(student.studentId || '')}</b></p>
+      <p>Phòng thi: <b>${escapeHtml(roomName)}</b> — Vị trí ghế: <b>${escapeHtml(student.seatLabel || '')}</b> — Mã đề: <b>${escapeHtml(student.codeName || '')}</b></p>
       <p>Điểm: <b style="font-size:14pt;">${scoreInfo.score10 ?? 0} / 10</b> (${scoreInfo.correct ?? 0}/${scoreInfo.total ?? 0} câu đúng) • Mức độ nắm vững: <b>${scoreInfo.level || ''}</b></p>
 
       <h3 style="margin-top:16px;">Mức độ theo chuyên đề</h3>
@@ -860,7 +842,7 @@ export function printTransparencyReportPDF({
     return;
   }
 
-  const qr = buildQrSvgString(`TRANSPARENCY-${subjectName}-${totalStudents}-${conflictRate}`, 64);
+  const qr = buildQrSvgString(`TRANSPARENCY-${escapeHtml(subjectName)}-${totalStudents}-${conflictRate}`, 64);
   const chartSvg = _buildScoreBarSvg(distribution);
 
   printWindow.document.open();
@@ -883,7 +865,7 @@ export function printTransparencyReportPDF({
         <div>
           <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT — ĐẠI HỌC QUỐC GIA HÀ NỘI</div>
           <h2 style="margin:4px 0 2px;">BÁO CÁO KẾT QUẢ KỲ THI</h2>
-          <div>${examTitle} • Học phần: <b>${subjectName}</b></div>
+          <div>${escapeHtml(examTitle)} • Học phần: <b>${escapeHtml(subjectName)}</b></div>
         </div>
         ${qr}
       </div>

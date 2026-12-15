@@ -3,8 +3,9 @@ import io
 import itertools
 import random
 import secrets
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
@@ -19,10 +20,9 @@ from backend.schemas import (
 from backend.services.exams import (
     DATA, csv_question, generate_exam, import_questions, load_bank, load_exam, public_question,
 )
-from backend.services.grading import analyze, grade_rows
+from backend.services.grading import analyze, fit_response_matrix, grade_rows
 from backend.services.pdf_exporter import export_exam_codes_pdf
 from core.collusion import detect_collusion_wollack_irt
-from core.irt import estimate_2pl_em
 from core.milp_assembly import assemble_parallel_exams_milp
 from core.permutations import martinez_derangement
 from core.seating import solve_balanced_dsatur
@@ -104,9 +104,13 @@ def api_wollack_analysis(req: WollackAnalysisRequest):
 
 
 @app.get("/api/v1/questions/bank")
-def api_get_question_bank(limit: int = Query(default=3000, ge=1, le=5000)):
-    bank = load_bank()
-    questions = [public_question(q) for q in bank[:limit]]
+def api_get_question_bank(
+    limit: int = Query(default=3000, ge=1, le=5000),
+    offset: int = Query(default=0, ge=0),
+    scope: Literal["all", "seed", "imported"] = "all",
+):
+    bank = load_bank(scope)
+    questions = [public_question(q) for q in bank[offset:offset + limit]]
     return {"total": len(questions), "available": len(bank), "questions": questions}
 
 
@@ -183,6 +187,14 @@ def api_generate_exams(req: GenerateExamRequest):
         raise HTTPException(400, str(exc)) from exc
 
 
+@app.get("/api/v1/exams/{exam_id}")
+def api_get_exam(exam_id: str = Path(pattern=r"^[a-f0-9]{64}$")):
+    try:
+        return load_exam(exam_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @app.post("/api/v1/exams/assemble-parallel")
 def api_assemble_parallel_exams(req: ParallelAssemblyRequest):
     try:
@@ -219,8 +231,9 @@ def api_optimize_seating(req: SeatingRequest):
 def api_export_pdf(req: ExamReference | GenerateExamRequest):
     try:
         data = load_exam(req.exam_id) if isinstance(req, ExamReference) else generate_exam(req)
-        return Response(content=export_exam_codes_pdf(data), media_type="application/pdf",
-                        headers={"Content-Disposition": "attachment; filename=ExamGen_VJU_MaDe.pdf"})
+        document = req.document if isinstance(req, ExamReference) else "combined"
+        return Response(content=export_exam_codes_pdf(data, document), media_type="application/pdf",
+                        headers={"Content-Disposition": f"attachment; filename=ExamGen-{document}.pdf"})
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -232,8 +245,8 @@ async def api_analyze_irt(request: Request):
             rows, exam_id = await _read_csv(request)
             scores = await run_in_threadpool(grade_rows, rows, exam_id)
             matrix = [s["binary_responses"] for s in scores]
-            result = await run_in_threadpool(estimate_2pl_em, matrix)
-            return {"irt": result, "responses": scores, "collusion_flags": [], "total": len(scores)}
+            result = await run_in_threadpool(fit_response_matrix, matrix)
+            return {**result, "responses": scores, "collusion_flags": [], "total": len(scores)}
         req = AnalyzeIRTRequest.model_validate_json(await request.body())
         return await run_in_threadpool(analyze, req)
     except (ValueError, csv.Error) as exc:

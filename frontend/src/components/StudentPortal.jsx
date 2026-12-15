@@ -26,6 +26,7 @@ import QrBadge from './QrBadge';
 import { printStudentReportPDF } from '../utils/examExporter';
 
 export default function StudentPortal({
+  isDemo = true,
   seatingData = {},
   examData = {},
   baseQuestions = [],
@@ -52,6 +53,7 @@ export default function StudentPortal({
   }, [examData, student]);
 
   const mockQuestions = useMemo(() => {
+    if (!isDemo) return [];
     const topicById = new Map((baseQuestions || []).map((q) => [q.id, q.topic || 'Chuyên đề chung']));
     if (assignedCodeObj?.items?.length) {
       const abcdOnly = assignedCodeObj.items.filter((it) => (it.mode || 'abcd') === 'abcd');
@@ -86,7 +88,7 @@ export default function StudentPortal({
         explanation: 'Mọi cây có $n$ đỉnh đều có đúng $n - 1 = 9$ cạnh.',
       },
     ];
-  }, [assignedCodeObj, baseQuestions]);
+  }, [isDemo, assignedCodeObj, baseQuestions]);
 
   useEffect(() => {
     if (subView !== 'mock' || submitted) return;
@@ -188,7 +190,7 @@ export default function StudentPortal({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-full">
+        {isDemo && <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-full">
           {[
             { id: 'card', label: 'Thẻ dự thi', icon: IdCard },
             { id: 'mock', label: 'Thi thử trực tuyến', icon: PlayCircle },
@@ -212,7 +214,7 @@ export default function StudentPortal({
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
 
       {/* 1. THẺ DỰ THI & ĐỊNH VỊ GHẾ NGỒI */}
@@ -257,14 +259,14 @@ export default function StudentPortal({
               </div>
             </div>
 
-            <button
+            {isDemo && <button
               type="button"
               onClick={() => setSubView('mock')}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
             >
               <BookOpenCheck className="w-4 h-4" />
               <span>Vào phòng thi với {student.codeName}</span>
-            </button>
+            </button>}
           </div>
 
           <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">

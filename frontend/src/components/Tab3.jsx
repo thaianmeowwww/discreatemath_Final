@@ -1,6 +1,6 @@
 // src/components/Tab3.jsx
 import React, { useEffect, useRef, useState } from 'react';
-import { generateExam, downloadExamPDF } from '../services/api';
+import { generateExam, downloadExamPDF, downloadGradingTemplate } from '../services/api';
 import { DISCRETE_MATH_QUESTIONS } from '../data/discreteMathDemoData';
 import {
   Shuffle,
@@ -55,13 +55,17 @@ const PRESET_MODES = [
 ];
 
 export default function Tab3({
+  isDemo,
   baseQuestions = [],
   examData = { codes: [], hammingMatrix: [], actualMinDist: 0 },
   setExamData,
   numCodes = 6,
   examTitle,
+  setExamTitle,
   examDate,
+  setExamDate,
   subjectName,
+  setSubjectName,
   seatingData,
   roomConfig,
   irtData,
@@ -81,7 +85,7 @@ export default function Tab3({
   const [algoMode, setAlgoMode] = useState(examData.algoMode || 'latin');
   const [minDistance, setMinDistance] = useState(examData.targetD || 1);
   const [selectedPreviewCode, setSelectedPreviewCode] = useState(0);
-  const [durationMinutes, setDurationMinutes] = useState(90);
+  const [durationMinutes, setDurationMinutes] = useState(examData.durationMinutes ?? 90);
   const [execTime, setExecTime] = useState('—');
 
   const codesList = Array.isArray(examData?.codes) ? examData.codes : [];
@@ -104,8 +108,8 @@ export default function Tab3({
     });
   };
 
-  const source = selectedPresetId === 'source';
-  const serverMode = activeModeKeys.length === 1 && activeModes.abcd && !(source && examData.imported);
+  const source = !isDemo || selectedPresetId === 'source';
+  const serverMode = !isDemo || (activeModeKeys.length === 1 && activeModes.abcd && !(source && examData.imported));
   const applyPreset = (preset) => {
     setSelectedPresetId(preset.id);
     setActiveModes(preset.active);
@@ -133,7 +137,10 @@ export default function Tab3({
         result = await generateExam({
           num_questions: q, num_codes: draftCodes, min_distance: minDistance,
           matrix_cells: source ? examData.matrixCells : undefined,
-          exam_title: examTitle, subject_name: subjectName,
+          question_ids: !isDemo && !examData.matrixCells ? baseQuestions.map(q => q.id) : undefined,
+          bank_scope: isDemo ? 'seed' : 'imported',
+          exam_title: examTitle.trim() || 'KỲ THI', subject_name: subjectName.trim() || 'Môn học tổng hợp',
+          exam_date: examDate || undefined, duration_minutes: durationMinutes,
         }, controller.signal);
       } else {
         const questions = source ? baseQuestions : buildCustomModeExam(DISCRETE_MATH_QUESTIONS, activeModes, modeCounts);
@@ -162,9 +169,9 @@ export default function Tab3({
       ? 'Toán rời rạc'
       : subjectName || 'Môn học hiện hành';
 
-  const handlePrintAllCodesPDF = async () => {
+  const handlePrintAllCodesPDF = async (document = 'papers') => {
     if (examData.examId) {
-      try { await downloadExamPDF(examData.examId); }
+      try { await downloadExamPDF(examData.examId, document); }
       catch (err) { setError(err.message); }
       return;
     }
@@ -176,8 +183,9 @@ export default function Tab3({
       subjectName: effectiveSubject,
       durationMinutes,
       examDate: examDate || '2026-12-20',
-      includeAnswerKey: true,
-      includeStatistics: true,
+      includeAnswerKey: document === 'answers',
+      includeStatistics: false,
+      answersOnly: document === 'answers',
       seatingData,
       roomConfig,
       irtData,
@@ -208,11 +216,11 @@ export default function Tab3({
             Chọn cấu trúc đề và số mã đề
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Chọn nhanh mẫu có sẵn hoặc tự tích chọn từng dạng câu hỏi.
+            {isDemo ? 'Chọn nhanh mẫu có sẵn hoặc tự tích chọn từng dạng câu hỏi.' : 'Bộ câu hỏi lấy từ ma trận đã chọn trong ngân hàng.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        {isDemo && <div className="flex flex-wrap gap-1.5">
           {PRESET_MODES.map((p) => {
             const isSelected = selectedPresetId === p.id;
             return (
@@ -232,7 +240,7 @@ export default function Tab3({
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-700">
@@ -242,7 +250,7 @@ export default function Tab3({
             </span>
           </div>
 
-          {QUESTION_MODES.map((m) => {
+          {QUESTION_MODES.filter(m => isDemo || m.key === 'abcd').map((m) => {
             const isChecked = !!activeModes[m.key];
             return (
               <div
@@ -292,15 +300,26 @@ export default function Tab3({
         </div>
 
         <fieldset disabled={busy} className="space-y-3 text-xs" onChange={() => setDirty(true)}>
+          {!isDemo && <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="grid gap-1">Tên kỳ thi
+              <input type="text" maxLength="160" value={examTitle} onChange={e => setExamTitle(e.target.value)} className="rounded-xl border border-slate-200 p-2" />
+            </label>
+            <label className="grid gap-1">Môn học
+              <input type="text" maxLength="120" value={subjectName} onChange={e => setSubjectName(e.target.value)} className="rounded-xl border border-slate-200 p-2" />
+            </label>
+            <label className="grid gap-1">Ngày thi
+              <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)} className="rounded-xl border border-slate-200 p-2" />
+            </label>
+          </div>}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-medium text-slate-700 mb-1">Số mã đề</label>
               <input
                 type="number"
-                min="2"
+                min="1"
                 max="24"
                 value={draftCodes}
-                onChange={(e) => setDraftCodes(Math.max(2, Math.min(24, Number(e.target.value))))}
+                onChange={(e) => setDraftCodes(Math.max(1, Math.min(24, Number(e.target.value))))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
               />
             </div>
@@ -354,7 +373,7 @@ export default function Tab3({
 
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || (!isDemo && baseQuestions.length < 2)}
           onClick={handleGenerate}
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold transition cursor-pointer"
         >
@@ -368,11 +387,16 @@ export default function Tab3({
           <button
             type="button"
             disabled={dirty || busy || !previewCode}
-            onClick={handlePrintAllCodesPDF}
+            onClick={() => handlePrintAllCodesPDF('papers')}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
-            <span>{examData.examId ? 'Tải PDF toàn bộ' : 'In PDF toàn bộ'}</span>
+            <span>PDF phát thi · Tất cả mã</span>
+          </button>
+
+          <button type="button" disabled={dirty || busy || !previewCode} onClick={() => handlePrintAllCodesPDF('answers')}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold">
+            <FileCheck className="w-4 h-4" /> PDF đáp án
           </button>
 
           <button
@@ -386,6 +410,13 @@ export default function Tab3({
           </button>
         </div>
 
+        {examData.examId && (
+          <button type="button" disabled={dirty || busy} onClick={() => downloadGradingTemplate(examData, seatingData?.roster)}
+            className="w-full rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">
+            Tải mẫu CSV chấm bài có exam_id
+          </button>
+        )}
+
         <button
           type="button"
           disabled={dirty || busy || !previewCode || !previewCode.items.some(item => item.mode === 'abcd')}
@@ -394,6 +425,7 @@ export default function Tab3({
               totalQuestions: previewCode.items.filter(item => item.mode === 'abcd').length,
               subjectName: effectiveSubject,
               examTitle: examTitle || 'KỲ THI KẾT THÚC HỌC PHẦN',
+              examId: examData.examId,
             })
           }
           className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"

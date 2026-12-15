@@ -63,6 +63,9 @@ const calcScoreSummary = (scores) => {
 };
 
 const evaluateItemQuality = (a, b) => {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return { diffLabel: '', needsReview: false, status: 'Chưa ước lượng', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+  }
   const needsReview = a < 0.3 || Math.abs(b) > 2.5;
   const isExcellent = a >= 1.35 && Math.abs(b) <= 2.0;
   const diffLabel = b < -0.5 ? 'Dễ' : b > 0.5 ? 'Khó' : 'Trung bình';
@@ -78,7 +81,7 @@ const evaluateItemQuality = (a, b) => {
   };
 };
 
-export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
+export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }) {
   const [selectedQIdx, setSelectedQIdx] = useState(0);
   const [itemFilter, setItemFilter] = useState('all');
   const [percentileGroup, setPercentileGroup] = useState('top10');
@@ -191,7 +194,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         correctHits,
         totalAttempts: desc.n,
         pPct: Number((pRate * 100).toFixed(1)),
-        eval: evaluateItemQuality(Number(st.aParam), Number(st.bParam)),
+        eval: evaluateItemQuality(st.aParam, st.bParam),
       };
     });
     const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
@@ -286,8 +289,8 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
     return (
       <div className="bg-white rounded-2xl p-6 space-y-4 text-sm">
         <p>Chưa có kết quả cho đề này. Mở Dữ liệu và chọn Tải bảng điểm để chấm bài.</p>
-        <button type="button" onClick={() => handleRunSimulation(2000)}
-          className="rounded-full bg-violet-600 px-4 py-2 text-white">Mô phỏng 2.000 lượt</button>
+        {isDemo && <button type="button" onClick={() => handleRunSimulation(2000)}
+          className="rounded-full bg-violet-600 px-4 py-2 text-white">Mô phỏng 2.000 lượt</button>}
       </div>
     );
   }
@@ -319,14 +322,14 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
               ))}
             </select>
 
-            <button
+            {isDemo && <button
               type="button"
               onClick={() => handleRunSimulation(2000)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Mô phỏng 2.000 lượt</span>
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -622,11 +625,11 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                         Number(st.aParam) < 0.3 ? 'text-amber-700' : 'text-teal-700'
                       }`}
                     >
-                      {st.aParam.toFixed(3)}
+                      {st.aParam?.toFixed(3) ?? '—'}
                     </td>
                     <td className="py-2 px-3 font-mono">
-                      {st.bParam.toFixed(3)}{' '}
-                      <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
+                      {st.bParam?.toFixed(3) ?? '—'}{' '}
+                      {st.eval.diffLabel && <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>}
                     </td>
                     <td className="py-2 px-3">
                       <span
@@ -646,7 +649,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
             </table>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-1 gap-4">
+          {curveData.length > 0 ? <div className="lg:col-span-5 grid grid-cols-1 gap-4">
             <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
               <div className="text-xs font-bold text-slate-900 mb-1">
                 Đường cong ICC: {selectedStat?.id || '—'}
@@ -693,7 +696,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                 </ResponsiveContainer>
               </div>
             </div>
-          </div>
+          </div> : <p className="lg:col-span-5 text-sm text-slate-600">{irtData.irtReason || 'Chưa có đường cong ICC và TIF.'}</p>}
         </div>
       </div>
 

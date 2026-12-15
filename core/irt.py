@@ -13,8 +13,9 @@ import numpy as np
 
 def logistic_2pl(theta: float, a: float, b: float) -> float:
     """Hàm đặc trưng câu hỏi ICC (2PL-IRT): P(u=1 | theta, a, b)."""
-    z = max(-20.0, min(20.0, a * (theta - b)))
-    return 1.0 / (1.0 + math.exp(-z))
+    z = a * (theta - b)
+    odds = math.exp(-abs(z))
+    return (1.0 if z >= 0 else odds) / (1.0 + odds)
 
 
 def check_mle_existence(responses: List[int]) -> Dict[str, object]:
@@ -38,10 +39,14 @@ def log_likelihood_derivatives(
     """Tính (l(theta), l'(theta), l''(theta)) của hàm log-hợp lý thuần túy (T6)."""
     ll, grad, hess = 0.0, 0.0, 0.0
     for u, (a, b) in zip(responses, items):
-        p = max(1e-12, min(1.0 - 1e-12, logistic_2pl(theta, a, b)))
-        ll += u * math.log(p) + (1 - u) * math.log(1.0 - p)
-        grad += a * (u - p)
-        hess -= (a * a) * p * (1.0 - p)
+        z = a * (theta - b)
+        odds = math.exp(-abs(z))
+        tail = odds / (1.0 + odds)
+        p, complement = (1.0 - tail, tail) if z >= 0 else (tail, 1.0 - tail)
+        margin = z if u else -z
+        ll -= max(0.0, -margin) + math.log1p(odds)
+        grad += a * (complement if u else -p)
+        hess -= a * a * tail * (1.0 - tail)
     return ll, grad, hess
 
 
@@ -65,7 +70,7 @@ def estimate_ability_mle(
         hess -= prior
         if abs(grad) < 1e-9:
             break
-        step = -grad / hess
+        step = max(-8.0, min(8.0, -grad / hess)) if hess < 0 else math.copysign(8.0, grad)
         while abs(step) > 1e-9:
             candidate = theta + step
             new_ll = log_likelihood_derivatives(candidate, responses, items)[0]

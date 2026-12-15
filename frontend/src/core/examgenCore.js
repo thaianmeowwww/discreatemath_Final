@@ -1,4 +1,5 @@
 import { sampleKeys } from '../data/sampleKeys.js';
+import { parseDelimited } from '../utils/csv.js';
 
 const TOPICS = [
   'Tổ hợp & Hoán vị',
@@ -25,17 +26,17 @@ export const QUESTION_MODES = [
  * Phân tích nội dung file CSV hoặc JSON danh sách thí sinh
  * Hỗ trợ các cột linh hoạt: studentId / sbd / ma_thi_sinh, fullName / ho_ten / name, roomId / phong / room, theta / nang_luc
  */
-export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
+export function parseStudentListFile(rawText = '', defaultRoomId = 'P01', requireId = false) {
   const trimmed = String(rawText || '').trim();
   if (!trimmed) return [];
 
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
     const parsed = JSON.parse(trimmed);
     const arr = Array.isArray(parsed) ? parsed : parsed.students || [];
-    return arr
+    const students = arr
       .map((item, idx) => ({
-        studentId: String(item.student_id || item.studentId || item.sbd || item.id || `2601${String(1001 + idx)}`).trim(),
-        fullName: String(item.fullName || item.ho_ten || item.name || `Thí sinh ${idx + 1}`).trim(),
+        studentId: String(item.student_id ?? item.studentId ?? item.sbd ?? item.id ?? (requireId ? '' : `2601${String(1001 + idx)}`)).trim(),
+        fullName: String(item.full_name || item.fullName || item.ho_ten || item.name || `Thí sinh ${idx + 1}`).trim(),
         roomId: String(item.room_id || item.roomId || item.phong || item.room || defaultRoomId).trim() || defaultRoomId,
         theta:
           item.theta !== undefined && item.theta !== ''
@@ -43,8 +44,8 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
             : item.nang_luc !== undefined && item.nang_luc !== ''
             ? Number(item.nang_luc)
             : undefined,
-      }))
-      .filter((s) => s.studentId);
+      }));
+    return validateStudentIds(students, requireId);
   }
 
   const lines = trimmed
@@ -54,19 +55,23 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
   if (lines.length === 0) return [];
 
   const delimiter = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
-  const firstCols = lines[0].split(delimiter).map((c) => c.trim().toLowerCase());
+  const [firstRow, ...rest] = parseDelimited(trimmed, delimiter);
+  if (!firstRow) return [];
+  const firstCols = firstRow.map(c => c.toLowerCase());
+  const idAliases = ['sbd', 'student_id', 'studentid', 'id', 'ma', 'mã', 'ma_thi_sinh'];
   const hasHeader =
-    firstCols.some((c) => ['sbd', 'student_id', 'studentid', 'id', 'ma', 'mã', 'ho_ten', 'hoten', 'name', 'full_name'].includes(c));
+    firstCols.some(c => idAliases.includes(c) || ['ho_ten', 'hoten', 'name', 'full_name'].includes(c));
 
-  const dataLines = hasHeader ? lines.slice(1) : lines;
+  const dataRows = hasHeader ? rest : [firstRow, ...rest];
+  const fields = (...aliases) => firstCols.findIndex(c => aliases.includes(c));
 
-  return dataLines
-    .map((line, idx) => {
-      const cols = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
-      const studentId = cols[0] || `2601${String(1001 + idx)}`;
-      const fullName = cols[1] || `Thí sinh ${idx + 1}`;
-      const roomId = cols[2] || defaultRoomId;
-      const rawTheta = cols[3] !== undefined && cols[3] !== '' ? Number(cols[3]) : undefined;
+  const students = dataRows
+    .map((cols, idx) => {
+      const studentId = cols[hasHeader ? fields(...idAliases) : 0] || (requireId ? '' : `2601${String(1001 + idx)}`);
+      const fullName = cols[hasHeader ? fields('hoten', 'ho_ten', 'full_name', 'fullname', 'name') : 1] || `Thí sinh ${idx + 1}`;
+      const roomId = cols[hasHeader ? fields('room_id', 'roomid', 'room', 'phong', 'phòng') : 2] || defaultRoomId;
+      const theta = cols[hasHeader ? fields('theta', 'nang_luc') : 3];
+      const rawTheta = theta ? Number(theta) : undefined;
 
       return {
         studentId,
@@ -74,8 +79,18 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
         roomId,
         theta: Number.isFinite(rawTheta) ? rawTheta : undefined,
       };
-    })
-    .filter((s) => s.studentId);
+    });
+  return validateStudentIds(students, requireId);
+}
+
+function validateStudentIds(students, requireId) {
+  if (!requireId) return students.filter(s => s.studentId);
+  const ids = new Set();
+  for (const [index, student] of students.entries()) {
+    if (!student.studentId || ids.has(student.studentId)) throw Error('Thiếu hoặc trùng SBD ở bản ghi ' + (index + 1));
+    ids.add(student.studentId);
+  }
+  return students;
 }
 
 // Khóa mẫu đi kèm data/sample_keys.csv. Các đề đã sinh được chấm theo exam_id trên API.
@@ -87,12 +102,10 @@ export function parseScoresOrResponsesFile(rawText = '', questionCount = 20) {
     const parsed = JSON.parse(text);
     records = Array.isArray(parsed) ? parsed : parsed.scores ?? parsed.records;
   } else {
-    const [header, ...lines] = text.split(/\r?\n/).filter(line => line.trim());
-    const split = line => line.split(/[,;\t]/).map(x => x.trim().replace(/^"|"$/g, ''));
-    const names = split(header);
+    const header = text.split(/\r?\n/, 1)[0];
+    const [names, ...lines] = parseDelimited(text, header.includes(';') ? ';' : header.includes('\t') ? '\t' : ',');
     if (new Set(names).size !== names.length) throw Error('Trùng tên cột');
-    records = lines.map((line, index) => {
-      const cells = split(line);
+    records = lines.map((cells, index) => {
       if (cells.length !== names.length) throw Error('Số cột không hợp lệ ở dòng ' + (index + 2));
       return Object.fromEntries(names.map((name, i) => [name, cells[i]]));
     });
@@ -553,7 +566,7 @@ export function solveKingGraphSeating(
   }
 
   // Rotating each band preserves the King graph constraints and can balance odd rooms.
-  if (!plan && paletteSize === side ** 2) {
+  if (!plan && paletteSize >= side ** 2) {
     const skew = assignment => {
       if (Object.keys(assignment).length !== activeNodes.length) return Infinity;
       const counts = Array(paletteSize).fill(0);
@@ -783,8 +796,8 @@ export function simulateAndAnalyzeIRT(
   return summarizeResults(students, questions);
 }
 
-export function summarizeResults(students, questions) {
-  const sorted = [...students].sort((a, b) => b.theta - a.theta);
+export function summarizeResults(students, questions, hasIrt = true) {
+  const sorted = [...students].sort((a, b) => b.rawScore - a.rawScore);
   const groupSize = Math.max(1, Math.floor(students.length * 0.27));
   const topGroup = sorted.slice(0, groupSize);
   const bottomGroup = sorted.slice(-groupSize);
@@ -806,8 +819,8 @@ export function summarizeResults(students, questions) {
       level: q.level || 'Chuẩn hóa',
       pDifficulty,
       dDiscrimination,
-      aParam: Number(q.aParam || 1.1),
-      bParam: Number(q.bParam || 0.0),
+      aParam: hasIrt ? Number(q.aParam ?? 1.1) : null,
+      bParam: hasIrt ? Number(q.bParam ?? 0.0) : null,
       cParam: cGuess,
     };
   });
@@ -858,7 +871,7 @@ export function summarizeResults(students, questions) {
     students,
     itemStats,
     spectrum,
-    buildICCAndTIF,
+    buildICCAndTIF: hasIrt ? buildICCAndTIF : null,
     avgHSA,
     avgVACT,
   };
@@ -880,10 +893,11 @@ export function screenWrongAnswerMatches(roster = [], students = [], zThreshold 
       if (dist > 2) continue;
       const left = byId.get(String(a.studentId));
       const right = byId.get(String(b.studentId));
-      const n = left.answers.length;
-      if (right.answers.length !== n) continue;
+      if (right.answers.length !== left.answers.length) continue;
+      const n = left.answers.filter((answer, j) => answer && right.answers[j]).length;
+      if (!n) continue;
       const matches = left.answers.filter((answer, j) =>
-        answer === right.answers[j] && answer !== left.key[j] && answer !== right.key[j]
+        answer && answer === right.answers[j] && answer !== left.key[j] && answer !== right.key[j]
       ).length;
       // Exploratory screen under the simplifying assumption that each
       // incorrect option is selected uniformly and independently.

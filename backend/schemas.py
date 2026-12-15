@@ -1,3 +1,4 @@
+from datetime import date
 from typing import List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
@@ -11,8 +12,12 @@ class MatrixCell(BaseModel):
 class GenerateExamRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     matrix_cells: list[MatrixCell] | None = Field(default=None, min_length=1)
+    question_ids: list[str] | None = Field(default=None, min_length=2, max_length=100)
+    bank_scope: Literal["all", "seed", "imported"] = "all"
     subject_name: str = Field(default="Toán Rời Rạc", min_length=1, max_length=120)
     exam_title: str = Field(default="KỲ THI KẾT THÚC HỌC PHẦN", min_length=1, max_length=160)
+    exam_date: date | None = None
+    duration_minutes: int | None = Field(default=None, ge=15, le=180)
     num_questions: int = Field(..., ge=2, le=100, description="Số câu hỏi mỗi đề (2..100)")
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
     seed: int | None = Field(
@@ -27,13 +32,14 @@ class GenerateExamRequest(BaseModel):
 class ExamReference(BaseModel):
     model_config = ConfigDict(extra="forbid")
     exam_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    document: Literal["papers", "answers", "combined"] = "combined"
 
 
 class SeatingRequest(BaseModel):
     rows: int = Field(..., ge=1, le=30, description="Số hàng ghế")
     cols: int = Field(..., ge=1, le=30, description="Số cột ghế")
     broken_seats: List[Tuple[int, int]] = Field(default_factory=list)
-    num_codes: int = Field(default=4, ge=1, le=16)
+    num_codes: int = Field(default=4, ge=1, le=24)
     radius: int = Field(default=1, ge=1, le=3)
 
 
@@ -65,6 +71,7 @@ class QuestionsImportRequest(BaseModel):
 
 
 class StudentResponseRow(BaseModel):
+    exam_id: str | None = None
     exam_code: str | None = None
     id: str
     r: int = 0

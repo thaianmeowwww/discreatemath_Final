@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generateExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion } from '../src/services/api.js';
+import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
-import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile } from '../src/core/examgenCore.js';
+import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/examgenCore.js';
+import { parseUploadedExamFile } from '../src/utils/examExporter.js';
 import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
 
 const csv = text => new File([text], 'responses.csv', { type: 'text/csv' });
@@ -35,12 +36,13 @@ test('new exam, immutable PDF, grading and canonical order across four permutati
     matrix_cells: [{ topic: 'Tổ hợp & Hoán vị', level: 'Nhận biết', count: 4 }] });
   assert.equal(exam.actualMinDist, 4);
   assert.equal(new Set(exam.codes.map(c => c.order.join())).size, 4);
+  assert.deepEqual((await fetchExam(exam.examId)).codes, exam.codes);
   const pdf = await fetch('http://127.0.0.1:8000/api/v1/exams/export-pdf', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exam_id: exam.examId }),
   });
   assert.equal(pdf.status, 200);
   assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
-  const rows = ['student_id,exam_code,q1,q2,q3,q4'];
+  const rows = ['exam_id,student_id,exam_code,q1,q2,q3,q4'];
   for (let i = 0; i < 32; i++) {
     const form = exam.codes[i % 4];
     const answers = form.items.map(item => {
@@ -48,7 +50,7 @@ test('new exam, immutable PDF, grading and canonical order across four permutati
       const orig = ('ABCD'.indexOf(q.answer) + ((i >> (item.origPos - 1)) & 1)) % 4;
       return 'ABCD'[item.option_order.indexOf(orig)];
     });
-    rows.push(['S' + i, form.codeId, ...answers].join(','));
+    rows.push([exam.examId, 'S' + i, form.codeId, ...answers].join(','));
   }
   const file = csv(rows.join('\n'));
   const data = await analyzeFile(file, exam, exam.questions, []);
@@ -59,6 +61,17 @@ test('new exam, immutable PDF, grading and canonical order across four permutati
     assert.deepEqual(s.answers.map((a,j) => Number(a === s.key[j])), expected);
   });
   await assert.rejects(analyzeFile(file, null, exam.questions, []));
+  const other = await generateExam({ num_questions: 4, num_codes: 4, exam_title: 'OTHER' });
+  await assert.rejects(analyzeFile(file, other, other.questions, []), /exam_id/);
+});
+
+test('normal imports preserve quoted fields and require roster IDs', () => {
+  const [student] = parseStudentListFile('room_id,full_name,student_id\nR1,"Nguyễn, An",001', 'P01', true);
+  assert.deepEqual([student.studentId, student.roomId, student.fullName], ['001', 'R1', 'Nguyễn, An']);
+  assert.throws(() => parseStudentListFile('sbd,ho_ten\n1,A\n1,B', 'P01', true), /trùng SBD/);
+  const [question] = parseUploadedExamFile('bank.csv', 'CauHoi,A,B,C,D,DapAn,ChuDe\n"Số 1, hay 2?\nChọn 1.",1,2,,,A,Tổ hợp');
+  assert.equal(question.content, 'Số 1, hay 2?\nChọn 1.');
+  assert.deepEqual(question.options, ['1', '2']);
 });
 
 test('seating honors all four codes and rejects a palette of three', async () => {

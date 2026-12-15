@@ -12,7 +12,11 @@ from pathlib import Path
 
 from backend.schemas import GenerateExamRequest, QuestionItem, QuestionsImportRequest
 from core.permutations import generate_deranged_codes
-from core.question_generator import generate_parameterized_question
+from core.question_generator import (
+    generate_kings_coloring_question,
+    generate_parameterized_question,
+    generate_singleton_bound_question,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -47,12 +51,14 @@ def _seed_bank() -> dict[str, QuestionItem]:
     return indexed
 
 
-def load_bank() -> list[QuestionItem]:
+def load_bank(scope: str = "all") -> list[QuestionItem]:
+    if scope == "seed":
+        return list(_seed_bank().values())
     with closing(_database()) as db:
         extra = [QuestionItem.model_validate_json(raw) for raw, in db.execute(
             "SELECT payload FROM imports ORDER BY rowid"
         )]
-    return [*_seed_bank().values(), *extra]
+    return extra if scope == "imported" else [*_seed_bank().values(), *extra]
 
 
 def public_question(q: QuestionItem) -> dict:
@@ -64,11 +70,17 @@ def import_questions(req: QuestionsImportRequest) -> dict:
         raise ValueError("Chưa có câu hỏi.")
     generated = []
     rng = random.Random(req.seed)
-    for i in range(req.generate_param_count):
-        item = generate_parameterized_question(3 + i % 10)
-        rng.shuffle(item["options"])
+    templates = [
+        *((f"D-{n}", generate_parameterized_question, (n,)) for n in range(3, 13)),
+        *((f"G-{r}", generate_kings_coloring_question, (r,)) for r in range(1, 6)),
+        *((f"S-{q}-{d}", generate_singleton_bound_question, (q, d))
+          for q in range(2, 13) for d in range(2, q + 1)),
+    ]
+    for template_id, build, args in rng.sample(templates, req.generate_param_count):
+        item = build(*args)
+        random.Random(template_id).shuffle(item["options"])
         generated.append(QuestionItem(
-            id=f"PARAM-{req.seed}-{i+1}", topic=item["topic"], level=item["level"],
+            id=f"PARAM-{template_id}", topic=item["topic"], level=item["level"],
             content=item["statement"], options=item["options"],
             answer="ABCD"[item["options"].index(item["answer"])],
         ))
@@ -103,7 +115,15 @@ def import_questions(req: QuestionsImportRequest) -> dict:
 
 
 def _select(req: GenerateExamRequest, rng: random.Random) -> list[QuestionItem]:
-    bank = load_bank()
+    bank = load_bank(req.bank_scope)
+    if req.question_ids is not None:
+        if req.matrix_cells is not None or len(set(req.question_ids)) != req.num_questions or len(req.question_ids) != req.num_questions:
+            raise ValueError("Danh sách ID phải có đúng số câu, không trùng và không đi kèm ma trận.")
+        indexed = {q.id: q for q in bank}
+        missing = [question_id for question_id in req.question_ids if question_id not in indexed]
+        if missing:
+            raise ValueError(f"Không tìm thấy câu hỏi {missing[0]} trong ngân hàng đã chọn.")
+        return [indexed[question_id] for question_id in req.question_ids]
     if not req.matrix_cells:
         return rng.sample(bank, req.num_questions)
     if sum(c.count for c in req.matrix_cells) != req.num_questions:
@@ -139,6 +159,10 @@ def generate_exam(req: GenerateExamRequest) -> dict:
                           "option_order": indices, "shuffledOptions": [q.options[j] for j in indices]})
         code.update(items=items, answer_key=key)
     data.update(subject_name=req.subject_name, exam_title=req.exam_title, seed=seed)
+    if req.exam_date is not None:
+        data["exam_date"] = req.exam_date.isoformat()
+    if req.duration_minutes is not None:
+        data["duration_minutes"] = req.duration_minutes
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     exam_id = hashlib.sha256(payload.encode()).hexdigest()
     with closing(_database()) as db, db:

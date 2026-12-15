@@ -33,9 +33,12 @@ def detect_collusion_pairs(
                 continue
             if not len(ans1) == len(ans2) == len(s2["key"]) == q:
                 raise ValueError("Độ dài phiếu và khóa đáp án không khớp.")
+            q = sum(bool(a and b) for a, b in zip(ans1, ans2))
+            if not q:
+                continue
             wrong_matches = sum(
                 1 for a, b, k1, k2 in zip(ans1, ans2, key, s2["key"])
-                if a == b and a != k1 and b != k2
+                if a and a == b and a != k1 and b != k2
             )
             expected = q * (1.0 / 9.0)
             std = math.sqrt(q * (1.0 / 9.0) * (8.0 / 9.0))

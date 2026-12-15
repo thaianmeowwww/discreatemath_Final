@@ -52,11 +52,13 @@ def _grade(answers: list[str], form: dict) -> tuple[list[int], list[str], list[s
     for i, pos in enumerate(form["order"]):
         order = form["items"][i]["option_order"] if "items" in form else [0, 1, 2, 3]
         answer = answers[i].strip().upper()
+        correct[pos-1] = "ABCD"[order["ABCD".index(key[i])]]
+        if not answer:
+            continue
         if answer not in list("ABCD"[:len(order)]):
             raise ValueError(f"Đáp án câu {i+1} không hợp lệ.")
         bits[pos-1] = int(answer == key[i])
         canonical[pos-1] = "ABCD"[order["ABCD".index(answer)]]
-        correct[pos-1] = "ABCD"[order["ABCD".index(key[i])]]
     return bits, canonical, correct
 
 
@@ -64,9 +66,11 @@ def grade_rows(rows: list[dict], exam_id: str | None) -> list[dict]:
     forms = _forms(exam_id)
     results = []
     seen: set[str] = set()
-    for row in rows:
+    for line, row in enumerate(rows, start=2):
         student = (row.get("student_id") or "").strip()
         code = (row.get("exam_code") or "").strip()
+        if (row.get("exam_id") or "").strip() != (exam_id or ""):
+            raise ValueError(f"Dòng {line} ({student}): exam_id thiếu hoặc không khớp kỳ thi đã chọn.")
         form = forms.get(normalize(code))
         if not student or student in seen or form is None:
             raise ValueError(f"SBD trống, trùng hoặc mã đề không hợp lệ: {student} / {code}")
@@ -77,11 +81,25 @@ def grade_rows(rows: list[dict], exam_id: str | None) -> list[dict]:
         answers = [row[c] for c in cols]
         if exam_id is None:
             _require_sample(student, code, answers)
-        bits, _, _ = _grade(answers, form)
+        try:
+            bits, canonical, key = _grade(answers, form)
+        except ValueError as exc:
+            raise ValueError(f"Dòng {line} ({student}): {exc}") from exc
         results.append({"student_id": student, "exam_code": code, "room_id": row.get("room_id", ""),
                         "answers": answers, "binary_responses": bits, "correct_count": sum(bits),
+                        "canonical_answers": canonical, "canonical_key": key,
                         "score": round(10 * sum(bits) / len(bits), 2)})
     return results
+
+
+def fit_response_matrix(matrix: list[list[int]]) -> dict:
+    if not matrix or not matrix[0] or any(len(row) != len(matrix[0]) for row in matrix):
+        raise ValueError("Ma trận phải có dữ liệu và mọi phiếu phải có cùng số câu.")
+    if any(value not in (0, 1) for row in matrix for value in row):
+        raise ValueError("Ma trận chỉ nhận 0 hoặc 1.")
+    if len(matrix) < 2 or len(matrix[0]) < 2 or any(min(col) == max(col) for col in zip(*matrix)):
+        return {"irt": None, "irt_reason": "Cần ít nhất hai thí sinh, hai câu và cả đáp án đúng lẫn sai ở mỗi câu để ước lượng IRT 2PL."}
+    return {"irt": estimate_2pl_em(matrix)}
 
 
 def analyze(req: AnalyzeIRTRequest) -> dict:
@@ -94,6 +112,8 @@ def analyze(req: AnalyzeIRTRequest) -> dict:
     forms = _forms(req.exam_id)
     for row, student in zip(matrix, students):
         code = student["exam_code"]
+        if student["exam_id"] != req.exam_id:
+            raise ValueError(f"Phiếu {student['id']} có exam_id thiếu hoặc không khớp kỳ thi đã chọn.")
         if code is None and req.exam_id is None:
             continue
         form = forms.get(normalize(code or ""))
@@ -106,4 +126,4 @@ def analyze(req: AnalyzeIRTRequest) -> dict:
             raise ValueError("Ma trận không khớp kết quả chấm theo khóa.")
         student.update(answers=answers, key=key)
     flags = detect_collusion_pairs(students, z_threshold=req.z_threshold)
-    return {"irt": estimate_2pl_em(matrix), "collusion_flags": flags}
+    return {**fit_response_matrix(matrix), "collusion_flags": flags}

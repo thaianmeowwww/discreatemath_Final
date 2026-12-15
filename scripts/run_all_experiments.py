@@ -59,7 +59,7 @@ def run_n1():
     rng = random.Random(SEED)
     for i in range(500):
         form = result["codes"][i % 24]
-        row = {"student_id": str(i), "exam_code": form["code_id"]}
+        row = {"exam_id": result["exam_id"], "student_id": str(i), "exam_code": form["code_id"]}
         bits = [0] * 60
         for j, question in enumerate(form["items"], 1):
             index = question["shuffledOptions"].index(answers[question["id"]])

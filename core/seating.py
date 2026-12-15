@@ -21,12 +21,13 @@ def build_kings_graph(
         if (r, c) not in broken_seats
     ]
     adj: Dict[Tuple[int, int], List[Tuple[int, int]]] = {u: [] for u in active}
-    for i in range(len(active)):
-        for j in range(i + 1, len(active)):
-            u, v = active[i], active[j]
-            if max(abs(u[0] - v[0]), abs(u[1] - v[1])) <= radius:
-                adj[u].append(v)
-                adj[v].append(u)
+    for r, c in active:
+        for other_r in range(max(0, r - radius), min(rows, r + radius + 1)):
+            for other_c in range(max(0, c - radius), min(cols, c + radius + 1)):
+                other = (other_r, other_c)
+                if other > (r, c) and other in adj:
+                    adj[r, c].append(other)
+                    adj[other].append((r, c))
     return adj
 
 
@@ -38,12 +39,13 @@ def explicit_chebyshev_coloring(rows: int, cols: int, radius: int = 1) -> Dict:
         raise ValueError("Bán kính Chebyshev r phải >= 1.")
 
     mod = radius + 1
+    width = min(cols, mod)
     seat_assignments: Dict[str, int] = {}
     used_colors: Set[int] = set()
     color_counts: Dict[int, int] = {}
     for r in range(rows):
         for c in range(cols):
-            code = (r % mod) * mod + (c % mod) + 1
+            code = (r % mod) * width + (c % mod) + 1
             seat_assignments[f"{r}-{c}"] = code
             used_colors.add(code)
             color_counts[code] = color_counts.get(code, 0) + 1
@@ -159,6 +161,12 @@ def solve_balanced_dsatur(
                 counts[color] += 1
             if len(colors) < len(adj) or _skew(counts) < _skew(color_counts):
                 colors, color_counts = trial, counts
+    if len(colors) != len(adj) and num_codes >= min(rows, mod) * min(cols, mod):
+        width = min(cols, mod)
+        colors = {(r, c): (r % mod) * width + (c % mod) + 1 for r, c in adj}
+        color_counts = dict.fromkeys(color_counts, 0)
+        for color in colors.values():
+            color_counts[color] += 1
     if len(colors) != len(adj):
         raise ValueError("DSATUR chưa tìm được cách xếp hợp lệ, hãy tăng số mã đề.")
     if any(colors[u] == colors[v] for u in adj for v in adj[u]):

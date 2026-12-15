@@ -35,7 +35,7 @@ def _strip_accents(text: str) -> str:
     return "".join([c for c in nfkd if not unicodedata.combining(c)])
 
 
-def export_exam_codes_pdf(result: dict) -> bytes:
+def export_exam_codes_pdf(result: dict, document: str = "combined") -> bytes:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
 
@@ -64,45 +64,49 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     num_q = result.get("num_questions", 0)
     num_codes = result.get("num_codes", len(result.get("codes", [])))
     d_space = result.get("derangement_space", "N/A")
+    exam_id = result.get("exam_id")
 
-    # 1. TRANG BÁO CÁO THỐNG KÊ & MA TRẬN HOÁN VỊ
-    pdf.add_page()
-    pdf.set_font(sans, "B", 14)
-    pdf.multi_cell(0, 9, exam_title.upper(), new_x="LMARGIN", new_y="NEXT", align="C")
+    if document != "papers":
+        pdf.add_page()
+        pdf.set_font(sans, "B", 14)
+        pdf.multi_cell(0, 9, exam_title.upper(), new_x="LMARGIN", new_y="NEXT", align="C")
 
-    pdf.set_font(sans, "B", 11)
-    pdf.multi_cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+        pdf.set_font(sans, "B", 11)
+        pdf.multi_cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
 
-    pdf.set_font(sans, "", 10)
-    pdf.multi_cell(
-        0,
-        7,
-        fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự: {d_space}"),
-        new_x="LMARGIN", new_y="NEXT",
-        align="C",
-    )
-    pdf.ln(5)
+        pdf.set_font(sans, "", 10)
+        pdf.multi_cell(
+            0,
+            7,
+            fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự: {d_space}"),
+            new_x="LMARGIN", new_y="NEXT",
+            align="C",
+        )
+        pdf.ln(5)
 
-    pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("1. THÔNG SỐ THỰC NGHIỆM"), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font(mono, "", 9.5)
-    min_dist = result.get("min_distance", num_q)
-    pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu (d_min): {min_dist} / {num_q}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+        pdf.set_font(sans, "B", 11)
+        pdf.cell(0, 8, fmt("1. THÔNG SỐ THỰC NGHIỆM"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font(mono, "", 9.5)
+        min_dist = result.get("min_distance", num_q)
+        pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu (d_min): {min_dist} / {num_q}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(4)
 
-    pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 8, fmt("2. BẢNG ĐÁP ÁN & THỨ TỰ HOÁN VỊ"), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font(mono, "B", 9.5)
-    for item in result.get("codes", []):
-        code_id = fmt(item.get("code_id", "Mã"))
-        order_str = str(item.get("order", []))
-        ans_key = " - ".join(item.get("answer_key", []))
-        pdf.multi_cell(0, 6, fmt(f"{code_id} | Thứ tự: {order_str}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        if ans_key:
-            pdf.set_font(mono, "", 9)
-            pdf.multi_cell(0, 6, fmt(f"   Đáp án: {ans_key}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-            pdf.set_font(mono, "B", 9.5)
-        pdf.ln(1)
+        pdf.set_font(sans, "B", 11)
+        pdf.cell(0, 8, fmt("2. BẢNG ĐÁP ÁN & THỨ TỰ HOÁN VỊ"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font(mono, "B", 9.5)
+        for item in result.get("codes", []):
+            code_id = fmt(item.get("code_id", "Mã"))
+            order_str = str(item.get("order", []))
+            ans_key = " - ".join(item.get("answer_key", []))
+            pdf.multi_cell(0, 6, fmt(f"{code_id} | Thứ tự: {order_str}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            if ans_key:
+                pdf.set_font(mono, "", 9)
+                pdf.multi_cell(0, 6, fmt(f"   Đáp án: {ans_key}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.set_font(mono, "B", 9.5)
+            pdf.ln(1)
+
+    if document == "answers":
+        return bytes(pdf.output())
 
     # 2. IN CHI TIẾT ĐỀ THI TỪNG MÃ ĐỀ
     for item in result.get("codes", []):
@@ -115,6 +119,14 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         pdf.multi_cell(0, 8, f"{exam_title.upper()} | {code_id.upper()}", new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.set_font(sans, "", 10)
         pdf.multi_cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), new_x="LMARGIN", new_y="NEXT", align="C")
+        date = result.get("exam_date")
+        duration = result.get("duration_minutes")
+        metadata = [fmt(f"Ngày thi: {date}") if date else "", fmt(f"Thời gian: {duration} phút") if duration else ""]
+        if date or duration:
+            pdf.multi_cell(0, 6, " | ".join(value for value in metadata if value), new_x="LMARGIN", new_y="NEXT", align="C")
+        if exam_id:
+            pdf.set_font(mono, "", 8)
+            pdf.multi_cell(0, 5, fmt(f"ID kỳ thi: {exam_id}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.ln(4)
 
         for q in items_list:

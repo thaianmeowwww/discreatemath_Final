@@ -12,37 +12,11 @@ import {
   Download,
 } from 'lucide-react';
 import { generateQuestionBank, generateParameterizedQuestion } from '../core/examgenCore';
+import { fetchQuestionBank, importQuestions, generateParameterizedQuestions } from '../services/api';
 import { parseRawExamText, parseUploadedExamFile } from '../utils/examExporter';
 
-const SAMPLE_EXTERNAL_TEXT = `Câu 1: Theo quan điểm của chủ nghĩa Mác - Lênin, nguồn gốc sâu xa của sự vận động và phát triển là gì?
-A. Sự tác động từ bên ngoài sự vật
-B. Mâu thuẫn bên trong bản thân sự vật, hiện tượng
-C. Ý muốn chủ quan của con người
-D. Sự ngẫu nhiên của tự nhiên
-Đáp án: B
-
-Câu 2: Trong giải tích thực, điều kiện cần để hàm số f(x) khả vi tại điểm x0 là gì?
-A. f(x) liên tục tại x0
-B. f(x) đạt cực trị tại x0
-C. Đạo hàm cấp hai bằng 0
-D. f(x) đơn điệu trên R
-Đáp án: A
-
-Câu 3: Độ phức tạp thời gian trung bình của thuật toán sắp xếp nhanh (QuickSort) trên mảng n phần tử là:
-A. O(n)
-B. O(n log n)
-C. O(n^2)
-D. O(log n)
-Đáp án: B
-
-Câu 4: Thủ đô của Nhật Bản là thành phố nào?
-A. Osaka
-B. Kyoto
-C. Tokyo
-D. Nagoya
-Đáp án: C`;
-
 export default function Tab2({
+  isDemo,
   questions = [],
   setQuestions,
   onLockBaseExam,
@@ -58,18 +32,25 @@ export default function Tab2({
   const pageSize = 8;
 
   const [externalSubject, setExternalSubject] = useState(
-    subjectName || 'Kinh tế chính trị Mác - Lênin'
+    subjectName || ''
   );
-  const [rawPasteText, setRawPasteText] = useState(SAMPLE_EXTERNAL_TEXT);
+  const [rawPasteText, setRawPasteText] = useState('');
   const [importNotice, setImportNotice] = useState('');
 
-  const [matrix, setMatrix] = useState({
-    'Tổ hợp & Hoán vị': 4,
-    'Lý thuyết Đồ thị': 4,
-    'Logic & Chứng minh': 4,
-    'Quan hệ & Hàm': 4,
-    'Đại số Boolean': 4,
-  });
+  const [matrix, setMatrix] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [sampleCount, setSampleCount] = useState(10);
+  const [sampleSeed, setSampleSeed] = useState(42);
+
+  const groups = useMemo(() => {
+    const cells = new Map();
+    for (const q of safeQuestions) {
+      const key = JSON.stringify([q.topic, q.level]);
+      if (!cells.has(key)) cells.set(key, { key, topic: q.topic, level: q.level, questions: [] });
+      cells.get(key).questions.push(q);
+    }
+    return [...cells.values()];
+  }, [safeQuestions]);
 
   const [paramQ, setParamQ] = useState(() => generateParameterizedQuestion(7));
 
@@ -93,41 +74,58 @@ export default function Tab2({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const totalMatrixQuestions = Object.values(matrix).reduce((a, b) => a + b, 0);
 
-  const handleImportFromText = () => {
-    const parsed = parseRawExamText(rawPasteText, externalSubject);
-    if (parsed.length < 2) {
-      setImportNotice('Cần ít nhất 2 câu hỏi đúng định dạng (Câu 1: ... A. ... B. ... Đáp án: A).');
-      return;
-    }
-    setSubjectName?.(externalSubject);
-    setQuestions?.((prev) => [...parsed, ...(Array.isArray(prev) ? prev : [])]);
-    setImportNotice(`Đã nhận diện thành công ${parsed.length} câu hỏi môn "${externalSubject}".`);
-    onLockBaseExam?.(parsed, externalSubject);
+  const saveImported = async (parsed) => {
+    if (!parsed.length) throw Error('Tệp không có câu hỏi.');
+    const subject = externalSubject.trim() || 'Môn học nhập ngoài';
+    const prepared = await Promise.all(parsed.map(async (q) => {
+      const { topic, level, content, options, answer } = q;
+      if (!/^[ABCD]$/.test(answer) || !options['ABCD'.indexOf(answer)]) {
+        throw Error('Câu hỏi thiếu đáp án hợp lệ: ' + content.slice(0, 60));
+      }
+      const bytes = new TextEncoder().encode(JSON.stringify([topic, level, content, options, answer]));
+      // The same question can be uploaded again without creating a duplicate.
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      const id = 'EXT-' + Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      return { id, topic, level, content, options, answer, a_param: q.aParam, b_param: q.bParam };
+    }));
+    const questions = [...new Map(prepared.map(q => [q.id, q])).values()];
+    const result = await importQuestions(questions);
+    const updated = await fetchQuestionBank('imported');
+    setQuestions(updated);
+    setSubjectName?.(subject);
+    setImportNotice('Đã lưu ' + result.added_count + ' câu mới. Chọn chủ đề và mức độ trong ma trận để ra đề.');
   };
+
+  const runBankAction = async (action) => {
+    setBusy(true);
+    setImportNotice('');
+    try {
+      await action();
+    } catch (err) {
+      setImportNotice('Không thể cập nhật ngân hàng. ' + err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImportFromText = () => runBankAction(() => saveImported(
+    parseRawExamText(rawPasteText, externalSubject.trim() || 'Môn học nhập ngoài')
+  ));
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const content = String(evt.target?.result || '');
-        const parsed = parseUploadedExamFile(file.name, content, externalSubject);
-        if (parsed.length < 2) {
-          setImportNotice('Tệp tải lên chưa đủ câu hỏi hợp lệ.');
-          return;
-        }
-        setSubjectName?.(externalSubject);
-        setQuestions?.((prev) => [...parsed, ...(Array.isArray(prev) ? prev : [])]);
-        setImportNotice(`Đã nạp ${parsed.length} câu hỏi từ tệp "${file.name}".`);
-        onLockBaseExam?.(parsed, externalSubject);
-      } catch {
-        setImportNotice('Lỗi định dạng tệp. Vui lòng dùng tệp mẫu CSV hoặc TXT.');
-      }
-    };
-    reader.readAsText(file);
     e.target.value = '';
+    if (!file) return;
+    runBankAction(async () => saveImported(parseUploadedExamFile(
+      file.name, await file.text(), externalSubject.trim() || 'Môn học nhập ngoài'
+    )));
   };
+
+  const handleGenerateParameterized = () => runBankAction(async () => {
+    const result = await generateParameterizedQuestions(sampleCount, sampleSeed);
+    setQuestions(await fetchQuestionBank('imported'));
+    setImportNotice('Đã sinh ' + result.parameterized_count + ' câu khác nhau, thêm ' + result.added_count + ' câu mới vào ngân hàng.');
+  });
 
   const handleDownloadSampleCSV = () => {
     const csvContent =
@@ -142,37 +140,35 @@ export default function Tab2({
     a.href = url;
     a.download = 'Mau_Nhap_De_Thi_Da_Mon.csv';
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
   const [matrixError, setMatrixError] = useState('');
   const handleBuildExamFromMatrix = () => {
     const selected = [];
-    const cells = new Map();
-    for (const [topic, count] of Object.entries(matrix)) {
-      const pool = safeQuestions.filter(q => q.topic === topic);
-      if (!Number.isInteger(count) || count < 0 || count > pool.length) {
-        setMatrixError(topic + ' có ' + pool.length + ' câu. Hãy nhập số nguyên trong giới hạn này.');
+    const cells = [];
+    for (const { key, topic, level, questions } of groups) {
+      const count = matrix[key] || 0;
+      if (!Number.isInteger(count) || count < 0 || count > questions.length) {
+        setMatrixError(topic + ' / ' + level + ' có ' + questions.length + ' câu.');
         return;
       }
-      for (const question of pool.slice(0, count)) {
-        selected.push(question);
-        const key = JSON.stringify([topic, question.level]);
-        const cell = cells.get(key) ?? { topic, level: question.level, count: 0 };
-        cell.count++;
-        cells.set(key, cell);
-      }
+      if (!count) continue;
+      selected.push(...questions.slice(0, count));
+      cells.push({ topic, level, count });
     }
     if (selected.length < 2 || selected.length > 100) {
       setMatrixError('Tổng số câu phải từ 2 đến 100.');
       return;
     }
     const fromBank = selected.every(q => q.fromBank);
-    onLockBaseExam?.(selected, 'Toán rời rạc', fromBank ? [...cells.values()] : undefined);
+    setMatrixError('');
+    onLockBaseExam?.(selected, subjectName || (isDemo ? 'Toán rời rạc' : 'Môn học tổng hợp'), fromBank ? cells : undefined);
   };
 
   return (
     <div className="space-y-6 leading-relaxed">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+      {!isDemo && <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
@@ -196,6 +192,7 @@ export default function Tab2({
               <input
                 type="file"
                 accept=".txt,.csv,.json"
+                disabled={busy}
                 onChange={handleFileUpload}
                 className="hidden"
               />
@@ -236,6 +233,7 @@ export default function Tab2({
 
             <button
               type="button"
+              disabled={busy}
               onClick={handleImportFromText}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
             >
@@ -245,7 +243,7 @@ export default function Tab2({
 
             {importNotice && (
               <div className="text-xs font-medium text-violet-800 bg-violet-50 border border-violet-200 px-3 py-2 rounded-xl">
-                {importNotice}
+                <span role="status">{importNotice}</span>
               </div>
             )}
           </div>
@@ -262,14 +260,14 @@ export default function Tab2({
             />
           </div>
         </div>
-      </div>
+      </div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
               <Sliders className="w-4 h-4 text-violet-600" />
-              <span>Rút đề từ theo chủ đề</span>
+              <span>Ma trận chủ đề và mức độ</span>
             </h3>
             <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-mono text-xs font-semibold">
               Tổng: {totalMatrixQuestions} câu
@@ -278,26 +276,22 @@ export default function Tab2({
 
           <div className="space-y-2.5">
             {matrixError && <p role="alert" className="text-red-700 text-sm">{matrixError}</p>}
-            {Object.entries(matrix).map(([topic, val]) => (
-              <div key={topic} className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-700 w-40">{topic}</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="10"
-                  value={val}
-                  onChange={(e) => setMatrix({ ...matrix, [topic]: Number(e.target.value) })}
-                  className="flex-1 accent-violet-600"
-                />
-                <span className="w-12 text-right font-mono font-semibold text-slate-900">
-                  {val} câu
-                </span>
-              </div>
-            ))}
+            {!groups.length && <p className="text-sm text-slate-600">Nhập câu hỏi để lập ma trận đề thi.</p>}
+            <div className="space-y-2 overflow-y-auto max-h-72 pr-1">
+              {groups.map(({ key, topic, level, questions }) => (
+                <label key={key} className="flex items-center justify-between gap-3 text-xs">
+                  <span className="text-slate-700">{topic} · {level} <span className="text-slate-500">({questions.length} câu)</span></span>
+                  <input type="number" min="0" max={Math.min(100, questions.length)} value={matrix[key] ?? 0}
+                    onChange={e => setMatrix({ ...matrix, [key]: Number(e.target.value) })}
+                    className="w-16 rounded-lg border border-slate-200 px-2 py-1" />
+                </label>
+              ))}
+            </div>
           </div>
 
           <button
             type="button"
+            disabled={busy || !groups.length}
             onClick={handleBuildExamFromMatrix}
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
           >
@@ -306,7 +300,7 @@ export default function Tab2({
           </button>
         </div>
 
-        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
+        {isDemo ? <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm text-slate-900">
               Tạo câu hỏi &amp; Đối chứng đáp án
@@ -350,7 +344,25 @@ export default function Tab2({
             </span>
             <span>Trùng khớp</span>
           </div>
-        </div>
+        </div> : (
+          <section className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 space-y-3">
+            <h3 className="text-sm font-bold">Sinh câu hỏi tham số</h3>
+            <div className="flex flex-wrap gap-3 text-xs">
+              <label className="grid gap-1">Số câu
+                <input type="number" min="1" max="50" value={sampleCount}
+                  onChange={e => setSampleCount(Number(e.target.value))} className="rounded-lg border border-slate-200 p-2" />
+              </label>
+              <label className="grid gap-1">Seed tái lập
+                <input type="number" value={sampleSeed} onChange={e => setSampleSeed(Number(e.target.value))}
+                  className="rounded-lg border border-slate-200 p-2" />
+              </label>
+            </div>
+            <button type="button" disabled={busy || !Number.isInteger(sampleCount) || sampleCount < 1 || sampleCount > 50}
+              onClick={handleGenerateParameterized} className="rounded-full bg-violet-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              Sinh và lưu câu hỏi
+            </button>
+          </section>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs grid grid-cols-1 md:grid-cols-5 gap-3">
@@ -392,21 +404,19 @@ export default function Tab2({
           className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"
         >
           <option value="Tất cả">Tất cả mức độ</option>
-          <option value="Đề nhập ngoài">Đề nhập ngoài</option>
-          <option value="Nhận biết">Nhận biết</option>
-          <option value="Thông hiểu">Thông hiểu</option>
-          <option value="Vận dụng">Vận dụng</option>
-          <option value="Vận dụng cao">Vận dụng cao</option>
+          {[...new Set(groups.map(cell => cell.level))].map(level => (
+            <option key={level} value={level}>{level}</option>
+          ))}
         </select>
 
-        <button
+{isDemo && <button
           type="button"
           onClick={() => setQuestions?.(generateQuestionBank(Math.max(3000, safeQuestions.length)))}
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer transition"
         >
           <PlusCircle className="w-4 h-4 text-violet-600" />
           <span>Nạp đủ 3.000 câu (N1)</span>
-        </button>
+        </button>}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">

@@ -14,7 +14,7 @@ import {
   parseStudentListFile,
   screenWrongAnswerMatches,
 } from './core/examgenCore';
-import { analyzeFile, checkBackendHealth, fetchOptimizedSeating, fetchQuestionBank3000 } from './services/api';
+import { analyzeFile, checkBackendHealth, fetchExam, fetchOptimizedSeating, fetchQuestionBank } from './services/api';
 const Tab1 = lazy(() => import('./components/Tab1'));
 const Tab2 = lazy(() => import('./components/Tab2'));
 const Tab3 = lazy(() => import('./components/Tab3'));
@@ -32,6 +32,39 @@ const SOFT_FONT_STYLE = {
 };
 
 export default function App() {
+  const [mode, setMode] = useState('demo');
+  const [openedNormal, setOpenedNormal] = useState(false);
+
+  function switchMode(nextMode) {
+    if (nextMode === 'normal') setOpenedNormal(true);
+    setMode(nextMode);
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <>
+      <div hidden={mode !== 'demo'}>
+        <ExamWorkspace isDemo active={mode === 'demo'} switchMode={switchMode} />
+      </div>
+      {openedNormal && (
+        <div hidden={mode !== 'normal'}>
+          <ExamWorkspace isDemo={false} active={mode === 'normal'} switchMode={switchMode} />
+        </div>
+      )}
+    </>
+  );
+}
+
+const firstDemoRoom = DISCRETE_MATH_ROOMS[0];
+
+function normalRoom(roomId, count = 0) {
+  const cols = Math.min(30, Math.max(6, Math.ceil(Math.sqrt(count))));
+  return { roomId, roomName: 'Phòng ' + roomId, rows: Math.min(30, Math.max(5, Math.ceil(count / cols))),
+    cols, radius: 1, brokenSeats: [] };
+}
+
+function ExamWorkspace({ isDemo, active, switchMode }) {
+  const initialRoom = isDemo ? firstDemoRoom : normalRoom('P01');
   const [activeTab, setActiveTab] = useState(1);
   const [activeRole, setActiveRole] = useState('lecturer');
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
@@ -62,7 +95,7 @@ export default function App() {
       id: 'student',
       label: 'Sinh viên',
       icon: GraduationCap,
-      tabs: [{ id: 'student', label: 'Tra cứu và phiếu điểm' }],
+      tabs: [{ id: 'student', label: isDemo ? 'Tra cứu và phiếu điểm' : 'Tra cứu chỗ ngồi' }],
     },
     {
       id: 'observer',
@@ -70,7 +103,7 @@ export default function App() {
       icon: Eye,
       tabs: [
         { id: 'observer', label: 'Giám sát kỳ thi' },
-        { id: 8, label: 'Kiểm chứng thuật toán' },
+        ...(isDemo ? [{ id: 8, label: 'Kiểm chứng thuật toán' }] : []),
       ],
     },
   ];
@@ -89,51 +122,40 @@ export default function App() {
     }
   };
 
-  const [examTitle, setExamTitle] = useState(DISCRETE_MATH_EXAM_META.examTitle);
-  const [subjectName, setSubjectName] = useState(DISCRETE_MATH_EXAM_META.subjectName);
-  const [examDate, setExamDate] = useState(DISCRETE_MATH_EXAM_META.examDate);
+  const [examTitle, setExamTitle] = useState(isDemo ? DISCRETE_MATH_EXAM_META.examTitle : 'KỲ THI');
+  const [subjectName, setSubjectName] = useState(isDemo ? DISCRETE_MATH_EXAM_META.subjectName : '');
+  const [examDate, setExamDate] = useState(isDemo ? DISCRETE_MATH_EXAM_META.examDate : '');
 
-  const [questionBank, setQuestionBank] = useState(DISCRETE_MATH_QUESTIONS);
-  const [baseQuestions, setBaseQuestions] = useState(DISCRETE_MATH_QUESTIONS);
+  const [questionBank, setQuestionBank] = useState(isDemo ? DISCRETE_MATH_QUESTIONS : []);
+  const [baseQuestions, setBaseQuestions] = useState(isDemo ? DISCRETE_MATH_QUESTIONS : []);
 
-  const [allStudents, setAllStudents] = useState(DISCRETE_MATH_STUDENTS);
+  const [allStudents, setAllStudents] = useState(isDemo ? DISCRETE_MATH_STUDENTS : []);
   const pendingGrade = useRef(null);
   const [gradeSample, setGradeSample] = useState(false);
   const [importStatus, setImportStatus] = useState();
+  const [savedExamId, setSavedExamId] = useState('');
+  const [openingExam, setOpeningExam] = useState(false);
 
   const [backendOnline, setBackendOnline] = useState(false);
   const [demoRoomOverride, setDemoRoomOverride] = useState(null);
 
   useEffect(() => {
-    let active = true;
+    if (!active) return;
+    let live = true;
     (async () => {
       const ok = await checkBackendHealth();
-      if (!active || !ok) return;
-      setBackendOnline(true);
+      if (!live) return;
+      setBackendOnline(ok);
+      if (!ok) return;
       try {
-        const res = await fetchQuestionBank3000(3000);
-        if (active && Array.isArray(res?.questions) && res.questions.length > 0) {
-          const normalized = res.questions.map((q) => ({
-            ...q,
-            fromBank: true,
-            part: q.part || 1,
-            mode: q.mode || 'abcd',
-            typeLabel: q.typeLabel || 'Trắc nghiệm',
-            answer: q.answerLetter || (typeof q.answer === 'number' ? ['A', 'B', 'C', 'D'][q.answer] || 'A' : q.answer || 'A'),
-            aParam: Number(q.aParam ?? q.a_param ?? 1.1),
-            bParam: Number(q.bParam ?? q.b_param ?? 0.0),
-            cParam: 0.0,
-          }));
-          setQuestionBank(normalized);
-        }
-      } catch {
-        // Fallback giữ nguyên dữ liệu demo nội bộ
+        const items = await fetchQuestionBank(isDemo ? 'seed' : 'imported');
+        if (live) setQuestionBank(items);
+      } catch (err) {
+        if (live) setImportStatus('Không tải được ngân hàng câu hỏi. ' + err.message);
       }
     })();
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => { live = false; };
+  }, [active, isDemo]);
 
   const handleLoadDemoPreset = (mode) => {
     setGradeSample(false);
@@ -173,10 +195,15 @@ export default function App() {
 
   const [numCodes, setNumCodes] = useState(6);
   const [examData, setExamData] = useState(() =>
-    generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin')
+    isDemo ? generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin') : { codes: [], pending: true }
   );
 
   const roomList = useMemo(() => {
+    if (!isDemo) {
+      const counts = new Map();
+      for (const student of allStudents) counts.set(student.roomId, (counts.get(student.roomId) || 0) + 1);
+      return counts.size ? [...counts].map(([id, count]) => normalRoom(id, count)) : [normalRoom('P01')];
+    }
     const baseRooms = demoRoomOverride
       ? DISCRETE_MATH_ROOMS.map((r) => ({ ...r, ...demoRoomOverride }))
       : DISCRETE_MATH_ROOMS;
@@ -191,7 +218,7 @@ export default function App() {
         brokenSeats: [],
       }));
     return [...baseRooms, ...extraRooms];
-  }, [allStudents, demoRoomOverride]);
+  }, [allStudents, demoRoomOverride, isDemo]);
 
   const [selectedRoomId, setSelectedRoomId] = useState('P01');
   const currentRoom = useMemo(
@@ -199,10 +226,10 @@ export default function App() {
     [roomList, selectedRoomId]
   );
 
-  const [rows, setRows] = useState(DISCRETE_MATH_ROOMS[0].rows);
-  const [cols, setCols] = useState(DISCRETE_MATH_ROOMS[0].cols);
-  const [radius, setRadius] = useState(DISCRETE_MATH_ROOMS[0].radius);
-  const [broken, setBroken] = useState(() => new Set(DISCRETE_MATH_ROOMS[0].brokenSeats));
+  const [rows, setRows] = useState(initialRoom.rows);
+  const [cols, setCols] = useState(initialRoom.cols);
+  const [radius, setRadius] = useState(initialRoom.radius);
+  const [broken, setBroken] = useState(() => new Set(initialRoom.brokenSeats));
 
   const roomStudents = useMemo(() => {
     const matched = allStudents.filter((s) => s.roomId === selectedRoomId);
@@ -217,9 +244,9 @@ export default function App() {
     });
     return { rows, cols, radius, broken: new Set(inRoom), numCodes };
   }, [rows, cols, radius, broken, numCodes]);
-  const useServer = backendOnline && numCodes <= 16 && !examData.pending;
+  const useServer = backendOnline && !isDemo && !examData.pending;
   useEffect(() => {
-    if (!useServer) return;
+    if (!active || !useServer) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -231,7 +258,7 @@ export default function App() {
       }
     }, 120);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [config, useServer]);
+  }, [active, config, useServer]);
 
   const seatingData = useMemo(() => {
     const { rows, cols, radius, broken, numCodes } = config;
@@ -252,11 +279,11 @@ export default function App() {
   );
 
   const [irtData, updateIrtData] = useState(() =>
-    simulateAndAnalyzeIRT(
+    isDemo ? simulateAndAnalyzeIRT(
       DISCRETE_MATH_STUDENTS.length,
       DISCRETE_MATH_QUESTIONS,
       DISCRETE_MATH_STUDENTS
-    )
+    ) : { students: [], itemStats: [] }
   );
 
   const setIrtData = data => {
@@ -271,6 +298,23 @@ export default function App() {
     setBaseQuestions(result.questions);
     setIrtData({ students: [], itemStats: [] });
     setImportStatus(result.examId ? 'Đã lưu đề ' + result.examId.slice(0, 8) + ' · Có thể chấm CSV theo mã đề' : 'Đề cục bộ · Nhập kết quả 0/1 theo thứ tự câu gốc');
+  };
+
+  const handleOpenSavedExam = async (event) => {
+    event.preventDefault();
+    setOpeningExam(true);
+    try {
+      const exam = await fetchExam(savedExamId.trim());
+      setSubjectName(exam.subjectName);
+      setExamTitle(exam.examTitle);
+      setExamDate(exam.examDate || '');
+      commitExam(exam);
+      navigateToTab(3);
+    } catch (err) {
+      setImportStatus('Không mở được kỳ thi. ' + err.message);
+    } finally {
+      setOpeningExam(false);
+    }
   };
 
   const suspectedIds = useMemo(() => {
@@ -333,7 +377,8 @@ export default function App() {
       try {
         const parsedStudents = parseStudentListFile(
           String(evt.target?.result || ''),
-          selectedRoomId
+          selectedRoomId,
+          !isDemo
         );
         if (!parsedStudents.length) {
           setImportStatus(`Chưa tìm thấy danh sách hợp lệ trong tệp ${file.name}`);
@@ -343,13 +388,12 @@ export default function App() {
         const firstRoom = parsedStudents[0].roomId || selectedRoomId;
         setSelectedRoomId(firstRoom);
 
-        const inRoom = parsedStudents.filter((s) => s.roomId === firstRoom);
-        const targetList = inRoom.length > 0 ? inRoom : parsedStudents;
-        const neededCols = Math.max(
-          cols,
-          Math.min(10, Math.ceil(targetList.length / Math.max(1, rows)))
-        );
-        setCols(neededCols);
+        const count = parsedStudents.filter(student => student.roomId === firstRoom).length;
+        const layout = normalRoom(firstRoom, count);
+        setRows(layout.rows);
+        setCols(layout.cols);
+        setRadius(layout.radius);
+        setBroken(new Set());
 
         setIrtData({ students: [], itemStats: [] });
         setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
@@ -364,42 +408,6 @@ export default function App() {
   const handleUploadScoresFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const parsedScores = parseScoresOrResponsesFile(
-          String(evt.target?.result || ''),
-          baseQuestions.length
-        );
-        if (!parsedScores.length) {
-          setImportStatus(`Chưa tìm thấy dữ liệu  hợp lệ trong tệp ${file.name}`);
-          return;
-        }
-        setUploadedScores(parsedScores);
-
-        const mergedStudents =
-          allStudents === DISCRETE_MATH_STUDENTS && parsedScores.length !== DISCRETE_MATH_STUDENTS.length
-            ? parsedScores.map((rec, idx) => ({
-                studentId: rec.studentId,
-                fullName: rec.fullName || `Học viên ${idx + 1}`,
-                roomId: selectedRoomId,
-                theta: rec.theta,
-              }))
-            : allStudents;
-
-        if (mergedStudents !== allStudents) {
-          setAllStudents(mergedStudents);
-        }
-
-        setIrtData(
-          simulateAndAnalyzeIRT(mergedStudents.length, baseQuestions, mergedStudents, parsedScores)
-        );
-        setImportStatus(`Đã cập nhật dữ liệu điểm từ tệp ${file.name}`);
-      } catch (err) {
-        setImportStatus(`Không thể đọc tệp điểm: ${err.message}`);
-      }
-    };
-    reader.readAsText(file);
     e.target.value = '';
     pendingGrade.current?.abort();
     const controller = new AbortController();
@@ -407,29 +415,29 @@ export default function App() {
     setImportStatus('Đang phân tích ' + file.name + '…');
     try {
       const exam = examData.examId && !gradeSample ? examData : null;
-      const data = await analyzeFile(file, exam, baseQuestions, allStudents, controller.signal);
+      const data = await analyzeFile(file, exam, baseQuestions, allStudents, controller.signal, { allowSample: isDemo });
       if (controller.signal.aborted) return;
       const { students, irt } = data;
-      const firstRoom = students[0].roomId;
-      setAllStudents(students.map(({ studentId, fullName, roomId, sessionId }) =>
-        ({ studentId, fullName, roomId, sessionId })
-      ));
-      setSelectedRoomId(firstRoom);
-      const count = students.filter(s => s.roomId === firstRoom).length;
-      if (count > rows * cols - broken.size || firstRoom !== selectedRoomId) {
-        const width = Math.min(30, Math.max(8, Math.ceil(Math.sqrt(count))));
-        const height = Math.min(30, Math.ceil(count / width));
-        setDemoRoomOverride({ rows: height, cols: width, brokenSeats: [], radius: 1 });
-        setRows(height);
-        setCols(width);
-        setRadius(1);
+      if (!allStudents.length || data.sample) {
+        const roster = students.map(({ studentId, fullName, roomId, sessionId }) =>
+          ({ studentId, fullName, roomId, sessionId })
+        );
+        const firstRoom = roster[0].roomId;
+        const count = roster.filter(student => student.roomId === firstRoom).length;
+        const layout = normalRoom(firstRoom, count);
+        setAllStudents(roster);
+        setSelectedRoomId(firstRoom);
+        setRows(layout.rows);
+        setCols(layout.cols);
+        setRadius(layout.radius);
         setBroken(new Set());
+        if (isDemo) setDemoRoomOverride(layout);
       }
       setIrtData(data);
       setGradeSample(false);
       const average = students.reduce((sum, s) => sum + s.rawScore, 0) / students.length;
       const source = data.sample ? 'Bộ mẫu' : file.name;
-      const method = irt ? 'IRT 2PL · ' + (irt.converged ? 'đã hội tụ' : 'chưa hội tụ') : 'Chỉ có điểm tổng, không ước lượng IRT';
+      const method = irt ? 'IRT 2PL · ' + (irt.converged ? 'đã hội tụ' : 'chưa hội tụ') : data.irtReason || 'Chỉ có điểm tổng, không ước lượng IRT';
       setImportStatus([source, students.length + ' thí sinh', 'điểm trung bình ' + average.toFixed(3), method].join(' · '));
       navigateToTab(6);
     } catch (err) {
@@ -571,7 +579,7 @@ export default function App() {
                         />
                       </label>
 
-                      {examData.examId && (
+                      {isDemo && examData.examId && (
                         <select aria-label="Khóa chấm CSV" className="w-full p-2 text-xs bg-slate-50 rounded-xl"
                           value={gradeSample ? 'sample' : 'current'} onChange={e => setGradeSample(e.target.value === 'sample')}>
                           <option value="current">Chấm đề {examData.examId.slice(0, 8)}</option>
@@ -592,7 +600,7 @@ export default function App() {
                         />
                       </label>
 
-                      <div className="border-t border-slate-100 my-1 pt-1 space-y-1">
+                      {isDemo && <div className="border-t border-slate-100 my-1 pt-1 space-y-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -624,12 +632,23 @@ export default function App() {
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Khôi phục dữ liệu gốc</span>
                         </button>
-                      </div>
+                      </div>}
                     </div>
                   </>
                 )}
               </div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-3 py-2">
+            <div role="group" aria-label="Chế độ sử dụng" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm">
+              {[['demo', 'Demo Mode'], ['normal', 'Normal Mode']].map(([mode, label]) => {
+                const selected = isDemo === (mode === 'demo');
+                return <button key={mode} type="button" aria-pressed={selected} onClick={() => switchMode(mode)}
+                  className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${selected ? 'bg-violet-700 text-white' : 'text-slate-600 hover:bg-white'}`}>{label}</button>;
+              })}
+            </div>
+            <span className="text-xs text-slate-600">{isDemo ? 'Dữ liệu mô phỏng · Thuyết trình' : 'Dữ liệu kỳ thi của bạn'}</span>
           </div>
 
           {/* Thanh vai trò gọn cho màn hình nhỏ */}
@@ -687,7 +706,7 @@ export default function App() {
           <p role="status" className="mb-4 text-sm text-slate-700 break-words">{importStatus}</p>
         )}
         <Suspense fallback={<div role="status" className="rounded-xl bg-white p-6 text-sm text-slate-600">Đang tải chức năng…</div>}>
-        {activeTab === 1 && (
+        {activeTab === 1 && isDemo && (
           <Tab1
             onStart={() => setActiveTab(2)}
             onNavigateTab={navigateToTab}
@@ -703,8 +722,31 @@ export default function App() {
           />
         )}
 
+        {activeTab === 1 && !isDemo && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <h2 className="text-lg font-bold">Tổ chức kỳ thi</h2>
+            <p className="text-sm text-slate-600">
+              {questionBank.length} câu trong ngân hàng · {allStudents.length} thí sinh · {examData.pending ? 'Chưa tạo đề' : numCodes + ' mã đề'}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => navigateToTab(2)} className="rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white cursor-pointer">Nhập câu hỏi</button>
+              <button type="button" onClick={() => setDataMenuOpen(true)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold cursor-pointer">Nhập danh sách thí sinh</button>
+              {examData.examId && <button type="button" onClick={() => navigateToTab(4)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold cursor-pointer">Xếp chỗ</button>}
+            </div>
+            <form onSubmit={handleOpenSavedExam} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4">
+              <label className="grid gap-1 text-sm">ID kỳ thi trên đề hoặc mẫu CSV
+                <input required pattern="[a-f0-9]{64}" maxLength="64" value={savedExamId}
+                  onChange={e => setSavedExamId(e.target.value.trim())} className="rounded-lg border border-slate-200 px-3 py-2 font-mono" />
+              </label>
+              <button type="submit" disabled={openingExam} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">
+                {openingExam ? 'Đang mở…' : 'Mở đề đã lưu'}
+              </button>
+            </form>
+          </section>
+        )}
         {activeTab === 2 && (
           <Tab2
+            isDemo={isDemo}
             questions={questionBank}
             setQuestions={setQuestionBank}
             onLockBaseExam={handleLockBaseExam}
@@ -715,13 +757,17 @@ export default function App() {
 
         {activeTab === 3 && (
           <Tab3
+            isDemo={isDemo}
             baseQuestions={baseQuestions}
             examData={examData}
             setExamData={commitExam}
             numCodes={numCodes}
             examTitle={examTitle}
+            setExamTitle={setExamTitle}
             examDate={examDate}
+            setExamDate={setExamDate}
             subjectName={subjectName}
+            setSubjectName={setSubjectName}
             seatingData={seatingData.error ? null : seatingData}
             roomConfig={roomConfig}
             irtData={irtData}
@@ -761,6 +807,7 @@ export default function App() {
 
         {activeTab === 6 && (
           <Tab6
+            isDemo={isDemo}
             key={irtData.students[0]?.studentId + '-' + irtData.students.length}
             baseQuestions={baseQuestions}
             examData={examData}
@@ -783,6 +830,7 @@ export default function App() {
         {activeTab === 'student' && seatingData.roster.length > 0 && (
           <StudentPortal
             key={selectedRoomId}
+            isDemo={isDemo}
             seatingData={seatingData}
             examData={examData}
             baseQuestions={baseQuestions}
