@@ -31,10 +31,10 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
             Phân tích tương đồng
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            Đối chiếu mức trùng khớp bài làm kết hợp khoảng cách ghế
+            Đối chiếu trùng khớp bài làm kết hợp khoảng cách ghế
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Chỉ xét các cặp cách nhau tối đa 2 ghế trên sơ đồ hiện tại. Cần xác nhận vị trí ngồi thực tế trước khi rà soát.
+            Chỉ xét các cặp cách nhau tối đa 2 ghế trên sơ đồ. Cần xác nhận vị trí ngồi thực tế trước khi rà soát.
           </p>
         </div>
 
@@ -71,7 +71,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
                   <th className="py-2.5 px-3">Cặp thí sinh</th>
                   <th className="py-2.5 px-3">Khoảng cách</th>
                   <th className="py-2.5 px-3">Chỉ số (z)</th>
-                  <th className="py-2.5 px-3">Trạng thái đối chiếu</th>
+                  <th className="py-2.5 px-3">Trạng thái</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

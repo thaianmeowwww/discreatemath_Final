@@ -257,7 +257,7 @@ export default function ObserverPortal({
                 <Area
                   type="monotone"
                   dataKey="actualCodes"
-                  name="Số mã đề thực tế tạo được"
+                  name="Số mã đề thực tế"
                   stroke="#FF7A59"
                   strokeWidth={2.5}
                   fill="url(#hostbiCoral)"

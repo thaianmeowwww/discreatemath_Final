@@ -576,7 +576,7 @@ export default function Tab3({
 
                     {it.mode === 'essay' && (
                       <div className="text-[11px] text-slate-500 pl-2 italic">
-                        Gợi ý chấm: {it.correctAnswer}
+                        Gợi ý: {it.correctAnswer}
                       </div>
                     )}
                   </div>

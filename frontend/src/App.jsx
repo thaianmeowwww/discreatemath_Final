@@ -323,7 +323,7 @@ export default function App() {
         allStudents,
       )
     );
-    setImportStatus('Đã chọn đề mẫu Toán rời rạc. Điểm hiện tại là điểm mô phỏng.');
+    setImportStatus('Đã chọn đề mẫu. Điểm hiện tại là điểm mô phỏng.');
     navigateToTab(3);
   };
 

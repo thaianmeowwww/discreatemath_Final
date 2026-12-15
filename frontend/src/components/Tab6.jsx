@@ -702,7 +702,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
-            <span>Bảng phân vị thí sinh</span>
+            <span>Bảng phân vị</span>
           </h4>
         </div>
 
@@ -740,7 +740,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                 <th className="py-2.5 px-4">Phòng</th>
                 <th className="py-2.5 px-4">Đợt</th>
                 <th className="py-2.5 px-4">Số câu đúng</th>
-                <th className="py-2.5 px-4">Điểm (/10)</th>
+                <th className="py-2.5 px-4">Điểm</th>
                 <th className="py-2.5 px-4">Năng lực (θ)</th>
                 <th className="py-2.5 px-4">Phân vị</th>
               </tr>

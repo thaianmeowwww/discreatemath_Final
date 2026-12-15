@@ -280,7 +280,7 @@ export function generateParameterizedQuestion(n = 7) {
 
   return {
     paramN: n,
-    statement: `Có ${n} thí sinh và ${n} mã đề khác nhau. Hỏi có bao nhiêu cách phát đề sao cho không thí sinh nào nhận đúng mã đề trùng với số thứ tự của mình (số mất thứ tự D_${n})?`,
+    statement: `${n} thí sinh và ${n} mã đề khác nhau. Hỏi có bao nhiêu cách phát đề sao cho không thí sinh nào nhận đúng mã đề trùng với số thứ tự của mình (số mất thứ tự D_${n})?`,
     mainResult: mainResult.toLocaleString(),
     verifyResult: sum.toLocaleString(),
     distractors: [

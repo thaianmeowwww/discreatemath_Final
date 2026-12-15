@@ -134,7 +134,7 @@ export default function Tab5({
               </tr>
               <tr>
                 <td className="py-2.5 px-3 font-medium text-slate-800">
-                  3. Độ lệch bản photo (Max - Min)
+                  3. Độ lệch bản in
                 </td>
                 <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">
                   {summary.egMetrics.skew} bản

@@ -440,7 +440,7 @@ export default function StudentPortal({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Nộp bài &amp; Chấm điểm</span>
+                <span>Nộp bài</span>
               </button>
             ) : (
               <div className="flex items-center gap-3">
@@ -467,7 +467,7 @@ export default function StudentPortal({
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[11px] font-semibold">
-                Hồ sơ kết quả
+                Hồ sơ năng lực
               </span>
               <h3 className="text-base font-bold text-slate-900 mt-1">
                 {student.fullName} ({student.studentId}) — {student.codeName}
@@ -487,13 +487,13 @@ export default function StudentPortal({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Xuất phiếu kết quả</span>
+              <span>Xuất kết quả</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-violet-50/70 border border-violet-200/70">
-              <div className="text-violet-700 font-medium">Điểm số đạt được</div>
+              <div className="text-violet-700 font-medium">Điểm </div>
               <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
                 {scoreInfo.score10} / 10
               </div>
@@ -522,7 +522,7 @@ export default function StudentPortal({
 
           <div>
             <h4 className="font-bold text-sm text-slate-900 mb-3">
-              Mức độ thành thạo theo chuyên đề (%)
+              Mức thành thạo theo chuyên đề (%)
             </h4>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">

@@ -223,7 +223,7 @@ export default function Tab8() {
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="text-slate-500">Đề 1 vs Đề 2 (không trùng câu)</div>
+              <div className="text-slate-500">Đề 1 và Đề 2 (không trùng câu)</div>
               <div className="font-mono font-semibold text-slate-900 mt-0.5">
                 {milpResult.forms?.[0]?.length || 0} câu / {milpResult.forms?.[1]?.length || 0} câu
               </div>
@@ -237,7 +237,7 @@ export default function Tab8() {
           <div className="flex items-center gap-2">
             <FileCode2 className="w-5 h-5 text-violet-600" />
             <h3 className="font-bold text-sm text-slate-900">
-              Mã nguồn chứng minh định lý bằng hệ thống Lean 4
+              Mã nguồn chứng minh định lý bằng Lean 4
             </h3>
           </div>
 

@@ -356,7 +356,7 @@ export default function Tab4({
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Số mã đề đang phân bổ:</span>
+            <span className="text-slate-500">Số mã đề:</span>
             <span className="font-mono font-semibold text-teal-700">
               {seatingData?.chromaticUsed ?? '—'}
             </span>

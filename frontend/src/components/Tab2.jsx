@@ -114,7 +114,7 @@ export default function Tab2({
         const content = String(evt.target?.result || '');
         const parsed = parseUploadedExamFile(file.name, content, externalSubject);
         if (parsed.length < 2) {
-          setImportNotice('Tệp tải lên chưa đủ 2 câu hỏi hợp lệ.');
+          setImportNotice('Tệp tải lên chưa đủ câu hỏi hợp lệ.');
           return;
         }
         setSubjectName?.(externalSubject);
