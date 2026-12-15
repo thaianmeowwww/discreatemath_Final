@@ -1,6 +1,7 @@
 // src/App.jsx
 import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { RotateCcw, Users, FileSpreadsheet, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
+import examGenLogo from './assets/examgen.svg';
 import {
   DISCRETE_MATH_EXAM_META,
   DISCRETE_MATH_ROOMS,
@@ -484,17 +485,12 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             <button
               type="button"
               onClick={() => navigateToTab(1)}
+              aria-label="ExamGen · Về trang chủ"
               className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
             >
-              <span
-                aria-hidden="true"
-                className="h-6 w-1 rounded-full bg-gradient-to-b from-violet-600 to-teal-500 shrink-0"
-              />
+              <img src={examGenLogo} alt="" width="32" height="32" className="shrink-0" />
               <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
-                Hoán vị đề thi{' '}
-                <span className="bg-gradient-to-r from-violet-600 to-teal-600 bg-clip-text text-transparent">
-                  &amp; Thống kê
-                </span>
+                ExamGen
               </h1>
             </button>
 
