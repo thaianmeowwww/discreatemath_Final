@@ -55,28 +55,28 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
             Wollack ω với IRT 2PL
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            Sàng lọc cặp bài làm trùng khớp gần nhau
+            Rà soát các cặp ngồi gần có đáp án trùng bất thường
           </h3>
           <p className="text-xs text-slate-500 mt-0.5 max-w-3xl">
-            Tính kỳ vọng trùng theo năng lực và tham số câu hỏi; hiệu chỉnh p-value cho hai chiều sao chép và nhiều cặp.
+            So sánh số đáp án trùng thực tế với số dự kiến trùng khi hai thí sinh làm bài độc lập.
             Cờ cảnh báo chỉ dùng để rà soát, không phải kết luận vi phạm.
           </p>
           <p className="text-[11px] text-slate-500 mt-1 max-w-3xl">
-            Bonferroni là lựa chọn mặc định, kiểm soát sai số dưới phụ thuộc tùy ý. Benjamini–Hochberg kiểm soát FDR khi các giả định phụ thuộc phù hợp; các cặp dùng chung thí sinh nên cần diễn giải thận trọng.
+            Bonferroni giúp hạn chế khả năng có bất kỳ cảnh báo nhầm nào. Benjamini–Hochberg kiểm soát tỷ lệ cảnh báo nhầm trong các cặp bị gắn cờ khi các giả định của phương pháp được đáp ứng.
           </p>
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-slate-600">
-            Mức ý nghĩa
+            Ngưỡng để gắn cờ (α)
             <select value={alpha} onChange={e => setAlpha(Number(e.target.value))}
               className="block mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
-              <option value={0.01}>α = 0,01</option>
-              <option value={0.05}>α = 0,05</option>
+              <option value={0.01}>1% (chặt hơn)</option>
+              <option value={0.05}>5%</option>
             </select>
           </label>
           <label className="text-xs text-slate-600">
-            Hiệu chỉnh nhiều cặp
+            Cách điều chỉnh khi kiểm tra nhiều cặp
             <select value={correction} onChange={e => setCorrection(e.target.value)}
               className="block mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
               <option value="bonferroni">Bonferroni</option>
@@ -126,8 +126,8 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
                   <th className="py-2.5 px-3">Cặp thí sinh</th>
                   <th className="py-2.5 px-3">Khoảng cách ghế</th>
                   <th className="py-2.5 px-3">Chiều được chọn</th>
-                  <th className="py-2.5 px-3">ω</th>
-                  <th className="py-2.5 px-3">p đã hiệu chỉnh</th>
+                  <th className="py-2.5 px-3">Mức trùng bất thường (ω)</th>
+                  <th className="py-2.5 px-3">Giá trị p sau điều chỉnh</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -147,7 +147,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
           </div>
           <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            Phép thử dùng xấp xỉ chuẩn cho ω và chỉ kiểm tra cặp trong bán kính Chebyshev 2. Xác minh chỗ ngồi, dữ liệu câu hỏi và bài làm trước khi kết luận.
+            Chỉ xét các cặp lệch tối đa 2 hàng và 2 cột. Giá trị p sau điều chỉnh càng nhỏ thì mức trùng càng khó giải thích bằng việc làm bài độc lập. Xác minh chỗ ngồi, dữ liệu câu hỏi và bài làm trước khi kết luận.
           </p>
         </div>
       </>}

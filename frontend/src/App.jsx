@@ -75,7 +75,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       tabs: [
         { id: 1, label: 'Tổng quan', icon: Home },
         { id: 2, label: 'Câu hỏi' },
-        { id: 3, label: 'Sinh hoán vị' },
+        { id: 3, label: 'Tạo mã đề' },
         { id: 6, label: 'Thống kê' },
       ],
     },
@@ -86,7 +86,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       tabs: [
         { id: 4, label: 'Sơ đồ chỗ ngồi' },
         { id: 5, label: 'So sánh phương án xếp chỗ' },
-        { id: 7, label: 'Phát hiện sao chép' },
+        { id: 7, label: 'Rà soát bài làm trùng đáp án' },
       ],
     },
     {
@@ -643,7 +643,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
           <div className="flex items-center gap-3 py-2">
             <div role="group" aria-label="Chế độ sử dụng" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm">
-              {[['demo', 'Demo Mode'], ['normal', 'Normal Mode']].map(([mode, label]) => {
+              {[['demo', 'Trình diễn (Demo Mode)'], ['normal', 'Nhập dữ liệu (Normal Mode)']].map(([mode, label]) => {
                 const selected = isDemo === (mode === 'demo');
                 return <button key={mode} type="button" aria-pressed={selected} onClick={() => switchMode(mode)}
                   className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${selected ? 'bg-violet-700 text-white' : 'text-slate-600 hover:bg-white'}`}>{label}</button>;

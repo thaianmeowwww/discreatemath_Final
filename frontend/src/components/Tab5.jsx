@@ -61,10 +61,10 @@ export default function Tab5({
             Thực nghiệm đối chứng • Phòng {rows}×{cols} (r = {radius})
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            So sánh thuật toán DSATUR với cách phân bổ thông thường
+            So sánh cách xếp mã đề tự động với cách xếp thông thường
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Sơ đồ hiện tại có {summary.dsaturRes.activeCount} ghế. Khoảng cách Hamming nhỏ nhất giữa các mã là {dMinStats.dMin} câu.
+            Sơ đồ hiện tại có {summary.dsaturRes.activeCount} ghế. Hai mã đề bất kỳ khác nhau ở ít nhất {dMinStats.dMin} vị trí câu hỏi.
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export default function Tab5({
               </tr>
               <tr>
                 <td className="py-2.5 px-3 font-medium text-slate-800">
-                  2. Bán kính Chebyshev áp dụng
+                  2. Phạm vi ghế gần nhau (theo hàng và cột)
                 </td>
                 <td className="py-2.5 px-3 font-medium text-teal-700">r = {radius} (Đạt chuẩn)</td>
                 <td className="py-2.5 px-3 text-slate-500">Không cố định</td>
@@ -147,7 +147,7 @@ export default function Tab5({
                 </td>
               </tr>
               <tr>
-                <td className="py-2.5 px-3 font-medium text-slate-800">4. Chứng nhận Clique ω(G)</td>
+                <td className="py-2.5 px-3 font-medium text-slate-800">4. Số mã tối thiểu theo nhóm ghế đôi một kề nhau</td>
                 <td className="py-2.5 px-3 font-mono font-semibold text-violet-700">
                   Cận dưới {summary.dsaturRes.maxClique}, đã dùng {summary.dsaturRes.chromaticUsed}
                 </td>

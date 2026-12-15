@@ -340,7 +340,7 @@ export default function Tab4({
         </div>
         {seatingData.maxClique > 0 && (
           <dl className="space-y-2 border-t border-slate-100 pt-3 text-sm">
-            <div className="flex justify-between gap-2"><dt>Cận dưới từ clique lớn nhất</dt><dd className="font-semibold">{seatingData.maxClique} mã</dd></div>
+            <div className="flex justify-between gap-2"><dt>Số mã tối thiểu theo nhóm ghế đôi một kề nhau</dt><dd className="font-semibold">{seatingData.maxClique} mã</dd></div>
             {!seatingData.error && <>
               <div className="flex justify-between gap-2"><dt>Số mã phương án đang dùng</dt><dd className="font-semibold">{seatingData.chromaticUsed} mã</dd></div>
               <div className="flex justify-between gap-2"><dt>Tối ưu về số mã</dt><dd className="font-semibold">{seatingData.isOptimalCertified ? 'Đã chứng nhận' : 'Chưa chứng nhận'}</dd></div>

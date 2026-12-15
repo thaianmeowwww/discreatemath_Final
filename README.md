@@ -30,16 +30,28 @@ Mở địa chỉ Vite in trong terminal, thường là [http://localhost:5173](
 
 Có thể chạy cả hai dịch vụ bằng `docker compose up --build`. Backend lưu ngân hàng nhập và đề đã sinh trong `var/examgen.sqlite3`. Đặt `EXAMGEN_DB` để dùng tệp khác. Khi chạy Docker, gắn ổ lưu trữ vào `/app/var` nếu cần giữ dữ liệu qua các lần tạo lại container.
 
-## Thử một kỳ thi
+## Chọn chế độ
 
-**Demo Mode** mở mặc định với dữ liệu mô phỏng, dùng để trình bày cách xáo câu, tạo mã, xếp ghế và phân tích điểm.
+### Trình diễn (Demo Mode)
 
-**Normal Mode** dùng ngân hàng đã nhập. Có thể chạy thử bằng [bộ CSV và hướng dẫn nhập mẫu](deliverables/Du_lieu_mau_Normal/HUONG_DAN.md):
+Chỉ cần chạy **Terminal 2** và mở địa chỉ Vite. Giao diện mở sẵn chế độ **Trình diễn (Demo Mode)** với câu hỏi và thí sinh mô phỏng.
+
+1. Mở **Tạo mã đề** để xem cùng một bộ câu được xáo thành nhiều mã. Mở **Sơ đồ chỗ ngồi** để xem cách gán mã khác nhau cho ghế gần nhau.
+2. Mở **Sinh viên** để thử tra cứu và làm bài. Mở **Giám sát → Giám sát kỳ thi** để xem thống kê mô phỏng.
+3. Mở **Giám sát → Kiểm chứng thuật toán**. Bấm **Chạy kiểm định** để xem tần suất các cách xáo câu hoặc **Tạo 2 đề tương đương** để so sánh hai đề dùng các câu khác nhau.
+
+Khi máy chủ API hoạt động, nút tạo hai đề gọi bộ giải HiGHS. Khi mất kết nối, trình duyệt xét đủ 216 cách chia 12 câu mẫu thành hai đề, mỗi đề 6 câu theo đúng số câu của từng nhóm. Kiểm định tần suất xáo câu cũng có thể chạy trong trình duyệt.
+
+### Nhập dữ liệu (Normal Mode)
+
+Chạy **cả hai terminal**, kiểm tra [trạng thái API](http://127.0.0.1:8000/api/v1/health), rồi chọn **Nhập dữ liệu (Normal Mode)** trên thanh đầu trang. Giữ API chạy để nhập dữ liệu, tạo đề, tải PDF và chấm bài. Nếu đã mở web trước khi bật API, dùng nút thử kết nối lại khi thông báo xuất hiện.
+
+Có thể chạy thử bằng [bộ CSV và hướng dẫn nhập mẫu](deliverables/Du_lieu_mau_Normal/HUONG_DAN.md).
 
 1. Mở **Câu hỏi**, nhập `01_cau_hoi.csv`. Chọn 2 câu mỗi ô trong 4 ô chủ đề × mức độ để có đề 8 câu.
-2. Tạo **4 mã đề** với khoảng cách tối thiểu **8**. Có thể tải riêng PDF phát thi và PDF đáp án. Lưu ID kỳ thi nếu cần mở lại đề đã lưu.
-3. Trên trang chính Normal Mode, nhập `02_thi_sinh.csv` rồi mở sơ đồ ghế. Bộ mẫu có 24 thí sinh chia đều vào hai phòng. Có thể dùng lưới **3 × 4** và bán kính **1** cho mỗi phòng. Kích thước, bán kính và ghế hỏng của từng phòng được giữ khi chuyển phòng trong phiên làm việc.
-4. Tải `03_diem_tong.csv` để xem thống kê điểm đã có, hoặc tải `04_phan_hoi_8_cau.csv` sau khi đã tạo đề 8 câu để phân tích đúng/sai theo câu gốc.
+2. Mở **Tạo mã đề**, tạo **4 mã** với số vị trí khác nhau tối thiểu là **8**. Có thể tải riêng PDF phát thi và PDF đáp án. Lưu ID kỳ thi nếu cần mở lại đề đã lưu.
+3. Ở **Tổng quan**, nhập `02_thi_sinh.csv` rồi mở **Sơ đồ chỗ ngồi**. Bộ mẫu có 24 thí sinh chia đều vào hai phòng. Có thể dùng lưới **3 × 4** và bán kính **1** cho mỗi phòng. Bán kính 1 tính cả ghế chéo cách tối đa một hàng và một cột. Cấu hình mỗi phòng được giữ khi chuyển phòng trong phiên làm việc.
+4. Trong **Thống kê**, nhập `03_diem_tong.csv` để xem điểm đã có, hoặc nhập `04_phan_hoi_8_cau.csv` sau khi đã tạo đề 8 câu để phân tích đúng/sai theo câu gốc. Mở **Giám sát kỳ thi** để xem tổng hợp và in báo cáo.
 
 Khi muốn **chấm từ đáp án A–D**, tải mẫu CSV từ chính kỳ thi đang chấm. Giữ cột `exam_id`, điền SBD, mã đề và đáp án theo **thứ tự in trên mã đã phát**. Câu bỏ trống được tính sai. Hệ thống từ chối phiếu có ID kỳ thi không khớp và đưa kết quả về thứ tự câu gốc trước khi thống kê.
 

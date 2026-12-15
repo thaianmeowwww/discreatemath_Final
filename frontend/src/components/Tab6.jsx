@@ -544,7 +544,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             </h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
-              Nhấn vào một dòng câu hỏi để xem đường cong xác suất làm đúng (ICC) và hàm thông tin (TIF).
+              Chọn một câu để xem xác suất làm đúng theo năng lực và đề đo chính xác nhất ở mức năng lực nào.
             </p>
           </div>
 
@@ -596,8 +596,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                   <th className="py-2.5 px-3">Đúng / Tổng</th>
                   <th className="py-2.5 px-3">Tỷ lệ (p)</th>
                   <th className="py-2.5 px-3">D₂₇%</th>
-                  <th className="py-2.5 px-3">IRT (a)</th>
-                  <th className="py-2.5 px-3">IRT (b)</th>
+                  <th className="py-2.5 px-3">Độ phân biệt (a)</th>
+                  <th className="py-2.5 px-3">Độ khó (b)</th>
                   <th className="py-2.5 px-3">Đánh giá</th>
                 </tr>
               </thead>
@@ -652,7 +652,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           {curveData.length > 0 ? <div className="lg:col-span-5 grid grid-cols-1 gap-4">
             <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
               <div className="text-xs font-bold text-slate-900 mb-1">
-                Đường cong ICC: {selectedStat?.id || '—'}
+                Xác suất trả lời đúng theo năng lực · {selectedStat?.id || '—'}
               </div>
               <div className="h-32">
                 <ResponsiveContainer width="100%" height="100%">
@@ -676,7 +676,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
-              <div className="text-xs font-bold text-slate-900 mb-1">Hàm thông tin đề (TIF)</div>
+              <div className="text-xs font-bold text-slate-900 mb-1">Độ chính xác của đề theo năng lực (TIF)</div>
               <div className="h-32">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={curveData}>
@@ -696,7 +696,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                 </ResponsiveContainer>
               </div>
             </div>
-          </div> : <p className="lg:col-span-5 text-sm text-slate-600">{irtData.irtReason || 'Chưa có đường cong ICC và TIF.'}</p>}
+          </div> : <p className="lg:col-span-5 text-sm text-slate-600">{irtData.irtReason || 'Chưa đủ dữ liệu để vẽ biểu đồ theo năng lực.'}</p>}
         </div>
       </div>
 

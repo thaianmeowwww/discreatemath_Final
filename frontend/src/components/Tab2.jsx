@@ -352,7 +352,7 @@ export default function Tab2({
                 <input type="number" min="1" max="50" value={sampleCount}
                   onChange={e => setSampleCount(Number(e.target.value))} className="rounded-lg border border-slate-200 p-2" />
               </label>
-              <label className="grid gap-1">Seed tái lập
+              <label className="grid gap-1">Mã tạo mẫu (giữ nguyên để tạo lại cùng bộ câu)
                 <input type="number" value={sampleSeed} onChange={e => setSampleSeed(Number(e.target.value))}
                   className="rounded-lg border border-slate-200 p-2" />
               </label>

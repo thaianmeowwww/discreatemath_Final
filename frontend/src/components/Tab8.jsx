@@ -105,7 +105,7 @@ export default function Tab8() {
             <div>
               <span className="text-xs font-semibold text-violet-700">Kiểm định thống kê</span>
               <h3 className="font-bold text-sm text-slate-900">
-                Kiểm tra phân bố đều của bộ sinh MPP (9.000 lượt chạy)
+                Kiểm tra các cách xáo câu có xuất hiện đều nhau không
               </h3>
             </div>
             <button
@@ -121,6 +121,7 @@ export default function Tab8() {
 
           {chiError && <p role="alert" className="text-xs text-red-700">{chiError}</p>}
 
+          <p className="text-xs text-slate-600">Chạy 9.000 lần bằng thuật toán MPP. Mỗi câu phải chuyển sang vị trí mới. Giá trị p càng nhỏ thì số lần xuất hiện quan sát được càng khó giải thích nếu mọi cách xáo có cơ hội như nhau.</p>
           <div className="grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div>
               <div className="text-slate-500">Chi-bình phương</div>
@@ -131,7 +132,7 @@ export default function Tab8() {
               <div className="font-mono font-semibold text-sm text-slate-900">{chiRes?.degrees_of_freedom ?? '—'}</div>
             </div>
             <div>
-              <div className="text-slate-500">p-value</div>
+              <div className="text-slate-500">Giá trị p</div>
               <div className="font-mono font-semibold text-teal-700 text-sm">
                 {chiRes ? chiRes.p_value.toFixed(4) : '—'}
               </div>
@@ -161,7 +162,7 @@ export default function Tab8() {
           <div>
             <span className="text-xs font-semibold text-teal-700">Bảng tra cứu lý thuyết</span>
             <h3 className="font-bold text-sm text-slate-900">
-              Cận lý thuyết mã hoán vị (N3: q ≤ 12)
+              Có thể tạo bao nhiêu mã đề khác nhau?
             </h3>
           </div>
 
@@ -170,9 +171,9 @@ export default function Tab8() {
               <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0">
                 <tr>
                   <th className="py-2 px-3">Số câu (q)</th>
-                  <th className="py-2 px-3">Khác biệt (d)</th>
-                  <th className="py-2 px-3">Cận dưới</th>
-                  <th className="py-2 px-3">Cận trên</th>
+                  <th className="py-2 px-3">Số vị trí khác nhau tối thiểu (d)</th>
+                  <th className="py-2 px-3">Bảo đảm có ít nhất</th>
+                  <th className="py-2 px-3">Không thể vượt quá</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-mono">
@@ -198,10 +199,10 @@ export default function Tab8() {
           <div>
             <span className="text-xs font-semibold text-teal-700">Hướng mở rộng</span>
             <h3 className="font-bold text-sm text-slate-900">
-              Lắp ráp đề thi song song tối ưu bằng MILP (van der Linden, 2005)
+              Tạo hai đề tương đương (MILP)
             </h3>
             <p className="text-xs text-slate-500">
-              Tối ưu sai lệch lớn nhất của hàm thông tin TIF trên lưới θ ∈ &#123;-2, -1, 0, 1, 2&#125;. Backend dùng bộ giải HiGHS.
+              Hai đề dùng các câu khác nhau nhưng có cùng số câu theo từng nhóm. Bộ giải HiGHS dùng quy hoạch tuyến tính nguyên hỗn hợp (MILP) để hai đề đo năng lực gần giống nhau ở năm mức thử.
             </p>
           </div>
           <button
@@ -211,7 +212,7 @@ export default function Tab8() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${milpLoading ? 'animate-spin' : ''}`} />
-            <span>{milpLoading ? 'Đang lắp ráp…' : 'Chạy lắp ráp 2 đề song song'}</span>
+            <span>{milpLoading ? 'Đang lắp ráp…' : 'Tạo 2 đề tương đương'}</span>
           </button>
         </div>
 
@@ -226,13 +227,13 @@ export default function Tab8() {
               <div className="font-semibold text-slate-900 mt-0.5">{milpResult.solver}</div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="text-slate-500">Cận dưới (LB) / Cận trên (UB)</div>
+              <div className="text-slate-500">Giới hạn dưới / trên của sai lệch nhỏ nhất</div>
               <div className="font-mono font-semibold text-violet-700 mt-0.5">
                 {milpResult.lower_bound?.toFixed(6)} / {milpResult.upper_bound?.toFixed(6)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="text-slate-500">MIP Gap (M4)</div>
+              <div className="text-slate-500">Khoảng cách tương đối tới tối ưu (MIP gap)</div>
               <div className="font-mono font-semibold text-teal-700 mt-0.5">
                 {milpResult.mip_gap ?? '—'}
               </div>

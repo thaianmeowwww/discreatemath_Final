@@ -41,7 +41,7 @@ export default function ObserverPortal({
   const metrics = [
     ['Trạng thái xếp chỗ', planStatus],
     ['Tỷ lệ cặp ghế xung đột cùng mã', conflictRate == null ? '—' : conflictRate + '%'],
-    ['Khoảng cách Hamming nhỏ nhất', minDiff == null ? '—' : minDiff + '/' + totalQuestions + ' câu'],
+    ['Số vị trí khác nhau ít nhất giữa hai mã', minDiff == null ? '—' : minDiff + '/' + totalQuestions + ' câu'],
     ['Tối ưu về số mã dùng', optimality],
   ];
 
@@ -87,7 +87,7 @@ export default function ObserverPortal({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
-          <h4 className="font-bold">Cận lý thuyết của bộ mã</h4>
+          <h4 className="font-bold">Giới hạn lý thuyết về số mã đề</h4>
           <p className="text-sm text-slate-600">Xét khoảng cách yêu cầu bằng số câu trừ một.</p>
           <div className="mt-4 h-60">
             <ResponsiveContainer width="100%" height="100%">
@@ -96,8 +96,8 @@ export default function ObserverPortal({
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip /><Legend />
-                <Area dataKey="singletonUpper" name="Cận trên Singleton" stroke="#7c3aed" fill="#ede9fe" />
-                <Area dataKey="gvLower" name="Cận dưới GV" stroke="#047857" fill="#d1fae5" />
+                <Area dataKey="singletonUpper" name="Tối đa theo Singleton" stroke="#7c3aed" fill="#ede9fe" />
+                <Area dataKey="gvLower" name="Bảo đảm có ít nhất (GV)" stroke="#047857" fill="#d1fae5" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
