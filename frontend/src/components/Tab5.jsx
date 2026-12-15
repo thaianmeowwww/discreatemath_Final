@@ -19,6 +19,7 @@ export default function Tab5({
   broken = new Set(),
   radius = 1,
   numCodes = 6,
+  seatingData,
   examData = {},
   onProceedIRT,
 }) {
@@ -44,12 +45,12 @@ export default function Tab5({
         rows,
         cols,
         broken,
-        Math.max(numCodes, Math.pow(radius + 1, 2)),
-        radius
+        numCodes, radius, seatingData
       ),
-    [rows, cols, broken, radius, numCodes]
+    [rows, cols, broken, radius, numCodes, seatingData]
   );
 
+  if (comparison.error) return <p role="alert">{comparison.error}</p>;
   const { chartData, summary } = comparison;
 
   return (
@@ -63,13 +64,13 @@ export default function Tab5({
             So sánh thuật toán DSATUR với cách phân bổ thông thường
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Tự động cập nhật theo sơ đồ ghế hiện tại ({summary.dsaturRes.activeCount} thí sinh).
+            Sơ đồ hiện tại có {summary.dsaturRes.activeCount} ghế. Khoảng cách Hamming nhỏ nhất giữa các mã là {dMinStats.dMin} câu.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="px-4 py-2.5 rounded-2xl bg-violet-50/80 border border-violet-200/80 text-right">
-            <div className="text-[11px] text-violet-700 font-medium">Chỉ số phân bổ tối ưu</div>
+            <div className="text-[11px] text-violet-700 font-medium">Điểm phân bổ tham khảo</div>
             <div className="font-mono text-xl font-bold text-slate-900">
               {summary.egMetrics.safetyScore} / 100
             </div>
@@ -148,7 +149,7 @@ export default function Tab5({
               <tr>
                 <td className="py-2.5 px-3 font-medium text-slate-800">4. Chứng nhận Clique ω(G)</td>
                 <td className="py-2.5 px-3 font-mono font-semibold text-violet-700">
-                  ω={summary.dsaturRes.maxClique}, χ={summary.dsaturRes.chromaticUsed}
+                  Cận dưới {summary.dsaturRes.maxClique}, đã dùng {summary.dsaturRes.chromaticUsed}
                 </td>
                 <td className="py-2.5 px-3 text-slate-500">N/A</td>
                 <td className="py-2.5 px-3 text-slate-500">N/A</td>

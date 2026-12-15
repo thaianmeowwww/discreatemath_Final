@@ -84,8 +84,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
   const [percentileGroup, setPercentileGroup] = useState('top10');
   const [selectedSession, setSelectedSession] = useState('all');
 
-  const itemStats = irtData?.itemStats || [];
-  const allStudents = irtData?.students || [];
+  const { itemStats, students: allStudents } = irtData;
 
   const sessionOptions = useMemo(() => {
     const set = new Set(allStudents.map((s, idx) => s.sessionId || `Đợt ${(idx % 3) + 1}`));
@@ -283,6 +282,16 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
     setSelectedSession('all');
   };
 
+  if (!allStudents.length) {
+    return (
+      <div className="bg-white rounded-2xl p-6 space-y-4 text-sm">
+        <p>Chưa có kết quả cho đề này. Mở Dữ liệu và chọn Tải bảng điểm để chấm bài.</p>
+        <button type="button" onClick={() => handleRunSimulation(2000)}
+          className="rounded-full bg-violet-600 px-4 py-2 text-white">Mô phỏng 2.000 lượt</button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 leading-relaxed">
       {/* KHỐI 1: TỔNG QUAN ĐIỂM SỐ */}
@@ -290,7 +299,7 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-              Thống kê điểm số
+              {irtData.imported ? 'Thống kê điểm đã nhập' : 'Thống kê điểm mô phỏng'}
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
               Tổng hợp kết quả {stats.desc.n.toLocaleString('vi-VN')} thí sinh (thang điểm 10)
@@ -613,10 +622,10 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                         Number(st.aParam) < 0.3 ? 'text-amber-700' : 'text-teal-700'
                       }`}
                     >
-                      {st.aParam}
+                      {st.aParam.toFixed(3)}
                     </td>
                     <td className="py-2 px-3 font-mono">
-                      {st.bParam}{' '}
+                      {st.bParam.toFixed(3)}{' '}
                       <span className="text-[10px] text-slate-400">({st.eval.diffLabel})</span>
                     </td>
                     <td className="py-2 px-3">
@@ -747,13 +756,13 @@ export default function Tab6({ baseQuestions = [], irtData, setIrtData }) {
                   <td className="py-2 px-4 font-mono text-slate-600">{st.roomId || 'P01'}</td>
                   <td className="py-2 px-4 text-slate-600">{st.sessionId || 'Đợt 1'}</td>
                   <td className="py-2 px-4 font-mono">
-                    {st.correctCount}/{itemStats.length}
+                    {itemStats.length ? st.correctCount + '/' + itemStats.length : '—'}
                   </td>
                   <td className="py-2 px-4 font-mono font-semibold text-violet-700">
                     {Number(st.rawScore).toFixed(2)}
                   </td>
                   <td className="py-2 px-4 font-mono text-slate-700">
-                    {Number(st.theta) > 0 ? `+${st.theta}` : st.theta}
+                    {Number.isFinite(st.theta) ? st.theta.toFixed(3) : '—'}
                   </td>
                   <td className="py-2 px-4 font-mono font-semibold text-teal-700">
                     P{st.percentile}

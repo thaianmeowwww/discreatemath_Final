@@ -1,6 +1,6 @@
 // src/App.jsx
-import React, { useState, useMemo, useEffect } from 'react';
-import { RotateCcw, Users, FileSpreadsheet, CheckCircle2, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { RotateCcw, Users, FileSpreadsheet, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
 import {
   DISCRETE_MATH_EXAM_META,
   DISCRETE_MATH_ROOMS,
@@ -12,10 +12,9 @@ import {
   solveKingGraphSeating,
   simulateAndAnalyzeIRT,
   parseStudentListFile,
-  parseScoresOrResponsesFile,
   detectCollusionWollack,
 } from './core/examgenCore';
-import { checkBackendHealth, fetchQuestionBank3000 } from './services/api';
+import { analyzeFile, checkBackendHealth, fetchOptimizedSeating, fetchQuestionBank3000 } from './services/api';
 import Tab1 from './components/Tab1';
 import Tab2 from './components/Tab2';
 import Tab3 from './components/Tab3';
@@ -46,7 +45,7 @@ export default function App() {
         { id: 1, label: 'Tổng quan', icon: Home },
         { id: 2, label: 'Câu hỏi' },
         { id: 3, label: 'Sinh hoán vị' },
-        { id: 6, label: 'Thông kê' },
+        { id: 6, label: 'Thống kê' },
       ],
     },
     {
@@ -98,7 +97,8 @@ export default function App() {
   const [baseQuestions, setBaseQuestions] = useState(DISCRETE_MATH_QUESTIONS);
 
   const [allStudents, setAllStudents] = useState(DISCRETE_MATH_STUDENTS);
-  const [uploadedScores, setUploadedScores] = useState([]);
+  const pendingGrade = useRef(null);
+  const [gradeSample, setGradeSample] = useState(false);
   const [importStatus, setImportStatus] = useState(
     'Có sẵn dữ liệu mẫu — bạn có thể tải dữ liệu mới bất cứ lúc nào'
   );
@@ -117,6 +117,7 @@ export default function App() {
         if (active && Array.isArray(res?.questions) && res.questions.length > 0) {
           const normalized = res.questions.map((q) => ({
             ...q,
+            fromBank: true,
             part: q.part || 1,
             mode: q.mode || 'abcd',
             typeLabel: q.typeLabel || 'Trắc nghiệm',
@@ -137,19 +138,21 @@ export default function App() {
   }, []);
 
   const handleLoadDemoPreset = (mode) => {
+    setGradeSample(false);
     if (mode === '40seats') {
       const demo40 = Array.from({ length: 40 }, (_, i) => ({
         studentId: `SV${String(i + 1).padStart(3, '0')}`,
         fullName: `Thí sinh mẫu ${i + 1}`,
         roomId: 'P01',
       }));
-      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
+      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [], radius: 1 });
       setAllStudents(demo40);
       setSelectedRoomId('P01');
       setRows(5);
       setCols(8);
+      setRadius(1);
       setBroken(new Set());
-      setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40, uploadedScores));
+      setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40));
       setImportStatus('Đã kích hoạt 40 chỗ (1 phòng 5×8)');
     } else if (mode === '200students') {
       const demo200 = Array.from({ length: 200 }, (_, i) => ({
@@ -157,13 +160,14 @@ export default function App() {
         fullName: `Thí sinh Mẫu ${i + 1}`,
         roomId: `P0${Math.floor(i / 40) + 1}`,
       }));
-      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [] });
+      setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [], radius: 1 });
       setAllStudents(demo200);
       setSelectedRoomId('P01');
       setRows(5);
       setCols(8);
+      setRadius(1);
       setBroken(new Set());
-      setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200, uploadedScores));
+      setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200));
       setImportStatus('Đã kích hoạt 200 thí sinh (5 phòng × 40 chỗ)');
     }
   };
@@ -171,7 +175,7 @@ export default function App() {
 
   const [numCodes, setNumCodes] = useState(6);
   const [examData, setExamData] = useState(() =>
-    generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, DISCRETE_MATH_QUESTIONS.length, 'latin')
+    generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin')
   );
 
   const roomList = useMemo(() => {
@@ -204,28 +208,72 @@ export default function App() {
 
   const roomStudents = useMemo(() => {
     const matched = allStudents.filter((s) => s.roomId === selectedRoomId);
-    return matched.length > 0 ? matched : allStudents;
+    return matched;
   }, [allStudents, selectedRoomId]);
 
-  const seatingData = useMemo(
-    () => solveKingGraphSeating(rows, cols, radius, broken, roomStudents, numCodes),
-    [rows, cols, radius, broken, roomStudents, numCodes]
-  );
+  const [remote, setRemote] = useState(null);
+  const config = useMemo(() => {
+    const inRoom = [...broken].filter(key => {
+      const [r, c] = key.split('-').map(Number);
+      return r >= 0 && r < rows && c >= 0 && c < cols;
+    });
+    return { rows, cols, radius, broken: new Set(inRoom), numCodes };
+  }, [rows, cols, radius, broken, numCodes]);
+  const useServer = backendOnline && numCodes <= 16 && !examData.pending;
+  useEffect(() => {
+    if (!useServer) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const { rows, cols, broken, numCodes, radius } = config;
+        const plan = await fetchOptimizedSeating(rows, cols, broken, numCodes, radius, controller.signal);
+        if (!controller.signal.aborted) setRemote({ config, plan });
+      } catch (err) {
+        if (!controller.signal.aborted) setRemote({ config, error: err.message });
+      }
+    }, 120);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [config, useServer]);
 
+  const seatingData = useMemo(() => {
+    const { rows, cols, radius, broken, numCodes } = config;
+    const current = useServer && remote?.config === config ? remote : null;
+    const empty = { roster: [], colors: {}, colorCounts: {}, activeCount: rows * cols - broken.size };
+    if (examData.pending) return { ...empty, error: 'Hãy tạo mã đề trước khi xếp chỗ.' };
+    if (useServer && !current) return { ...empty, error: 'Đang xếp chỗ…' };
+    if (current?.error) return { ...empty, error: current.error };
+    if (!empty.activeCount) return { ...empty, error: 'Phòng không còn ghế hoạt động.' };
+    const result = solveKingGraphSeating(rows, cols, radius, broken, roomStudents, numCodes, current?.plan);
+    return { ...result, roster: roomStudents.length ? result.roster : [], local: !useServer,
+      unseated: Math.max(0, roomStudents.length - result.activeCount) };
+  }, [config, roomStudents, remote, useServer, examData.pending]);
 
   const roomConfig = useMemo(
     () => ({ rows, cols, radius, brokenSeats: broken }),
     [rows, cols, radius, broken]
   );
 
-  const [irtData, setIrtData] = useState(() =>
+  const [irtData, updateIrtData] = useState(() =>
     simulateAndAnalyzeIRT(
       DISCRETE_MATH_STUDENTS.length,
       DISCRETE_MATH_QUESTIONS,
-      DISCRETE_MATH_STUDENTS,
-      []
+      DISCRETE_MATH_STUDENTS
     )
   );
+
+  const setIrtData = data => {
+    pendingGrade.current?.abort();
+    updateIrtData(data);
+  };
+
+  const commitExam = result => {
+    setExamData(result);
+    setGradeSample(false);
+    setNumCodes(result.codes.length);
+    setBaseQuestions(result.questions);
+    setIrtData({ students: [], itemStats: [] });
+    setImportStatus(result.examId ? 'Đã lưu đề ' + result.examId.slice(0, 8) + ' · Có thể chấm CSV theo mã đề' : 'Đề cục bộ · Nhập kết quả 0/1 theo thứ tự câu gốc');
+  };
 
   const suspectedIds = useMemo(() => {
     const res = detectCollusionWollack(seatingData?.roster || [], irtData?.students || [], 3.0);
@@ -247,15 +295,16 @@ export default function App() {
     setBroken(new Set(target.brokenSeats || []));
   };
 
-  const handleLockBaseExam = (selectedQuestions, newSubject) => {
-    if (!selectedQuestions || selectedQuestions.length < 2) return;
+  const handleLockBaseExam = (questions, newSubject, matrixCells) => {
+    if (questions.length < 2) return;
     if (newSubject) setSubjectName(newSubject);
-    setBaseQuestions(selectedQuestions);
-    setExamData(generateExamCodes(selectedQuestions, numCodes, selectedQuestions.length, 'latin'));
-    setIrtData(
-      simulateAndAnalyzeIRT(allStudents.length, selectedQuestions, allStudents, uploadedScores)
-    );
-    setImportStatus(`Đã cập nhật đề mới cho môn ${newSubject || subjectName}`);
+    setBaseQuestions(questions);
+    const count = Math.min(numCodes, questions.length);
+    const preview = generateExamCodes(questions, count, 1);
+    setNumCodes(count);
+    setExamData({ ...preview, pending: true, matrixCells, imported: !matrixCells, targetD: preview.actualMinDist || 1 });
+    setIrtData({ students: [], itemStats: [] });
+    setImportStatus('Đã chọn ' + questions.length + ' câu. Nhấn Tạo và tráo mã đề để xác nhận.');
     navigateToTab(3);
   };
 
@@ -263,17 +312,18 @@ export default function App() {
     setSubjectName(DISCRETE_MATH_EXAM_META.subjectName);
     setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
     setBaseQuestions(DISCRETE_MATH_QUESTIONS);
+    setNumCodes(6);
     setExamData(
-      generateExamCodes(DISCRETE_MATH_QUESTIONS, numCodes, DISCRETE_MATH_QUESTIONS.length, 'latin')
+      generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin')
     );
     setIrtData(
       simulateAndAnalyzeIRT(
         allStudents.length,
         DISCRETE_MATH_QUESTIONS,
         allStudents,
-        uploadedScores
       )
     );
+    setImportStatus('Đã chọn đề mẫu Toán rời rạc. Điểm hiện tại là điểm mô phỏng.');
     navigateToTab(3);
   };
 
@@ -303,9 +353,7 @@ export default function App() {
         );
         setCols(neededCols);
 
-        setIrtData(
-          simulateAndAnalyzeIRT(parsedStudents.length, baseQuestions, parsedStudents, uploadedScores)
-        );
+        setIrtData({ students: [], itemStats: [] });
         setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
       } catch (err) {
         setImportStatus(`Không thể đọc tệp danh sách: ${err.message}`);
@@ -315,46 +363,44 @@ export default function App() {
     e.target.value = '';
   };
 
-  const handleUploadScoresFile = (e) => {
+  const handleUploadScoresFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const parsedScores = parseScoresOrResponsesFile(
-          String(evt.target?.result || ''),
-          baseQuestions.length
-        );
-        if (!parsedScores.length) {
-          setImportStatus(`Chưa tìm thấy dữ liệu điểm hợp lệ trong tệp ${file.name}`);
-          return;
-        }
-        setUploadedScores(parsedScores);
-
-        const mergedStudents =
-          allStudents === DISCRETE_MATH_STUDENTS && parsedScores.length !== DISCRETE_MATH_STUDENTS.length
-            ? parsedScores.map((rec, idx) => ({
-                studentId: rec.studentId,
-                fullName: rec.fullName || `Học viên ${idx + 1}`,
-                roomId: selectedRoomId,
-                theta: rec.theta,
-              }))
-            : allStudents;
-
-        if (mergedStudents !== allStudents) {
-          setAllStudents(mergedStudents);
-        }
-
-        setIrtData(
-          simulateAndAnalyzeIRT(mergedStudents.length, baseQuestions, mergedStudents, parsedScores)
-        );
-        setImportStatus(`Đã cập nhật dữ liệu điểm từ tệp ${file.name}`);
-      } catch (err) {
-        setImportStatus(`Không thể đọc tệp điểm: ${err.message}`);
-      }
-    };
-    reader.readAsText(file);
     e.target.value = '';
+    pendingGrade.current?.abort();
+    const controller = new AbortController();
+    pendingGrade.current = controller;
+    setImportStatus('Đang phân tích ' + file.name + '…');
+    try {
+      const exam = examData.examId && !gradeSample ? examData : null;
+      const data = await analyzeFile(file, exam, baseQuestions, allStudents, controller.signal);
+      if (controller.signal.aborted) return;
+      const { students, irt } = data;
+      const firstRoom = students[0].roomId;
+      setAllStudents(students.map(({ studentId, fullName, roomId, sessionId }) =>
+        ({ studentId, fullName, roomId, sessionId })
+      ));
+      setSelectedRoomId(firstRoom);
+      const count = students.filter(s => s.roomId === firstRoom).length;
+      if (count > rows * cols - broken.size || firstRoom !== selectedRoomId) {
+        const width = Math.min(30, Math.max(8, Math.ceil(Math.sqrt(count))));
+        const height = Math.min(30, Math.ceil(count / width));
+        setDemoRoomOverride({ rows: height, cols: width, brokenSeats: [], radius: 1 });
+        setRows(height);
+        setCols(width);
+        setRadius(1);
+        setBroken(new Set());
+      }
+      setIrtData(data);
+      setGradeSample(false);
+      const average = students.reduce((sum, s) => sum + s.rawScore, 0) / students.length;
+      const source = data.sample ? 'Bộ mẫu' : file.name;
+      const method = irt ? 'IRT 2PL · ' + (irt.converged ? 'đã hội tụ' : 'chưa hội tụ') : 'Chỉ có điểm tổng, không ước lượng IRT';
+      setImportStatus([source, students.length + ' thí sinh', 'điểm trung bình ' + average.toFixed(3), method].join(' · '));
+      navigateToTab(6);
+    } catch (err) {
+      if (!controller.signal.aborted) setImportStatus('Không thể chấm tệp. ' + err.message);
+    }
   };
 
   const handleResetDemoData = () => {
@@ -362,10 +408,8 @@ export default function App() {
     setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
     setSubjectName(DISCRETE_MATH_EXAM_META.subjectName);
     setExamDate(DISCRETE_MATH_EXAM_META.examDate);
-    setQuestionBank(DISCRETE_MATH_QUESTIONS);
     setBaseQuestions(DISCRETE_MATH_QUESTIONS);
     setAllStudents(DISCRETE_MATH_STUDENTS);
-    setUploadedScores([]);
     setSelectedRoomId('P01');
 
     const r0 = DISCRETE_MATH_ROOMS[0];
@@ -374,15 +418,15 @@ export default function App() {
     setRadius(r0.radius);
     setBroken(new Set(r0.brokenSeats));
 
+    setNumCodes(6);
     setExamData(
-      generateExamCodes(DISCRETE_MATH_QUESTIONS, numCodes, DISCRETE_MATH_QUESTIONS.length, 'latin')
+      generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin')
     );
     setIrtData(
       simulateAndAnalyzeIRT(
         DISCRETE_MATH_STUDENTS.length,
         DISCRETE_MATH_QUESTIONS,
-        DISCRETE_MATH_STUDENTS,
-        []
+        DISCRETE_MATH_STUDENTS
       )
     );
     setImportStatus('Đã khôi phục dữ liệu mẫu ban đầu');
@@ -493,6 +537,13 @@ export default function App() {
                         />
                       </label>
 
+                      {examData.examId && (
+                        <select aria-label="Khóa chấm CSV" className="w-full p-2 text-xs bg-slate-50 rounded-xl"
+                          value={gradeSample ? 'sample' : 'current'} onChange={e => setGradeSample(e.target.value === 'sample')}>
+                          <option value="current">Chấm đề {examData.examId.slice(0, 8)}</option>
+                          <option value="sample">Chấm tệp mẫu responses_1000.csv</option>
+                        </select>
+                      )}
                       <label className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-violet-50 text-slate-700 hover:text-violet-900 cursor-pointer font-medium">
                         <FileSpreadsheet className="w-3.5 h-3.5 text-teal-600" />
                         <span>Tải bảng điểm</span>
@@ -598,6 +649,9 @@ export default function App() {
       </header>
 
       <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+        {typeof activeTab === 'number' && (
+          <p role="status" className="mb-4 text-sm text-slate-700 break-words">{importStatus}</p>
+        )}
         {activeTab === 1 && (
           <Tab1
             onStart={() => setActiveTab(2)}
@@ -628,13 +682,12 @@ export default function App() {
           <Tab3
             baseQuestions={baseQuestions}
             examData={examData}
-            setExamData={setExamData}
+            setExamData={commitExam}
             numCodes={numCodes}
-            setNumCodes={setNumCodes}
-            examTitle={`${examTitle} — ${currentRoom.roomName}`}
+            examTitle={examTitle}
             examDate={examDate}
             subjectName={subjectName}
-            seatingData={seatingData}
+            seatingData={seatingData.error ? null : seatingData}
             roomConfig={roomConfig}
             irtData={irtData}
             onProceedSeating={() => navigateToTab(4)}
@@ -660,6 +713,7 @@ export default function App() {
 
         {activeTab === 5 && (
           <Tab5
+            seatingData={seatingData}
             rows={rows}
             cols={cols}
             broken={broken}
@@ -672,10 +726,11 @@ export default function App() {
 
         {activeTab === 6 && (
           <Tab6
+            key={irtData.students[0]?.studentId + '-' + irtData.students.length}
             baseQuestions={baseQuestions}
             examData={examData}
             irtData={irtData}
-            setIrtData={setIrtData}
+            setIrtData={data => { setIrtData(data); setImportStatus('Dữ liệu mô phỏng'); }}
           />
         )}
 
@@ -687,9 +742,12 @@ export default function App() {
         )}
 
 
-        {activeTab === 'student' && (
+        {activeTab === 'student' && !seatingData.roster.length && (
+          <p role="status">{seatingData.error || 'Chưa có thí sinh được xếp chỗ trong phòng này.'}</p>
+        )}
+        {activeTab === 'student' && seatingData.roster.length > 0 && (
           <StudentPortal
-            allStudents={allStudents}
+            key={selectedRoomId}
             seatingData={seatingData}
             examData={examData}
             baseQuestions={baseQuestions}
@@ -701,7 +759,8 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'observer' && (
+        {activeTab === 'observer' && seatingData.error && <p role="alert">{seatingData.error}</p>}
+        {activeTab === 'observer' && !seatingData.error && (
           <ObserverPortal
             seatingData={seatingData}
             examData={examData}

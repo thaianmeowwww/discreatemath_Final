@@ -34,7 +34,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
             Đối chiếu mức trùng khớp bài làm kết hợp khoảng cách ghế
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Kết hợp chỉ số trùng khớp thống kê và khoảng cách ghế giúp đánh giá khách quan, giảm nhiễu thống kê.
+            Chỉ xét các cặp cách nhau tối đa 2 ghế trên sơ đồ hiện tại. Cần xác nhận vị trí ngồi thực tế trước khi rà soát.
           </p>
         </div>
 
@@ -75,6 +75,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
+                {!analysis.pairs.length && <tr><td colSpan={4} className="p-4">Chưa có cặp đủ dữ liệu. Cần sơ đồ ghế và phiếu trả lời A–D đã chấm.</td></tr>}
                 {analysis.pairs.map((p) => (
                   <tr
                     key={p.id}
@@ -86,7 +87,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-700">d = {p.dist}</td>
                     <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">
-                      {p.zScore}
+                      {p.zScore.toFixed(3)}
                     </td>
                     <td className="py-2.5 px-3">
                       {p.isFlagged ? (
@@ -108,30 +109,23 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
 
         <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
           <h4 className="font-bold text-sm text-slate-900">
-            So sánh tỷ lệ báo động giả (FPR %)
+            Số cặp vượt ngưỡng
           </h4>
           <p className="text-xs text-slate-500">
-            Đối chiếu tỷ lệ nhiễu khi chỉ xét thống kê đơn lẻ và khi kết hợp đồ thị vị trí ghế.
+            Tính từ các phương án sai trùng nhau trong phòng đang chọn.
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={analysis.fprCurve}>
+              <LineChart data={analysis.thresholdCounts}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
                 <XAxis dataKey="z" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
                 <Line
-                  type="monotone"
-                  dataKey="withoutSeatGraph"
-                  name="Thống kê đơn lẻ (%)"
-                  stroke="#94A3B8"
-                  strokeWidth={2}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="withSeatGraph"
-                  name="Kết hợp đồ thị ghế (%)"
+                  type="stepAfter"
+                  dataKey="count"
+                  name="Số cặp"
                   stroke="#7C3AED"
                   strokeWidth={2.5}
                 />

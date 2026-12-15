@@ -49,7 +49,7 @@ export default function Tab2({
   subjectName,
   setSubjectName,
 }) {
-  const safeQuestions = Array.isArray(questions) ? questions : [];
+  const safeQuestions = useMemo(() => Array.isArray(questions) ? questions : [], [questions]);
 
   const [query, setQuery] = useState('');
   const [topicFilter, setTopicFilter] = useState('Tất cả');
@@ -144,18 +144,30 @@ export default function Tab2({
     a.click();
   };
 
+  const [matrixError, setMatrixError] = useState('');
   const handleBuildExamFromMatrix = () => {
     const selected = [];
-    Object.entries(matrix).forEach(([topic, count]) => {
-      const pool = safeQuestions.filter((q) => q.topic === topic);
-      selected.push(...pool.slice(0, count));
-    });
-    const finalList =
-      selected.length >= 2 ? selected : safeQuestions.slice(0, Math.max(2, safeQuestions.length));
-    if (finalList.length >= 2) {
-      setSubjectName?.('Toán rời rạc');
-      onLockBaseExam?.(finalList, 'Toán rời rạc');
+    const cells = new Map();
+    for (const [topic, count] of Object.entries(matrix)) {
+      const pool = safeQuestions.filter(q => q.topic === topic);
+      if (!Number.isInteger(count) || count < 0 || count > pool.length) {
+        setMatrixError(topic + ' có ' + pool.length + ' câu. Hãy nhập số nguyên trong giới hạn này.');
+        return;
+      }
+      for (const question of pool.slice(0, count)) {
+        selected.push(question);
+        const key = JSON.stringify([topic, question.level]);
+        const cell = cells.get(key) ?? { topic, level: question.level, count: 0 };
+        cell.count++;
+        cells.set(key, cell);
+      }
     }
+    if (selected.length < 2 || selected.length > 100) {
+      setMatrixError('Tổng số câu phải từ 2 đến 100.');
+      return;
+    }
+    const fromBank = selected.every(q => q.fromBank);
+    onLockBaseExam?.(selected, 'Toán rời rạc', fromBank ? [...cells.values()] : undefined);
   };
 
   return (
@@ -265,6 +277,7 @@ export default function Tab2({
           </div>
 
           <div className="space-y-2.5">
+            {matrixError && <p role="alert" className="text-red-700 text-sm">{matrixError}</p>}
             {Object.entries(matrix).map(([topic, val]) => (
               <div key={topic} className="flex items-center justify-between gap-3 text-xs">
                 <span className="text-slate-700 w-40">{topic}</span>

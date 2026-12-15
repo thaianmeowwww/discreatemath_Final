@@ -39,11 +39,18 @@ export default function Tab8() {
   const boundsTable = useMemo(() => benchmarkPermutationBounds(12), []);
   const [milpResult, setMilpResult] = useState(null);
   const [milpLoading, setMilpLoading] = useState(false);
+  const [milpError, setMilpError] = useState('');
   const handleRunMilp = async () => {
     setMilpLoading(true);
-    const res = await assembleParallelExamsBackend(2);
-    setMilpResult(res);
-    setMilpLoading(false);
+    setMilpResult(null);
+    setMilpError('');
+    try {
+      setMilpResult(await assembleParallelExamsBackend(2));
+    } catch (err) {
+      setMilpError(err.message);
+    } finally {
+      setMilpLoading(false);
+    }
   };
 
   return (
@@ -196,6 +203,7 @@ export default function Tab8() {
           </button>
         </div>
 
+        {milpError && <p role="alert" className="text-red-700">{milpError}</p>}
         {milpResult && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">

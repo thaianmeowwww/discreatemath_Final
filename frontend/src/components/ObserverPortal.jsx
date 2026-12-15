@@ -66,7 +66,7 @@ export default function ObserverPortal({
   const totalStudents = irtData?.students?.length || 0;
   const avgScore = useMemo(() => {
     const list = irtData?.students || [];
-    if (!list.length) return '0.00';
+    if (!list.length) return '—';
     return (
       list.reduce((s, st) => s + Number(st.rawScore || 0), 0) / list.length
     ).toFixed(2);
