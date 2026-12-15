@@ -64,37 +64,37 @@ export default function Tab8() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
           <div className="text-xs font-semibold text-violet-700">
-            1. Hoán vị mất điểm bất động
+            Xáo câu để không câu nào đứng nguyên chỗ
           </div>
           <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 mt-1">
             D_q = (q - 1)(D_&#123;q-1&#125; + D_&#123;q-2&#125;)
           </div>
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            Phân bố hoán vị đồng đều giúp mỗi mã đề thay đổi vị trí câu hỏi rõ rệt so với đề gốc.
+            D₍q₎ đếm số cách xáo q câu mà mọi câu đều đổi chỗ. Ví dụ, với hai câu chỉ có một cách: đổi chỗ cho nhau.
           </p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
           <div className="text-xs font-semibold text-teal-700">
-            2. Tô màu đồ thị phòng thi
+            Đếm số mã cần cho các ghế gần nhau
           </div>
           <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 mt-1">
             χ(G_r) = (r + 1)²
           </div>
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            Xác định số lượng mã đề chuẩn cho vùng lân cận bán kính r trên lưới phòng thi (4 hoặc 9 mã).
+            Với lưới đầy đủ có ít nhất r + 1 hàng và cột, cần (r + 1)² mã. Ví dụ, nếu r = 1 thì bốn ghế trong một khối 2 × 2 phải dùng bốn mã khác nhau.
           </p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
           <div className="text-xs font-semibold text-violet-700">
-            3. Giới hạn số lượng mã đề
+            Giới hạn số lượng mã đề
           </div>
           <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 mt-1">
             GV(q,d) ≤ A(q,d) ≤ q! / (d - 1)!
           </div>
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            A(q,d) là cỡ mã lớn nhất: GV cho cận dưới tồn tại, Singleton cho cận trên.
+            Với q câu, nếu hai mã bất kỳ phải khác ít nhất d vị trí, GV cho biết chắc chắn có thể tạo ít nhất bao nhiêu mã. Singleton cho biết số mã không thể vượt quá mức nào.
           </p>
         </div>
       </div>
@@ -142,7 +142,7 @@ export default function Tab8() {
             {chiRes.p_value > 0.05
               ? 'Chưa bác bỏ giả thuyết phân bố đều ở mức 5%; kết quả này không chứng minh tính đều.'
               : 'Có bằng chứng mẫu lệch khỏi phân bố đều ở mức 5%; cần điều tra bộ sinh.'}
-            {' '}Nguồn: {chiRes.source === 'browser' ? 'MPP chạy trong trình duyệt' : 'MPP chạy trên backend'}. Seed: <span className="font-mono">{chiRes.seed}</span>. Mỗi trạng thái có tần suất kỳ vọng {chiRes.samples / chiRes.states}.
+            {' '}Nguồn: {chiRes.source === 'browser' ? 'MPP chạy trong trình duyệt' : 'MPP chạy trên máy chủ'}. Mã để lặp lại phép thử: <span className="font-mono">{chiRes.seed}</span>. Nếu các cách xáo có cơ hội bằng nhau, số lần trung bình cho mỗi cách là {chiRes.samples / chiRes.states}.
           </p>}
 
           {chiRes && <div className="h-48">
@@ -218,7 +218,7 @@ export default function Tab8() {
 
         {milpError && <p role="alert" className="text-red-700">{milpError}</p>}
         {milpResult?.source === 'browser' && (
-          <p role="status" className="text-sm text-amber-900">API chưa kết nối. Trình duyệt đã vét cạn 216 cách chia trên 12 câu mẫu. Kết nối lại API và bấm chạy để dùng HiGHS trên ngân hàng của backend.</p>
+          <p role="status" className="text-sm text-amber-900">Chưa kết nối được máy chủ. Trình duyệt đã thử đủ 216 cách chia 12 câu mẫu. Khi máy chủ hoạt động, bấm chạy lại để dùng bộ giải HiGHS với ngân hàng câu hỏi trên máy chủ.</p>
         )}
         {milpResult && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -227,13 +227,13 @@ export default function Tab8() {
               <div className="font-semibold text-slate-900 mt-0.5">{milpResult.solver}</div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="text-slate-500">Giới hạn dưới / trên của sai lệch nhỏ nhất</div>
+              <div className="text-slate-500">Khoảng chứa mức sai lệch nhỏ nhất</div>
               <div className="font-mono font-semibold text-violet-700 mt-0.5">
                 {milpResult.lower_bound?.toFixed(6)} / {milpResult.upper_bound?.toFixed(6)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <div className="text-slate-500">Khoảng cách tương đối tới tối ưu (MIP gap)</div>
+              <div className="text-slate-500">Phần chênh so với mức tốt nhất có thể (MIP gap)</div>
               <div className="font-mono font-semibold text-teal-700 mt-0.5">
                 {milpResult.mip_gap ?? '—'}
               </div>
@@ -269,7 +269,7 @@ export default function Tab8() {
               <CheckCircle2 className="w-3.5 h-3.5" /> CI có bước `lake build`
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
-              <Award className="w-3.5 h-3.5 text-violet-600" /> Định lý Singleton hình thức
+              <Award className="w-3.5 h-3.5 text-violet-600" /> Kiểm chứng giới hạn Singleton bằng Lean
             </span>
           </div>
         </div>

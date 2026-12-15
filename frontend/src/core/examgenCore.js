@@ -605,7 +605,7 @@ export function solveKingGraphSeating(
   if (activeNodes.some(({key}) => !Number.isInteger(colors[key]) || colors[key] < 1 || colors[key] > paletteSize)) {
     const error = paletteSize < maxClique
       ? 'Cần ít nhất ' + maxClique + ' mã đề để tránh xung đột.'
-      : 'DSATUR chưa tìm được cách xếp hợp lệ. Hãy tăng số mã hoặc giảm bán kính.';
+      : 'Chưa tìm được cách xếp để các ghế gần nhau dùng mã khác nhau. Hãy tăng số mã hoặc thu hẹp phạm vi tính ghế gần.';
     return { feasible: false, error, maxClique,
       colors: {}, colorCounts: {}, chromaticUsed: 0, roster: [], activeCount: activeNodes.length };
   }

@@ -442,7 +442,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       setGradeSample(false);
       const average = students.reduce((sum, s) => sum + s.rawScore, 0) / students.length;
       const source = data.sample ? 'Bộ mẫu' : file.name;
-      const method = irt ? 'IRT 2PL · ' + (irt.converged ? 'đã hội tụ' : 'chưa hội tụ') : data.irtReason || 'Chỉ có điểm tổng, không ước lượng IRT';
+      const method = irt ? 'Phân tích theo từng câu · ' + (irt.converged ? 'ước lượng đã ổn định' : 'ước lượng chưa ổn định') : data.irtReason || 'Muốn ước lượng độ khó và độ phân biệt, hãy nhập kết quả từng câu.';
       setImportStatus([source, students.length + ' thí sinh', 'điểm trung bình ' + average.toFixed(3), method].join(' · '));
       navigateToTab(6);
     } catch (err) {
@@ -705,7 +705,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
         {!isDemo && !backendOnline && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <span role="status">{backendChecking ? 'Đang kiểm tra máy chủ…' : 'Chưa kết nối được máy chủ. Hãy khởi động backend hoặc kiểm tra địa chỉ API.'}</span>
+            <span role="status">{backendChecking ? 'Đang kiểm tra máy chủ…' : 'Chưa kết nối được máy chủ. Hãy bật máy chủ theo README rồi bấm thử kết nối lại.'}</span>
             <button type="button" disabled={backendChecking} onClick={() => {
               setBackendChecking(true);
               setBackendRetry(value => value + 1);

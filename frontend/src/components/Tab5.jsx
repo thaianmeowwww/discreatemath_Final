@@ -98,7 +98,7 @@ export default function Tab5({
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="ExamGen" name="ExamGen (DSATUR)" fill="#7C3AED" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="ExamGen" name="Xếp tự động (DSATUR)" fill="#7C3AED" radius={[6, 6, 0, 0]} />
               <Bar dataKey="VongTron" name="Phát vòng tròn" fill="#14B8A6" radius={[6, 6, 0, 0]} />
               <Bar dataKey="NgauNhien" name="Phát ngẫu nhiên" fill="#94A3B8" radius={[6, 6, 0, 0]} />
             </BarChart>

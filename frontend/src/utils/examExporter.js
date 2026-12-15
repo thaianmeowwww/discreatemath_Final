@@ -332,8 +332,8 @@ export function printProfessionalExamPDF({
                 <th>Chủ đề / Môn</th>
                 <th>Tỷ lệ đúng (p)</th>
                 <th>Độ phân biệt (D-27%)</th>
-                <th>IRT Độ phân biệt(a)</th>
-                <th>IRT Độ khó(b)</th>
+                <th>Độ phân biệt (a)</th>
+                <th>Độ khó (b)</th>
               </tr>
             </thead>
             <tbody>${itemRows}</tbody>
@@ -369,7 +369,7 @@ export function printProfessionalExamPDF({
               <td class="bold-cell">Đạt</td>
             </tr>
             <tr>
-              <td style="text-align:left">Khoảng cách Hamming tối thiểu (d_min)</td>
+              <td style="text-align:left">Số vị trí khác nhau ít nhất giữa hai mã</td>
               <td class="bold-cell">d = ${minDistVal} / ${qCount}</td>
               <td>d_min ≥ d yêu cầu</td>
               <td class="bold-cell">Đạt (0 trùng vị trí)</td>

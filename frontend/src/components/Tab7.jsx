@@ -52,7 +52,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Wollack ω với IRT 2PL
+            Phương pháp kiểm tra trùng đáp án của Wollack
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
             Rà soát các cặp ngồi gần có đáp án trùng bất thường
@@ -92,7 +92,7 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
       </div>
 
       {!input && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        Cần ít nhất hai phiếu đã trả lời đủ A–D, có ước lượng IRT 2PL và vị trí ghế để tính ω.
+        Hãy nhập đáp án A–D cho từng câu của ít nhất hai bài làm và xếp chỗ. Hệ thống cũng cần đủ dữ liệu để ước lượng đặc điểm câu hỏi trước khi so sánh.
         Dữ liệu mô phỏng tổng điểm không đủ thông tin cho kiểm định này.
       </div>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

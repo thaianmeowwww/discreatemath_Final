@@ -64,15 +64,16 @@ const calcScoreSummary = (scores) => {
 
 const evaluateItemQuality = (a, b) => {
   if (!Number.isFinite(a) || !Number.isFinite(b)) {
-    return { diffLabel: '', needsReview: false, status: 'Chưa ước lượng', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+    return { diffLabel: '', hasEstimate: false, needsReview: false, status: 'Chưa ước lượng', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
   }
   const needsReview = a < 0.3 || Math.abs(b) > 2.5;
   const isExcellent = a >= 1.35 && Math.abs(b) <= 2.0;
   const diffLabel = b < -0.5 ? 'Dễ' : b > 0.5 ? 'Khó' : 'Trung bình';
   return {
     diffLabel,
+    hasEstimate: true,
     needsReview,
-    status: needsReview ? 'Nên xem lại' : isExcellent ? 'Rất tốt' : 'Đạt chuẩn',
+    status: needsReview ? 'Nên xem lại' : isExcellent ? 'Phân biệt rõ' : 'Qua sàng lọc',
     badgeClass: needsReview
       ? 'bg-amber-50 text-amber-800 border-amber-200'
       : isExcellent
@@ -198,6 +199,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       };
     });
     const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
+    const estimatedCount = evaluatedItems.filter((i) => i.eval.hasEstimate).length;
 
     return {
       desc,
@@ -207,7 +209,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       sessionRows,
       evaluatedItems,
       reviewCount,
-      goodCount: evaluatedItems.length - reviewCount,
+      estimatedCount,
+      goodCount: estimatedCount - reviewCount,
     };
   }, [students, allStudents, itemStats]);
 
@@ -248,7 +251,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       {
         key: 'low25',
         label: '25% cuối',
-        rangeDesc: 'Dưới phân vị 25',
+        rangeDesc: 'Dưới mốc 25%',
         rows: ranked.slice(cut75),
       },
     ].map((b) => {
@@ -273,7 +276,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
   const filteredItems = useMemo(() => {
     return stats.evaluatedItems.filter((item) => {
       if (itemFilter === 'review') return item.eval.needsReview;
-      if (itemFilter === 'good') return !item.eval.needsReview;
+      if (itemFilter === 'good') return item.eval.hasEstimate && !item.eval.needsReview;
       return true;
     });
   }, [stats.evaluatedItems, itemFilter]);
@@ -345,36 +348,40 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Trung vị (Median)</div>
+            <div className="text-slate-500">Điểm ở giữa (trung vị)</div>
             <div className="text-lg font-bold font-mono text-teal-700 mt-0.5">
               {stats.desc.median.toFixed(2)}
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Độ lệch chuẩn (SD)</div>
+            <div className="text-slate-500">Mức phân tán quanh trung bình (SD)</div>
             <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
               {stats.desc.sd.toFixed(2)}
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Khoảng tứ phân vị (IQR)</div>
+            <div className="text-slate-500">Độ rộng của nửa số điểm ở giữa (IQR)</div>
             <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
               {stats.desc.iqr.toFixed(2)}
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Câu hỏi đạt chuẩn</div>
+            <div className="text-slate-500">Câu qua sàng lọc trong số đã ước lượng</div>
             <div className="text-lg font-bold font-mono text-teal-700 mt-0.5">
-              {itemStats.length ? `${stats.goodCount}/${itemStats.length}` : '—'}
+              {stats.estimatedCount ? `${stats.goodCount}/${stats.estimatedCount}` : '—'}
             </div>
           </div>
         </div>
+
+        <p className="text-xs text-slate-600">
+          Trung vị là điểm ở giữa khi xếp điểm theo thứ tự. Độ lệch chuẩn càng lớn thì điểm càng phân tán. IQR là khoảng cách giữa mốc 25% và mốc 75% của dãy điểm.
+        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div>
             <h4 className="font-bold text-xs text-slate-900 mb-2 flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-violet-600" />
-              <span>Phổ điểm</span>
+              <span>Số thí sinh theo khoảng điểm</span>
             </h4>
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
@@ -438,8 +445,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                   <th className="py-2.5 px-3">Sĩ số (N)</th>
                   <th className="py-2.5 px-3">Trung bình</th>
                   <th className="py-2.5 px-3">Trung vị</th>
-                  <th className="py-2.5 px-3">SD</th>
-                  <th className="py-2.5 px-3">IQR</th>
+                  <th className="py-2.5 px-3">Độ lệch chuẩn</th>
+                  <th className="py-2.5 px-3">Độ rộng nửa giữa</th>
                   <th className="py-2.5 px-3">&lt; 5.0</th>
                   <th className="py-2.5 px-3">≥ 8.0</th>
                 </tr>
@@ -496,8 +503,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                   <th className="py-2.5 px-3">Số lượt (N)</th>
                   <th className="py-2.5 px-3">Trung bình</th>
                   <th className="py-2.5 px-3">Trung vị</th>
-                  <th className="py-2.5 px-3">SD</th>
-                  <th className="py-2.5 px-3">IQR</th>
+                  <th className="py-2.5 px-3">Độ lệch chuẩn</th>
+                  <th className="py-2.5 px-3">Độ rộng nửa giữa</th>
                   <th className="py-2.5 px-3">&lt; 5.0</th>
                   <th className="py-2.5 px-3">≥ 8.0</th>
                 </tr>
@@ -544,14 +551,17 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             </h4>
             <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
               <Info className="w-3.5 h-3.5 text-slate-400" />
-              Chọn một câu để xem xác suất làm đúng theo năng lực và đề đo chính xác nhất ở mức năng lực nào.
+              Chọn một câu để xem biểu đồ. Độ khó (b) là mức năng lực cần để có 50% cơ hội trả lời đúng theo mô hình. Độ phân biệt (a) càng lớn thì xác suất làm đúng càng thay đổi nhanh quanh mức đó.
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Hệ thống gợi ý xem lại câu có độ phân biệt dưới 0,3 hoặc độ khó ngoài khoảng −2,5 đến 2,5.
             </p>
           </div>
 
           <div className="inline-flex rounded-full bg-slate-100 p-0.5 text-xs font-medium">
             {[
               { key: 'all', label: `Tất cả (${itemStats.length})` },
-              { key: 'good', label: `Đạt chuẩn (${stats.goodCount})` },
+              { key: 'good', label: `Qua sàng lọc (${stats.goodCount})` },
               { key: 'review', label: `Nên xem lại (${stats.reviewCount})` },
             ].map((tab) => (
               <button
@@ -705,7 +715,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
-            <span>Bảng phân vị</span>
+            <span>Vị trí của thí sinh trong nhóm điểm</span>
           </h4>
         </div>
 
@@ -744,7 +754,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                 <th className="py-2.5 px-4">Đợt</th>
                 <th className="py-2.5 px-4">Số câu đúng</th>
                 <th className="py-2.5 px-4">Điểm</th>
-                <th className="py-2.5 px-4">Năng lực (θ)</th>
+                <th className="py-2.5 px-4">Năng lực ước lượng (θ)</th>
                 <th className="py-2.5 px-4">Phân vị</th>
               </tr>
             </thead>

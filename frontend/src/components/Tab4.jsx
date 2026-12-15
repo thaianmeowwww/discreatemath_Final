@@ -108,7 +108,7 @@ export default function Tab4({
                 <circle cx="2" cy="7" r="2.5" fill="#7c3aed" />
                 <circle cx="22" cy="7" r="2.5" fill="#0d9488" />
               </svg>
-              <span>Vùng dễ quan sát xung quanh ghế đang chọn (bán kính {radius} bàn)</span>
+              <span>Ghế gần vị trí đang chọn · lệch tối đa {radius} hàng và {radius} cột</span>
             </div>
           )}
           <div className="relative mx-auto w-fit">

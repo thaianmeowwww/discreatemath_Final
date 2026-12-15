@@ -19,7 +19,7 @@ async function request(path, data, { signal = AbortSignal.timeout(90000), pdf = 
     res = await fetch(API_BASE + '/api/v1/' + path, { ...options, signal });
   } catch (error) {
     if (error instanceof TypeError || error.name === 'TimeoutError') {
-      throw new ApiConnectionError('Không kết nối được API hoặc yêu cầu đã quá thời gian. Hãy kiểm tra backend và thử lại.', { cause: error });
+      throw new ApiConnectionError('Không liên lạc được với máy chủ hoặc máy chủ phản hồi quá chậm. Kiểm tra máy chủ đang chạy rồi thử lại.', { cause: error });
     }
     throw error;
   }

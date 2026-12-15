@@ -281,7 +281,7 @@ const DISCRETE_PRACTICAL_NOTES = [
     ],
     guarantee: 'Với k ≤ q mã dịch vòng, mọi cặp mã khác nhau ở cả q vị trí.',
     complexity: 'Tạo k mã cần O(kq) phép xử lý.',
-    caution: 'Các mã khác nhau từng đôi không có nghĩa mỗi mã đều là derangement của thứ tự gốc. Nếu cần cấm mọi câu đứng nguyên chỗ, phải dùng bộ sinh mất thứ tự MPP hoặc lấy mẫu loại bỏ.',
+    caution: 'Ví dụ, hai mã có thể khác nhau ở ba vị trí nhưng vẫn cùng đặt câu 4 ở cuối. Nếu muốn mọi câu đều rời chỗ ban đầu, dùng MPP hoặc xáo lại đến khi không còn câu nào đứng nguyên.',
     tabId: 3,
     cta: 'Thử tráo mã đề',
   },
@@ -289,7 +289,7 @@ const DISCRETE_PRACTICAL_NOTES = [
     id: 'xep-cho',
     title: 'Vì sao ghế gần nhau được phân mã đề khác nhau?',
     everydayMeaning:
-      'Mỗi ghế là một đỉnh của đồ thị. Ta nối hai đỉnh khi khoảng cách Chebyshev giữa hai ghế không quá bán kính xung đột ρ. Tô màu đồ thị sao cho hai đỉnh có cạnh nối không cùng màu; sau đó đổi mỗi màu thành một mã đề.',
+      'Hãy vẽ mỗi ghế thành một điểm và nối hai ghế gần nhau. Ví dụ, với phạm vi 1, hai ghế được nối nếu lệch tối đa 1 hàng và 1 cột, kể cả ghế chéo. Mỗi màu biểu diễn một mã đề. Hai ghế được nối phải dùng hai màu khác nhau.',
     formula: (
       <div className="space-y-2 font-mono text-xs sm:text-sm font-semibold text-teal-700">
         <div>uv ∈ E ⇔ max(|Δhàng|, |Δcột|) ≤ ρ</div>
@@ -298,15 +298,15 @@ const DISCRETE_PRACTICAL_NOTES = [
       </div>
     ),
     exampleTitle: 'Ví dụ với phòng 2 × 2',
-    example: 'Khi ρ = 1, cả bốn ghế đều kề nhau. Chúng tạo thành một clique K₄ nên cần ít nhất bốn mã đề khác nhau.',
+    example: 'Khi ρ = 1, cả bốn ghế đều kề nhau. Đây là một nhóm bốn ghế đôi một kề nhau (clique K₄) nên cần ít nhất bốn mã đề khác nhau.',
     steps: [
       'Dựng đồ thị từ các ghế còn sử dụng; bỏ ghế hỏng khỏi tập đỉnh.',
-      'DSATUR chọn ghế có nhiều màu hàng xóm nhất rồi gán màu hợp lệ ít dùng nhất.',
+      'DSATUR ưu tiên ghế có nhiều mã khác nhau đã xuất hiện quanh nó nhất, rồi chọn một mã hợp lệ ít dùng.',
       'Kiểm tra lại mọi cạnh để chắc chắn hai ghế xung đột không trùng mã.',
     ],
-    guarantee: 'Thuật toán xác nhận phương án hợp lệ trước khi trả sơ đồ. Clique tạo cận dưới cho số màu cần thiết.',
-    complexity: 'Dựng đồ thị hiện tại O(|V|²); DSATUR là heuristic, không luôn tìm số màu tối thiểu.',
-    caution: 'Công thức đóng áp dụng cho lưới chữ nhật đầy đủ. Với ghế hỏng hoặc lối đi, cần giải trên đồ thị thực tế; không mặc định số màu heuristic là tối ưu.',
+    guarantee: 'Thuật toán xác nhận phương án hợp lệ trước khi trả sơ đồ. Nếu có một nhóm bốn ghế đôi một kề nhau thì phải dùng ít nhất bốn mã.',
+    complexity: 'Dựng đồ thị hiện tại O(|V|²); DSATUR tìm phương án theo thứ tự ưu tiên nên có thể dùng nhiều mã hơn mức tối thiểu.',
+    caution: 'Với ghế hỏng hoặc lối đi, chỉ đếm ghế còn dùng. Khi phương án dùng đúng số mã mà nhóm ghế lớn nhất bắt buộc phải có, số mã đã đạt mức tối thiểu.',
     tabId: 4,
     cta: 'Thử xếp chỗ',
   },
@@ -314,7 +314,7 @@ const DISCRETE_PRACTICAL_NOTES = [
     id: 'phan-tich',
     title: 'Hệ thống đánh giá độ khó và kết quả thế nào?',
     everydayMeaning:
-      'CTT tóm tắt điểm và tỷ lệ đúng. IRT 2PL đi thêm một bước: xác suất trả lời đúng phụ thuộc vào năng lực θ của người làm, độ phân biệt a và độ khó b của câu hỏi. Các tham số được ước lượng từ cả ma trận câu trả lời, không chỉ một điểm tổng.',
+      'Thống kê cơ bản cho biết điểm và tỷ lệ đúng. Mô hình phân tích theo từng câu (IRT 2PL) ước lượng thêm khả năng trả lời đúng: xác suất trả lời đúng phụ thuộc vào năng lực θ của người làm, độ phân biệt a và độ khó b của câu hỏi. Các tham số được ước lượng từ cả ma trận câu trả lời, không chỉ một điểm tổng.',
     formula: (
       <div className="space-y-2 font-mono text-xs sm:text-sm font-semibold text-sky-700">
         <div>P(U = 1 | θ,a,b) = 1 / (1 + e<sup>−a(θ−b)</sup>)</div>
@@ -329,7 +329,7 @@ const DISCRETE_PRACTICAL_NOTES = [
       'EM ước lượng tham số câu hỏi từ phân bố năng lực tiềm ẩn.',
       'Tính điểm năng lực và xem cùng tỷ lệ đúng, độ tin cậy, cỡ mẫu.',
     ],
-    guarantee: 'Kết quả cho biết mức phù hợp theo mô hình 2PL và dữ liệu đã nạp; cần xem hội tụ và chất lượng câu hỏi.',
+    guarantee: 'Xem ước lượng đã ổn định chưa và kiểm tra chất lượng câu hỏi trước khi diễn giải kết quả.',
     complexity: 'Mỗi vòng EM xấp xỉ O(S·Q·K), với S thí sinh, Q câu và K nút tích phân.',
     caution: 'Demo dùng dữ liệu mô phỏng. IRT cần đủ phản hồi và giả định mô hình phù hợp; không dùng một ước lượng đơn lẻ để kết luận năng lực hay gian lận.',
     tabId: 6,
@@ -411,7 +411,7 @@ export default function Tab1({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
               >
                 <Shuffle className="w-4 h-4" />
-                <span>Bắt đầu sinh hoán vị</span>
+                <span>Bắt đầu tạo mã đề</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
