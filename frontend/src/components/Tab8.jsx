@@ -11,7 +11,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { permutationCodeBounds } from '../core/examgenCore';
-import { assembleParallelExamsBackend, runPermutationUniformityExperiment } from '../services/api';
+import { runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../services/api';
 
 const LEAN4_CODE = `theorem singleton_prefix_injective {q d : Nat} (hd : d ≤ q) (hd1 : 1 ≤ d)
     (C : List (Perm q))
@@ -37,6 +37,7 @@ export default function Tab8() {
   const runUniformityExperiment = useCallback(async () => {
     setChiLoading(true);
     setChiError('');
+    setChiRes(null);
     try {
       setChiRes(await runPermutationUniformityExperiment({ samples: 9000 }));
     } catch (err) {
@@ -50,7 +51,7 @@ export default function Tab8() {
     setMilpResult(null);
     setMilpError('');
     try {
-      setMilpResult(await assembleParallelExamsBackend(2));
+      setMilpResult(await runParallelAssemblyDemo());
     } catch (err) {
       setMilpError(err.message);
     } finally {
@@ -140,12 +141,12 @@ export default function Tab8() {
             {chiRes.p_value > 0.05
               ? 'Chưa bác bỏ giả thuyết phân bố đều ở mức 5%; kết quả này không chứng minh tính đều.'
               : 'Có bằng chứng mẫu lệch khỏi phân bố đều ở mức 5%; cần điều tra bộ sinh.'}
-            {' '}Seed: <span className="font-mono">{chiRes.seed}</span>. Mỗi trạng thái có tần suất kỳ vọng {chiRes.samples / chiRes.states}.
+            {' '}Nguồn: {chiRes.source === 'browser' ? 'MPP chạy trong trình duyệt' : 'MPP chạy trên backend'}. Seed: <span className="font-mono">{chiRes.seed}</span>. Mỗi trạng thái có tần suất kỳ vọng {chiRes.samples / chiRes.states}.
           </p>}
 
-          <div className="h-48">
+          {chiRes && <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chiRes?.counts || []}>
+              <BarChart data={chiRes.counts}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
                 <XAxis dataKey="permutation" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} />
@@ -153,7 +154,7 @@ export default function Tab8() {
                 <Bar dataKey="observed" name="Số lần xuất hiện" fill="#7C3AED" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </div>}
         </div>
 
         <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
@@ -195,12 +196,12 @@ export default function Tab8() {
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-semibold text-teal-700">Hướng mở rộng 1 (+1.0đ)</span>
+            <span className="text-xs font-semibold text-teal-700">Hướng mở rộng</span>
             <h3 className="font-bold text-sm text-slate-900">
               Lắp ráp đề thi song song tối ưu bằng MILP (van der Linden, 2005)
             </h3>
             <p className="text-xs text-slate-500">
-              Tối ưu minimax sai lệch hàm thông tin TIF trên lưới năng lực θ ∈ &#123;-2, -1, 0, 1, 2&#125; với bộ giải HiGHS.
+              Tối ưu sai lệch lớn nhất của hàm thông tin TIF trên lưới θ ∈ &#123;-2, -1, 0, 1, 2&#125;. Backend dùng bộ giải HiGHS.
             </p>
           </div>
           <button
@@ -210,11 +211,14 @@ export default function Tab8() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${milpLoading ? 'animate-spin' : ''}`} />
-            <span>{milpLoading ? 'Đang giải MILP...' : 'Chạy lắp ráp 2 đề song song'}</span>
+            <span>{milpLoading ? 'Đang lắp ráp…' : 'Chạy lắp ráp 2 đề song song'}</span>
           </button>
         </div>
 
         {milpError && <p role="alert" className="text-red-700">{milpError}</p>}
+        {milpResult?.source === 'browser' && (
+          <p role="status" className="text-sm text-amber-900">API chưa kết nối. Trình duyệt đã vét cạn 216 cách chia trên 12 câu mẫu. Kết nối lại API và bấm chạy để dùng HiGHS trên ngân hàng của backend.</p>
+        )}
         {milpResult && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -224,13 +228,13 @@ export default function Tab8() {
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="text-slate-500">Cận dưới (LB) / Cận trên (UB)</div>
               <div className="font-mono font-semibold text-violet-700 mt-0.5">
-                {milpResult.lower_bound} / {milpResult.upper_bound}
+                {milpResult.lower_bound?.toFixed(6)} / {milpResult.upper_bound?.toFixed(6)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="text-slate-500">MIP Gap (M4)</div>
               <div className="font-mono font-semibold text-teal-700 mt-0.5">
-                {milpResult.mip_gap ?? 0}
+                {milpResult.mip_gap ?? '—'}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -240,6 +244,13 @@ export default function Tab8() {
               </div>
             </div>
           </div>
+        )}
+        {milpResult && (
+          <ul className="space-y-1 text-xs text-slate-700">
+            {milpResult.forms.map((form, index) => (
+              <li key={index}><strong>Đề {index + 1}</strong> · {form.join(', ')}</li>
+            ))}
+          </ul>
         )}
       </div>
 

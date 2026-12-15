@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion } from '../src/services/api.js';
+import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion, runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
 import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/examgenCore.js';
 import { parseUploadedExamFile, printTransparencyReportPDF } from '../src/utils/examExporter.js';
@@ -10,6 +10,24 @@ import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
 
 const csv = text => new File([text], 'responses.csv', { type: 'text/csv' });
 const fixture = name => readFileSync(new URL('../../data/' + name, import.meta.url), 'utf8').trim();
+
+test('MPP experiment still computes all nine states when the API is unavailable', async () => {
+  const online = await runPermutationUniformityExperiment({ samples: 9000, seed: 42 });
+  assert.equal(online.source, 'backend');
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    const offline = await runPermutationUniformityExperiment({ samples: 9000, seed: 42 });
+    assert.equal(offline.source, 'browser');
+    assert.equal(offline.degrees_of_freedom, 8);
+    assert.equal(offline.counts.reduce((sum, entry) => sum + entry.observed, 0), 9000);
+    assert.deepEqual(offline.counts.map(x => x.permutation), online.counts.map(x => x.permutation));
+    assert.ok(offline.p_value >= 0 && offline.p_value <= 1);
+    assert.deepEqual(await runPermutationUniformityExperiment({ samples: 9000, seed: 42 }), offline);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test('observer export reports the supplied measurements and handles a blocked popup', () => {
   let markup;
@@ -145,4 +163,32 @@ test('parallel assembly returns two solved forms', async () => {
   const result = await assembleParallelExamsBackend(2);
   assert.equal(result.forms.length, 2);
   assert.equal(result.forms[0].length, 6);
+});
+
+test('parallel assembly distinguishes the HiGHS result from offline enumeration', async () => {
+  const online = await runParallelAssemblyDemo();
+  assert.equal(online.source, 'backend');
+  assert.match(online.solver, /HiGHS-MILP/);
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    const offline = await runParallelAssemblyDemo();
+    assert.equal(offline.source, 'browser');
+    assert.equal(offline.mip_gap, null);
+    assert.equal(offline.lower_bound, offline.upper_bound);
+    assert.deepEqual(offline.forms.map(form => form.length), [6, 6]);
+    assert.equal(new Set(offline.forms.flat()).size, 12);
+    for (const form of offline.forms) {
+      for (let cell = 1; cell <= 3; cell++) {
+        assert.equal(form.filter(id => id.startsWith('DEMO-' + cell + '-')).length, 2);
+      }
+    }
+    const deviation = Math.max(...offline.tif_by_form.flatMap(row => row.map((value, index) => Math.abs(value - offline.target_tif[index]))));
+    assert.equal(offline.upper_bound, deviation);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({ detail: 'Không đủ câu hỏi.' }), { status: 400 });
+    await assert.rejects(runParallelAssemblyDemo(), /Không đủ câu hỏi/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

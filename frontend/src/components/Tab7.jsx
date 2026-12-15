@@ -5,7 +5,7 @@ import { analyzeWollackCollusion } from '../services/api';
 export default function Tab7({ seatingData = {}, irtData = {} }) {
   const [alpha, setAlpha] = useState(0.01);
   const [correction, setCorrection] = useState('bonferroni');
-  const [analysis, setAnalysis] = useState(null);
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -27,15 +27,19 @@ export default function Tab7({ seatingData = {}, irtData = {} }) {
     return items.length && students.length >= 2 ? { items, students } : null;
   }, [seatingData, irtData]);
 
+  const analysis = result && result.input === input && result.alpha === alpha && result.correction === correction
+    ? result.analysis : null;
+
   const runAnalysis = async () => {
     if (!input) return;
     setLoading(true);
     setError('');
-    setAnalysis(null);
+    setResult(null);
     try {
-      setAnalysis(await analyzeWollackCollusion({
+      const analysis = await analyzeWollackCollusion({
         ...input, alpha, correction, max_chebyshev_dist: 2,
-      }));
+      });
+      setResult({ input, alpha, correction, analysis });
     } catch (err) {
       setError(err.message);
     } finally {

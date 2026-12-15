@@ -1,7 +1,11 @@
 import { parseScoresOrResponsesFile, summarizeResults } from '../core/examgenCore.js';
 import { encodeCsv } from '../utils/csv.js';
+import { runLocalMppExperiment } from '../core/mppExperiment.js';
+import { assembleParallelExamsDemo, assemblyThetaGrid } from '../core/parallelAssemblyDemo.js';
 
 const API_BASE = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+
+class ApiConnectionError extends Error {}
 
 async function request(path, data, { signal = AbortSignal.timeout(90000), pdf = false } = {}) {
   const multipart = data instanceof FormData;
@@ -10,7 +14,15 @@ async function request(path, data, { signal = AbortSignal.timeout(90000), pdf = 
     headers: multipart ? {} : { 'Content-Type': 'application/json' },
     body: multipart ? data : JSON.stringify(data),
   } : {};
-  const res = await fetch(API_BASE + '/api/v1/' + path, { ...options, signal });
+  let res;
+  try {
+    res = await fetch(API_BASE + '/api/v1/' + path, { ...options, signal });
+  } catch (error) {
+    if (error instanceof TypeError || error.name === 'TimeoutError') {
+      throw new ApiConnectionError('Không kết nối được API hoặc yêu cầu đã quá thời gian. Hãy kiểm tra backend và thử lại.', { cause: error });
+    }
+    throw error;
+  }
   if (!res.ok) {
     const { detail } = await res.json().catch(() => ({}));
     const message = Array.isArray(detail) ? detail.map(e => e.msg).join(', ') : detail;
@@ -45,11 +57,19 @@ export function generateParameterizedQuestions(count, seed) {
   return request('questions/import', { generate_param_count: count, seed });
 }
 
-export const runPermutationUniformityExperiment = ({ samples = 9000, seed } = {}) => {
+export async function runPermutationUniformityExperiment({ samples = 9000, seed } = {}) {
   const params = new URLSearchParams({ samples: String(samples) });
   if (seed != null) params.set('seed', String(seed));
-  return request('experiments/permutation-uniformity?' + params.toString());
-};
+  try {
+    const result = await request('experiments/permutation-uniformity?' + params, null, { signal: AbortSignal.timeout(5000) });
+    return { ...result, source: 'backend' };
+  } catch (error) {
+    if (error instanceof ApiConnectionError) {
+      return runLocalMppExperiment({ samples, seed });
+    }
+    throw error;
+  }
+}
 
 export const analyzeWollackCollusion = payload => request('collusion/wollack', payload);
 
@@ -166,6 +186,15 @@ export function assembleParallelExamsBackend(numForms = 2) {
       { topic: 'Lý thuyết Đồ thị', level: 'Thông hiểu', count: 2 },
       { topic: 'Logic & Chứng minh', level: 'Vận dụng', count: 2 },
     ],
-    theta_grid: [-2, -1, 0, 1, 2], pool_limit: 200,
-  });
+    theta_grid: assemblyThetaGrid, pool_limit: 200,
+  }, { signal: AbortSignal.timeout(16000) });
+}
+
+export async function runParallelAssemblyDemo() {
+  try {
+    return { ...await assembleParallelExamsBackend(2), source: 'backend' };
+  } catch (error) {
+    if (error instanceof ApiConnectionError) return assembleParallelExamsDemo();
+    throw error;
+  }
 }

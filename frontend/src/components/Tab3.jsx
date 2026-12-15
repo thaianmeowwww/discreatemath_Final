@@ -317,6 +317,7 @@ export default function Tab3({
               <label className="block font-medium text-slate-700 mb-1">Số mã đề</label>
               <input
                 type="number"
+                aria-label="Số mã đề"
                 min="1"
                 max="24"
                 value={draftCodes}
@@ -328,6 +329,7 @@ export default function Tab3({
               <label className="block font-medium text-slate-700 mb-1">Số câu khác tối thiểu</label>
               <input
                 type="number"
+                aria-label="Số câu khác tối thiểu"
                 min={1}
                 max={totalSelectedQuestions}
                 value={minDistance}
@@ -339,6 +341,7 @@ export default function Tab3({
               <label className="block font-medium text-slate-700 mb-1">Thời gian làm bài</label>
               <input
                 type="number"
+                aria-label="Thời gian làm bài"
                 min="15"
                 max="180"
                 step="5"
