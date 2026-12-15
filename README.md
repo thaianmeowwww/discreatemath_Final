@@ -4,9 +4,6 @@
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![Lean 4](https://img.shields.io/badge/Lean%204-v4.12.0-purple)
 ![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61dafb)
-
-**Học phần:** Toán rời rạc
-**Đề tài 17:** *Sinh đề thi hoán vị và sơ đồ chỗ ngồi chống gian lận*
 ---
 
 ## 1. Tổng quan
