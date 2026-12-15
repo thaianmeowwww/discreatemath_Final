@@ -13,7 +13,12 @@ import {
   Sparkles,
   CheckCircle2,
 } from 'lucide-react';
-import { countDerangements } from '../core/examgenCore';
+
+const countPermutations = (n) => {
+  let total = 1n;
+  for (let value = 2n; value <= BigInt(n); value += 1n) total *= value;
+  return total.toLocaleString('vi-VN');
+};
 
 /* Minh họa thực tế 1: Đổi thứ tự câu hỏi giữa các mã đề để tránh nhìn bài nhau */
 function PracticalShuffleDemo() {
@@ -257,14 +262,26 @@ const USER_SCENARIOS = [
 const DISCRETE_PRACTICAL_NOTES = [
   {
     id: 'trao-de',
-    title: 'Vì sao các mã đề không trùng thứ tự cũ?',
+    title: 'Vì sao các mã đề khác nhau?',
     everydayMeaning:
-      'Khi đảo câu hỏi và đáp án, hệ thống ưu tiên đẩy câu hỏi sang vị trí khác so với bản gốc để đề thi đa dạng hơn.',
+      'Mỗi mã đề là một hoán vị của cùng bộ câu hỏi. Ta đo độ khác nhau bằng khoảng cách Hamming: đếm số vị trí mà hai mã đặt câu hỏi khác nhau. Với cách dịch vòng, các mã được tạo ra có thể khác nhau ở mọi vị trí, nên người ngồi cạnh khó đối chiếu trực tiếp cùng một câu.',
     formula: (
-      <span className="font-mono text-xs sm:text-sm font-semibold text-violet-700">
-        D<sub>n</sub> = (n − 1)(D<sub>n−1</sub> + D<sub>n−2</sub>)
-      </span>
+      <div className="space-y-2 font-mono text-xs sm:text-sm font-semibold text-violet-700">
+        <div>d<sub>H</sub>(π, σ) = số vị trí khác nhau</div>
+        <div>dịch vòng ⇒ d<sub>H</sub> = q</div>
+        <div className="text-[11px] font-medium text-slate-500">D<sub>q</sub> chỉ đếm hoán vị không có điểm cố định</div>
+      </div>
     ),
+    exampleTitle: 'Ví dụ với 4 câu',
+    example: 'Mã A: [1, 2, 3, 4] · Mã B: [2, 3, 4, 1]. Cả 4 vị trí đều khác nhau nên dH(A, B) = 4.',
+    steps: [
+      'Dùng Fisher–Yates tạo một thứ tự cơ sở ngẫu nhiên.',
+      'Dịch vòng thứ tự đó để tạo các mã tiếp theo.',
+      'Tính khoảng cách từng cặp trước khi đưa mã vào sử dụng.',
+    ],
+    guarantee: 'Với k ≤ q mã dịch vòng, mọi cặp mã khác nhau ở cả q vị trí.',
+    complexity: 'Tạo k mã cần O(kq) phép xử lý.',
+    caution: 'Các mã khác nhau từng đôi không có nghĩa mỗi mã đều là derangement của thứ tự gốc. Nếu cần cấm mọi câu đứng nguyên chỗ, phải dùng bộ sinh mất thứ tự MPP hoặc lấy mẫu loại bỏ.',
     tabId: 3,
     cta: 'Thử tráo mã đề',
   },
@@ -272,12 +289,24 @@ const DISCRETE_PRACTICAL_NOTES = [
     id: 'xep-cho',
     title: 'Vì sao ghế gần nhau được phân mã đề khác nhau?',
     everydayMeaning:
-      'Phòng thi giống như một lưới bàn ghế. Hệ thống tính toán để các chỗ ngồi sát nhau hạn chế nhận cùng một mã đề.',
+      'Mỗi ghế là một đỉnh của đồ thị. Ta nối hai đỉnh khi khoảng cách Chebyshev giữa hai ghế không quá bán kính xung đột ρ. Tô màu đồ thị sao cho hai đỉnh có cạnh nối không cùng màu; sau đó đổi mỗi màu thành một mã đề.',
     formula: (
-      <span className="font-mono text-xs sm:text-sm font-semibold text-teal-700">
-        Mã đề tối thiểu gợi ý ≥ (r + 1)<sup>2</sup>
-      </span>
+      <div className="space-y-2 font-mono text-xs sm:text-sm font-semibold text-teal-700">
+        <div>uv ∈ E ⇔ max(|Δhàng|, |Δcột|) ≤ ρ</div>
+        <div>lưới đầy đủ: χ(G) = min(R,ρ+1)min(C,ρ+1)</div>
+        <div className="text-[11px] font-medium text-slate-500">nếu R,C ≥ ρ+1 thì χ(G) = (ρ+1)²</div>
+      </div>
     ),
+    exampleTitle: 'Ví dụ với phòng 2 × 2',
+    example: 'Khi ρ = 1, cả bốn ghế đều kề nhau. Chúng tạo thành một clique K₄ nên cần ít nhất bốn mã đề khác nhau.',
+    steps: [
+      'Dựng đồ thị từ các ghế còn sử dụng; bỏ ghế hỏng khỏi tập đỉnh.',
+      'DSATUR chọn ghế có nhiều màu hàng xóm nhất rồi gán màu hợp lệ ít dùng nhất.',
+      'Kiểm tra lại mọi cạnh để chắc chắn hai ghế xung đột không trùng mã.',
+    ],
+    guarantee: 'Thuật toán xác nhận phương án hợp lệ trước khi trả sơ đồ. Clique tạo cận dưới cho số màu cần thiết.',
+    complexity: 'Dựng đồ thị hiện tại O(|V|²); DSATUR là heuristic, không luôn tìm số màu tối thiểu.',
+    caution: 'Công thức đóng áp dụng cho lưới chữ nhật đầy đủ. Với ghế hỏng hoặc lối đi, cần giải trên đồ thị thực tế; không mặc định số màu heuristic là tối ưu.',
     tabId: 4,
     cta: 'Thử xếp chỗ',
   },
@@ -285,12 +314,24 @@ const DISCRETE_PRACTICAL_NOTES = [
     id: 'phan-tich',
     title: 'Hệ thống đánh giá độ khó và kết quả thế nào?',
     everydayMeaning:
-      'Dựa trên tỷ lệ làm đúng và mức độ phân hóa của từng câu hỏi, hệ thống ước lượng năng lực để giáo viên và người học dễ theo dõi.',
+      'CTT tóm tắt điểm và tỷ lệ đúng. IRT 2PL đi thêm một bước: xác suất trả lời đúng phụ thuộc vào năng lực θ của người làm, độ phân biệt a và độ khó b của câu hỏi. Các tham số được ước lượng từ cả ma trận câu trả lời, không chỉ một điểm tổng.',
     formula: (
-      <span className="font-mono text-xs sm:text-sm font-semibold text-sky-700">
-        P(θ) = 1 / [1 + e<sup>−a(θ − b)</sup>] (2PL-IRT)
-      </span>
+      <div className="space-y-2 font-mono text-xs sm:text-sm font-semibold text-sky-700">
+        <div>P(U = 1 | θ,a,b) = 1 / (1 + e<sup>−a(θ−b)</sup>)</div>
+        <div>a &gt; 0 · θ tăng ⇒ xác suất đúng tăng</div>
+        <div className="text-[11px] font-medium text-slate-500">b là độ khó; a là độ phân biệt</div>
+      </div>
     ),
+    exampleTitle: 'Ví dụ với một câu hỏi',
+    example: 'Nếu a = 1,2 và b = 0,5 thì người có θ = 0 có xác suất đúng xấp xỉ 35%; người có θ = 1 xấp xỉ 65%. Đây là xác suất theo mô hình, không phải dự đoán chắc chắn cho từng cá nhân.',
+    steps: [
+      'Chấm từng câu thành đúng/sai và lập ma trận phản hồi.',
+      'EM ước lượng tham số câu hỏi từ phân bố năng lực tiềm ẩn.',
+      'Tính điểm năng lực và xem cùng tỷ lệ đúng, độ tin cậy, cỡ mẫu.',
+    ],
+    guarantee: 'Kết quả cho biết mức phù hợp theo mô hình 2PL và dữ liệu đã nạp; cần xem hội tụ và chất lượng câu hỏi.',
+    complexity: 'Mỗi vòng EM xấp xỉ O(S·Q·K), với S thí sinh, Q câu và K nút tích phân.',
+    caution: 'Demo dùng dữ liệu mô phỏng. IRT cần đủ phản hồi và giả định mô hình phù hợp; không dùng một ước lượng đơn lẻ để kết luận năng lực hay gian lận.',
     tabId: 6,
     cta: 'Xem phân tích điểm',
   },
@@ -316,6 +357,7 @@ export default function Tab1({
   const codeCount = Array.isArray(examData?.codes) ? examData.codes.length : numCodes;
   const studentCount = Array.isArray(allStudents) ? allStudents.length : 0;
   const roomCount = Array.isArray(roomList) ? roomList.length : 0;
+  const permutationSpace = qCount > 0 && qCount <= 10 ? countPermutations(qCount) : null;
 
   const note =
     DISCRETE_PRACTICAL_NOTES.find((item) => item.id === selectedNoteId) ||
@@ -531,11 +573,9 @@ export default function Tab1({
               </h3>
             </div>
             <div className="text-xs bg-white/15 px-3.5 py-2 rounded-2xl">
-              Số cách đảo ước tính:{' '}
+              Số thứ tự câu có thể có:{' '}
               <b className="font-mono">
-                {qCount > 0 && qCount <= 10
-                  ? `${Number(countDerangements(qCount) ?? 0).toLocaleString('vi-VN')} cách`
-                  : 'Rất nhiều'}
+                {permutationSpace ? `${permutationSpace} (q!)` : 'Rất nhiều'}
               </b>
             </div>
           </div>
@@ -561,15 +601,41 @@ export default function Tab1({
               })}
             </div>
 
-            <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              <div className="lg:col-span-8 space-y-2">
+            <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-8 space-y-4">
                 <h4 className="text-base font-bold text-slate-900">{note.title}</h4>
                 <p className="text-xs sm:text-sm text-slate-700">{note.everydayMeaning}</p>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-white border border-slate-200/80 p-4">
+                    <h5 className="text-xs font-bold text-slate-900 mb-2">{note.exampleTitle}</h5>
+                    <p className="text-xs sm:text-sm text-slate-600">{note.example}</p>
+                  </div>
+                  <div className="rounded-xl bg-white border border-slate-200/80 p-4">
+                    <h5 className="text-xs font-bold text-slate-900 mb-2">Các bước của thuật toán</h5>
+                    <ol className="space-y-1.5 text-xs sm:text-sm text-slate-600 list-decimal pl-4">
+                      {note.steps.map((step) => <li key={step}>{step}</li>)}
+                    </ol>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-teal-50/70 border border-teal-100 p-4">
+                    <h5 className="text-xs font-bold text-teal-900 mb-1">Điều được bảo đảm</h5>
+                    <p className="text-xs sm:text-sm text-teal-900/90">{note.guarantee}</p>
+                  </div>
+                  <div className="rounded-xl bg-amber-50/80 border border-amber-100 p-4">
+                    <h5 className="text-xs font-bold text-amber-900 mb-1">Giới hạn cần nhớ</h5>
+                    <p className="text-xs sm:text-sm text-amber-900/90">{note.caution}</p>
+                  </div>
+                </div>
               </div>
 
-              <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 space-y-3">
+              <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200/80 space-y-3 lg:sticky lg:top-4">
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
                   {note.formula}
+                </div>
+                <div className="rounded-xl bg-violet-50/70 border border-violet-100 p-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Độ phức tạp</div>
+                  <p className="text-xs sm:text-sm text-slate-700 mt-1">{note.complexity}</p>
                 </div>
                 <button
                   type="button"
