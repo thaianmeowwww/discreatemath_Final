@@ -31,17 +31,22 @@ def detect_collusion_pairs(
             q = len(key)
             if q == 0:
                 continue
-            wrong_matches = sum(1 for a, b, k in zip(ans1, ans2, key) if a != k and a == b)
+            if not len(ans1) == len(ans2) == len(s2["key"]) == q:
+                raise ValueError("Độ dài phiếu và khóa đáp án không khớp.")
+            wrong_matches = sum(
+                1 for a, b, k1, k2 in zip(ans1, ans2, key, s2["key"])
+                if a == b and a != k1 and b != k2
+            )
             expected = q * (1.0 / 9.0)
             std = math.sqrt(q * (1.0 / 9.0) * (8.0 / 9.0))
-            z_score = round((wrong_matches - expected) / max(std, 1e-6), 2)
-            if z_score >= z_threshold:
+            z_score = (wrong_matches - expected) / std
+            if z_score > z_threshold:
                 flagged.append({
                     "student_1": s1["id"],
                     "student_2": s2["id"],
                     "chebyshev_dist": dist,
                     "wrong_matches": wrong_matches,
-                    "z_score": z_score,
+                    "z_score": round(z_score, 4),
                     "status": "NGHI_VAN_SAO_CHEP",
                 })
     return flagged

@@ -1,40 +1,68 @@
-# Kết quả thực nghiệm tự động ExamGen (SEED = 20261217)
+# Thực nghiệm ExamGen · seed 42
 
-## N1. Quy mô & Tốc độ sinh 24 mã đề (60 câu, 30 lần lặp)
-- Ngân hàng câu hỏi: **3000** câu
-- Sinh 24 mã đề (d_min = 60): **Median = 2.836 ms | IQR = 0.03 ms** (Mục tiêu < 10.000 ms)
+## N1. Sinh đề theo ma trận và chấm phiếu
 
-## N2. Kiểm định Chi-bình phương tính đều
-- Fisher-Yates (q=4, 24.000 mẫu): chi2 = **35.188** (df = 23)
-- MPP Derangement (q=4, 9.000 mẫu): chi2 = **2.706** (df = 8)
-- Lấy mẫu loại bỏ q=4: trung bình **2.715** lần thử (lý thuyết: 2.667)
+3000 câu, 24 mã × 60 câu. Trung vị 17.521 ms, IQR 7.189 ms, tối đa 36.617 ms. Chấm đúng 500/500 phiếu mô phỏng.
 
-## N3. Bảng cỡ mã hoán vị so với cận GV và Singleton
-| q | d | Cận dưới GV | Cỡ mã tìm được | Cận trên Singleton |
+## N2. 100.000 mẫu cho mỗi bộ sinh và mỗi q
+
+Fisher–Yates q = 8 gộp 3 hoán vị liên tiếp để tần suất kỳ vọng đạt ít nhất 5. MPP q = 2 có một kết quả.
+
+|q|Bộ sinh|Số trạng thái|Cỡ nhóm|χ²|p|
+|---:|---|---:|---:|---:|---:|
+|2|fisher_yates_shuffle|2|1|1.8318|0.175910|
+|2|martinez_derangement|1|1|—|—|
+|3|fisher_yates_shuffle|6|1|3.1352|0.679151|
+|3|martinez_derangement|2|1|1.8318|0.175910|
+|4|fisher_yates_shuffle|24|1|18.5245|0.728452|
+|4|martinez_derangement|9|1|6.3309|0.610223|
+|5|fisher_yates_shuffle|120|1|127.7432|0.275455|
+|5|martinez_derangement|44|1|28.5018|0.956403|
+|6|fisher_yates_shuffle|720|1|705.3488|0.634834|
+|6|martinez_derangement|265|1|231.5966|0.925499|
+|7|fisher_yates_shuffle|5040|1|5017.7744|0.581248|
+|7|martinez_derangement|1854|1|1829.6151|0.646095|
+|8|fisher_yates_shuffle|40320|3|13615.5776|0.140867|
+|8|martinez_derangement|14833|1|14669.7698|0.826778|
+
+## N3. Kích thước mã (giới hạn tìm kiếm 60 mã)
+
+|q|d|GV|Tìm được|Singleton|
 |---:|---:|---:|---:|---:|
-| 5 | 4 | 4 | 13 | 20 |
-| 5 | 5 | 2 | 5 | 5 |
-| 6 | 4 | 13 | 41 | 120 |
-| 6 | 5 | 4 | 12 | 30 |
-| 6 | 6 | 2 | 6 | 6 |
-| 8 | 6 | 13 | 50 | 336 |
-| 8 | 8 | 2 | 8 | 8 |
-| 10 | 8 | 13 | 53 | 720 |
-| 10 | 10 | 2 | 10 | 10 |
-| 12 | 10 | 13 | 57 | 1320 |
-| 12 | 12 | 2 | 12 | 12 |
+|5|4|4|10|20|
+|5|5|2|5|5|
+|6|4|13|37|120|
+|6|5|4|14|30|
+|6|6|2|6|6|
+|8|6|13|51|336|
+|8|8|2|8|8|
+|10|8|13|52|720|
+|10|10|2|10|10|
+|12|10|13|57|1320|
+|12|12|2|12|12|
 
-## N4. IRT 2PL (RMSE giảm theo cỡ mẫu M)
-| Cỡ mẫu M | RMSE(a) | RMSE(b) | Thời gian (s) |
-|---:|---:|---:|---:|
-| 500 | 0.1568 | 0.1338 | 1.06 |
-| 1000 | 0.1208 | 0.1176 | 1.83 |
-| 2000 | 0.0845 | 0.0915 | 3.6 |
+## N4. IRT 2PL
 
-## Mở rộng 1: Lắp ráp đề song song MILP (van der Linden, 2005)
-- Bộ giải: **HiGHS-MILP (van der Linden, 2005)**
-- Sai lệch TIF cực đại (UB): **0.044127** | LB: **0.044127** | Gap: **0.0**
+|S × q|RMSE a|RMSE b|RMSE θ|Số vòng EM|Hội tụ|
+|---|---:|---:|---:|---:|---|
+|500 × 60|0.1647533|0.1925936|0.3023959|111|True|
+|1000 × 60|0.0957690|0.1152509|0.2856091|158|True|
+|2000 × 60|0.0778923|0.0835875|0.2808177|146|True|
 
-## Mở rộng 2: Chỉ số sao chép omega (Wollack, 1997) – Tỷ lệ báo động giả dưới H0
-- Phòng 4x5, 20 lần lặp, alpha = 0.01 (Bonferroni)
-- Tổng cạnh kiểm định: 1100 | Edge FPR: **0.0** | FWER: **0.0**
+EM toàn bộ dữ liệu, 30 lần. Trung vị 0.3267 s, IQR 0.0336 s.
+
+Đối chứng MAP cùng lưới và dung sai hội tụ 1e-7. Ngưỡng tuyệt đối 0,001.
+
+|Lưới|Tham số|RMSE|Sai lệch lớn nhất|Đạt|
+|---|---|---:|---:|---|
+|gh21|a|0.000000153|0.000000447|True|
+|gh21|b|0.000000301|0.000000418|True|
+|gh21|θ|0.000000709|0.000002977|True|
+|normal61|a|0.000000130|0.000000755|True|
+|normal61|b|0.000001741|0.000001800|True|
+|normal61|θ|0.000002298|0.000004937|True|
+
+## Mở rộng
+
+- HiGHS-MILP (van der Linden, 2005), sai lệch TIF tối đa 0.174843.
+- Wollack, 20 phòng 4 × 5, FPR 0.0, FWER 0.0.
