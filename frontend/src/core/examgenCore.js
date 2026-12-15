@@ -489,6 +489,25 @@ export function generateExamCodes(baseQuestions = [], numCodes = 6, targetD = nu
   };
 }
 
+export function largestSeatClique(rows, cols, brokenSet, radius) {
+  let maxClique = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      let blockActive = 0;
+      for (let dr = 0; dr <= radius; dr++) {
+        for (let dc = 0; dc <= radius; dc++) {
+          if (r + dr < rows && c + dc < cols && !brokenSet.has(`${r + dr}-${c + dc}`)) {
+            blockActive++;
+          }
+        }
+      }
+      if (blockActive > maxClique) maxClique = blockActive;
+    }
+  }
+
+  return maxClique;
+}
+
 export function solveKingGraphSeating(
   rows = 5,
   cols = 8,
@@ -522,6 +541,7 @@ export function solveKingGraphSeating(
 
   const side = radius + 1;
   const paletteSize = numCodes ?? side ** 2;
+  const maxClique = plan?.lower_bound_clique ?? largestSeatClique(rows, cols, brokenSet, radius);
   let colors = { ...plan?.seat_assignments };
   const uncolored = new Set(activeNodes.map((n) => n.key));
 
@@ -583,7 +603,10 @@ export function solveKingGraphSeating(
     }
   }
   if (activeNodes.some(({key}) => !Number.isInteger(colors[key]) || colors[key] < 1 || colors[key] > paletteSize)) {
-    return { feasible: false, error: 'Không đủ mã đề để xếp chỗ. Hãy tăng số mã hoặc giảm bán kính.',
+    const error = paletteSize < maxClique
+      ? 'Cần ít nhất ' + maxClique + ' mã đề để tránh xung đột.'
+      : 'DSATUR chưa tìm được cách xếp hợp lệ. Hãy tăng số mã hoặc giảm bán kính.';
+    return { feasible: false, error, maxClique,
       colors: {}, colorCounts: {}, chromaticUsed: 0, roster: [], activeCount: activeNodes.length };
   }
   const chromaticUsed = new Set(Object.values(colors)).size;
@@ -604,21 +627,6 @@ export function solveKingGraphSeating(
   });
 
   const acr = totalEdges > 0 ? Number(((conflictEdges / totalEdges) * 100).toFixed(2)) : 0;
-
-  let maxClique = plan?.lower_bound_clique ?? 1;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      let blockActive = 0;
-      for (let dr = 0; dr <= radius; dr++) {
-        for (let dc = 0; dc <= radius; dc++) {
-          if (r + dr < rows && c + dc < cols && !brokenSet.has(`${r + dr}-${c + dc}`)) {
-            blockActive++;
-          }
-        }
-      }
-      if (blockActive > maxClique) maxClique = blockActive;
-    }
-  }
 
   const roster = (customStudents.length ? activeNodes.slice(0, customStudents.length) : activeNodes).map((node, idx) => {
     const codeNum = colors[node.key] || 1;
@@ -642,7 +650,7 @@ export function solveKingGraphSeating(
     colorCounts,
     chromaticUsed,
     maxClique,
-    isOptimalCertified: chromaticUsed > 0 && chromaticUsed === maxClique,
+    isOptimalCertified: conflictEdges === 0 && chromaticUsed > 0 && chromaticUsed === maxClique,
     acr,
     activeCount: activeNodes.length,
     totalEdges,

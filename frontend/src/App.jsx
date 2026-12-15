@@ -9,12 +9,13 @@ import {
 } from './data/discreteMathDemoData';
 import {
   generateExamCodes,
+  largestSeatClique,
   solveKingGraphSeating,
   simulateAndAnalyzeIRT,
   parseStudentListFile,
   screenWrongAnswerMatches,
 } from './core/examgenCore';
-import { analyzeFile, checkBackendHealth, fetchExam, fetchOptimizedSeating, fetchQuestionBank } from './services/api';
+import { analyzeFile, checkBackendHealth, fetchExam, fetchOptimizedSeating, fetchQuestionBank, downloadGradingTemplate } from './services/api';
 const Tab1 = lazy(() => import('./components/Tab1'));
 const Tab2 = lazy(() => import('./components/Tab2'));
 const Tab3 = lazy(() => import('./components/Tab3'));
@@ -55,8 +56,6 @@ export default function App() {
   );
 }
 
-const firstDemoRoom = DISCRETE_MATH_ROOMS[0];
-
 function normalRoom(roomId, count = 0) {
   const cols = Math.min(30, Math.max(6, Math.ceil(Math.sqrt(count))));
   return { roomId, roomName: 'Phòng ' + roomId, rows: Math.min(30, Math.max(5, Math.ceil(count / cols))),
@@ -64,7 +63,6 @@ function normalRoom(roomId, count = 0) {
 }
 
 function ExamWorkspace({ isDemo, active, switchMode }) {
-  const initialRoom = isDemo ? firstDemoRoom : normalRoom('P01');
   const [activeTab, setActiveTab] = useState(1);
   const [activeRole, setActiveRole] = useState('lecturer');
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
@@ -168,10 +166,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [], radius: 1 });
       setAllStudents(demo40);
       setSelectedRoomId('P01');
-      setRows(5);
-      setCols(8);
-      setRadius(1);
-      setBroken(new Set());
+      setRoomOverrides(new Map());
       setIrtData(simulateAndAnalyzeIRT(40, baseQuestions, demo40));
       setImportStatus('Đã kích hoạt 40 chỗ (1 phòng 5×8)');
     } else if (mode === '200students') {
@@ -183,10 +178,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       setDemoRoomOverride({ rows: 5, cols: 8, brokenSeats: [], radius: 1 });
       setAllStudents(demo200);
       setSelectedRoomId('P01');
-      setRows(5);
-      setCols(8);
-      setRadius(1);
-      setBroken(new Set());
+      setRoomOverrides(new Map());
       setIrtData(simulateAndAnalyzeIRT(200, baseQuestions, demo200));
       setImportStatus('Đã kích hoạt 200 thí sinh (5 phòng × 40 chỗ)');
     }
@@ -226,10 +218,25 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     [roomList, selectedRoomId]
   );
 
-  const [rows, setRows] = useState(initialRoom.rows);
-  const [cols, setCols] = useState(initialRoom.cols);
-  const [radius, setRadius] = useState(initialRoom.radius);
-  const [broken, setBroken] = useState(() => new Set(initialRoom.brokenSeats));
+  const [roomOverrides, setRoomOverrides] = useState(() => new Map());
+  const { rows, cols, radius, brokenSeats } = roomOverrides.get(currentRoom.roomId) ?? currentRoom;
+  const broken = useMemo(() => new Set(brokenSeats), [brokenSeats]);
+
+  function updateRoom(changes) {
+    setRoomOverrides(previous => {
+      const next = new Map(previous);
+      next.set(currentRoom.roomId, { ...(previous.get(currentRoom.roomId) ?? currentRoom), ...changes });
+      return next;
+    });
+  }
+
+  function resetCurrentRoom() {
+    setRoomOverrides(previous => {
+      const next = new Map(previous);
+      next.delete(currentRoom.roomId);
+      return next;
+    });
+  }
 
   const roomStudents = useMemo(() => {
     const matched = allStudents.filter((s) => s.roomId === selectedRoomId);
@@ -266,7 +273,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     const empty = { roster: [], colors: {}, colorCounts: {}, activeCount: rows * cols - broken.size };
     if (examData.pending) return { ...empty, error: 'Hãy tạo mã đề trước khi xếp chỗ.' };
     if (useServer && !current) return { ...empty, error: 'Đang xếp chỗ…' };
-    if (current?.error) return { ...empty, error: current.error };
+    if (current?.error) return { ...empty, error: current.error, maxClique: largestSeatClique(rows, cols, broken, radius) };
     if (!empty.activeCount) return { ...empty, error: 'Phòng không còn ghế hoạt động.' };
     const result = solveKingGraphSeating(rows, cols, radius, broken, roomStudents, numCodes, current?.plan);
     return { ...result, roster: roomStudents.length ? result.roster : [], local: !useServer,
@@ -331,10 +338,6 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     const target = roomList.find((r) => r.roomId === roomId);
     if (!target) return;
     setSelectedRoomId(roomId);
-    setRows(target.rows);
-    setCols(target.cols);
-    setRadius(target.radius);
-    setBroken(new Set(target.brokenSeats || []));
   };
 
   const handleLockBaseExam = (questions, newSubject, matrixCells) => {
@@ -388,12 +391,12 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         const firstRoom = parsedStudents[0].roomId || selectedRoomId;
         setSelectedRoomId(firstRoom);
 
-        const count = parsedStudents.filter(student => student.roomId === firstRoom).length;
-        const layout = normalRoom(firstRoom, count);
-        setRows(layout.rows);
-        setCols(layout.cols);
-        setRadius(layout.radius);
-        setBroken(new Set());
+        if (isDemo) {
+          const count = parsedStudents.filter(student => student.roomId === firstRoom).length;
+          const {rows, cols, radius, brokenSeats} = normalRoom(firstRoom, count);
+          setDemoRoomOverride({rows, cols, radius, brokenSeats});
+          setRoomOverrides(new Map());
+        }
 
         setIrtData({ students: [], itemStats: [] });
         setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
@@ -424,14 +427,13 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         );
         const firstRoom = roster[0].roomId;
         const count = roster.filter(student => student.roomId === firstRoom).length;
-        const layout = normalRoom(firstRoom, count);
+        const {rows, cols, radius, brokenSeats} = normalRoom(firstRoom, count);
         setAllStudents(roster);
         setSelectedRoomId(firstRoom);
-        setRows(layout.rows);
-        setCols(layout.cols);
-        setRadius(layout.radius);
-        setBroken(new Set());
-        if (isDemo) setDemoRoomOverride(layout);
+        if (isDemo) {
+          setDemoRoomOverride({rows, cols, radius, brokenSeats});
+          setRoomOverrides(new Map());
+        }
       }
       setIrtData(data);
       setGradeSample(false);
@@ -454,11 +456,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     setAllStudents(DISCRETE_MATH_STUDENTS);
     setSelectedRoomId('P01');
 
-    const r0 = DISCRETE_MATH_ROOMS[0];
-    setRows(r0.rows);
-    setCols(r0.cols);
-    setRadius(r0.radius);
-    setBroken(new Set(r0.brokenSeats));
+    setRoomOverrides(new Map());
 
     setNumCodes(6);
     setExamData(
@@ -728,11 +726,30 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             <p className="text-sm text-slate-600">
               {questionBank.length} câu trong ngân hàng · {allStudents.length} thí sinh · {examData.pending ? 'Chưa tạo đề' : numCodes + ' mã đề'}
             </p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => navigateToTab(2)} className="rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white cursor-pointer">Nhập câu hỏi</button>
-              <button type="button" onClick={() => setDataMenuOpen(true)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold cursor-pointer">Nhập danh sách thí sinh</button>
-              {examData.examId && <button type="button" onClick={() => navigateToTab(4)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold cursor-pointer">Xếp chỗ</button>}
-            </div>
+            <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
+              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><h3 className="text-sm font-semibold">1. Nhập câu hỏi</h3><p className="text-xs text-slate-600">{questionBank.length ? questionBank.length + ' câu trong ngân hàng' : 'Chưa có câu hỏi đã nhập'}</p></div>
+                <button type="button" onClick={() => navigateToTab(2)} className="px-3 py-2 text-sm font-semibold text-violet-800">Mở ngân hàng câu hỏi</button>
+              </li>
+              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><h3 className="text-sm font-semibold">2. Tạo mã đề</h3><p className="text-xs text-slate-600">{examData.pending ? (baseQuestions.length ? 'Đã chọn ' + baseQuestions.length + ' câu' : 'Chọn ma trận trong ngân hàng câu hỏi') : numCodes + ' mã đề đã tạo'}</p></div>
+                <button type="button" disabled={!baseQuestions.length} onClick={() => navigateToTab(3)} className="px-3 py-2 text-sm font-semibold text-violet-800 disabled:text-slate-400">Mở phần sinh mã</button>
+              </li>
+              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><h3 className="text-sm font-semibold">3. Nhập thí sinh và xếp chỗ</h3><p className="text-xs text-slate-600">{allStudents.length} thí sinh đã nhập</p></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="px-3 py-2 text-sm font-semibold text-violet-800 cursor-pointer">Tải danh sách thí sinh<input type="file" accept=".csv,.txt,.json" onChange={handleUploadStudentFile} className="sr-only" /></label>
+                  <button type="button" disabled={examData.pending} onClick={() => navigateToTab(4)} className="px-3 py-2 text-sm font-semibold text-violet-800 disabled:text-slate-400">Mở sơ đồ ghế</button>
+                </div>
+              </li>
+              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><h3 className="text-sm font-semibold">4. Chấm bài và xem kết quả</h3><p className="text-xs text-slate-600">{irtData.students.length ? 'Đã có kết quả cho ' + irtData.students.length + ' thí sinh' : 'Nhập điểm tổng hoặc phiếu theo mã đề'}</p></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {examData.examId && <button type="button" onClick={() => downloadGradingTemplate(examData, seatingData.unseated ? [] : seatingData.roster)} className="px-3 py-2 text-sm font-semibold text-violet-800">Tải mẫu CSV chấm bài</button>}
+                  <label className="px-3 py-2 text-sm font-semibold text-violet-800 cursor-pointer">Tải bảng điểm<input type="file" accept=".csv,.txt,.json" onChange={handleUploadScoresFile} className="sr-only" /></label>
+                </div>
+              </li>
+            </ol>
             <form onSubmit={handleOpenSavedExam} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4">
               <label className="grid gap-1 text-sm">ID kỳ thi trên đề hoặc mẫu CSV
                 <input required pattern="[a-f0-9]{64}" maxLength="64" value={savedExamId}
@@ -778,13 +795,14 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         {activeTab === 4 && (
           <Tab4
             rows={rows}
-            setRows={setRows}
+            setRows={rows => updateRoom({ rows })}
             cols={cols}
-            setCols={setCols}
+            setCols={cols => updateRoom({ cols })}
             radius={radius}
-            setRadius={setRadius}
+            setRadius={radius => updateRoom({ radius })}
             broken={broken}
-            setBroken={setBroken}
+            setBroken={seats => updateRoom({ brokenSeats: [...seats] })}
+            onResetRoom={resetCurrentRoom}
             seatingData={seatingData}
             roomName={currentRoom.roomName}
             suspectedIds={suspectedIds}

@@ -2,7 +2,7 @@
 Mô-đun xếp sơ đồ chỗ ngồi chống gian lận trên Đồ thị vua tổng quát (T5):
 - Phép tô tường minh đạt đúng sắc số (r + 1)^2 trên lưới đầy đủ.
 - Thuật toán DSATUR cân bằng cho phòng thi có ghế hỏng / lối đi.
-- Thuật toán Bron–Kerbosch có chọn trục tìm clique cực đại làm cận dưới chứng nhận tối ưu (M4).
+- Đếm ghế trong các khối Chebyshev để tìm clique lớn nhất (M4).
 """
 
 from typing import Dict, List, Set, Tuple
@@ -104,6 +104,20 @@ def _skew(counts: Dict[int, int]) -> int:
     return max(counts.values()) - min(counts.values())
 
 
+def largest_seat_clique(
+    rows: int, cols: int, broken_seats: Set[Tuple[int, int]], radius: int,
+) -> int:
+    """Every clique fits in a block of at most (radius + 1) seats per axis."""
+    height = min(rows, radius + 1)
+    width = min(cols, radius + 1)
+    return max((
+        sum((r, c) not in broken_seats
+            for r in range(top, top + height) for c in range(left, left + width))
+        for top in range(rows - height + 1)
+        for left in range(cols - width + 1)
+    ), default=0)
+
+
 def solve_balanced_dsatur(
     rows: int,
     cols: int,
@@ -121,7 +135,7 @@ def solve_balanced_dsatur(
     adj = build_kings_graph(rows, cols, broken_seats, radius)
     if not adj:
         raise ValueError("Không có ghế hoạt động.")
-    clique_lb = find_max_clique_bron_kerbosch(adj)
+    clique_lb = largest_seat_clique(rows, cols, broken_seats, radius)
     if num_codes < clique_lb:
         raise ValueError(f"Cần ít nhất {clique_lb} mã đề để tránh xung đột.")
     uncolored = set(adj.keys())
@@ -183,7 +197,7 @@ def solve_balanced_dsatur(
         "max_min_skew": _skew(color_counts),
         "balanced": _skew(color_counts) <= 1,
         "used_colors": used_colors_count,
-        "is_certified_optimal": (acr == 0.0 and used_colors_count <= clique_lb),
+        "is_certified_optimal": used_colors_count == clique_lb,
         "color_counts": color_counts,
         "seat_assignments": formatted_colors,
     }

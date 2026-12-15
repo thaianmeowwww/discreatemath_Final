@@ -83,6 +83,19 @@ test('seating honors all four codes and rejects a palette of three', async () =>
   await assert.rejects(fetchOptimizedSeating(2, 2, new Set(), 3, 1));
 });
 
+test('room with missing seats has the same exact clique locally and on the API', async () => {
+  const missing = new Set(['0-0', '0-2', '1-1', '2-0', '2-2']);
+  const plan = await fetchOptimizedSeating(3, 3, missing, 2, 1);
+  const local = solveKingGraphSeating(3, 3, 1, missing, [], 2);
+  assert.equal(plan.lower_bound_clique, 2);
+  assert.equal(local.maxClique, 2);
+  assert.equal(plan.is_certified_optimal, true);
+  assert.equal(local.isOptimalCertified, true);
+  const insufficient = solveKingGraphSeating(3, 3, 1, missing, [], 1);
+  assert.equal(insufficient.maxClique, 2);
+  assert.match(insufficient.error, /ít nhất 2 mã/);
+});
+
 test('binary and score-only imports never manufacture choices or item statistics', async () => {
   const text = 'sbd,responses\nA,1110\nB,0011\nC,1100\nD,0111';
   const data = await analyzeFile(csv(text), null, Array(4).fill({}), []);

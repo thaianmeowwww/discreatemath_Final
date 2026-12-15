@@ -16,7 +16,7 @@ Hệ thống giải quyết quy trình tổ chức thi trắc nghiệm quy mô l
   - Tạo $k$ mã đề đôi một mất thứ tự ($d_H = q$) bằng **Hình vuông Latin** và xây dựng mã hoán vị $(q, d)$-PA bằng thuật toán tham lam ngẫu nhiên, đối chiếu với cận dưới **Gilbert–Varshamov** và cận trên **Singleton** $q!/(d-1)!$.
 - **Tô màu sơ đồ phòng thi chống gian lận:**
   - Phép tô tường minh đạt đúng sắc số $\chi(G_r) = (r+1)^2$ trên lưới đầy đủ với khoảng cách Chebyshev $r$.
-  - Thuật toán **DSATUR** cân bằng số lượng mã đề cho phòng thi có ghế hỏng/lối đi. **Bron–Kerbosch** tìm clique cực đại trên đồ thị nhỏ; với đồ thị lớn, chương trình dùng clique tìm được trong lân cận để làm cận dưới hợp lệ, không khẳng định đó là clique cực đại toàn cục.
+  - Thuật toán **DSATUR** cân bằng số lượng mã đề cho phòng thi có ghế hỏng/lối đi. Đếm ghế hoạt động trong từng khối Chebyshev cạnh tối đa r+1 để tìm chính xác clique lớn nhất. Mỗi clique nằm trọn trong một khối như vậy và mọi cặp ghế trong khối đều xung đột.
 - **Xuất đề, phân tích CTT/IRT 2PL:**
   - Xuất đề thi, đáp án và phiếu trả lời câu hỏi .
   - Chấm bài tự động từ tệp quét CSV, thống kê cổ điển (CTT) và ước lượng tham số câu hỏi $(a_i, b_i)$ cùng năng lực thí sinh $\theta_j$ theo mô hình **IRT 2PL** bằng **MML-EM (Bock & Aitkin, 1981)** và **Newton–Raphson + Armijo line search**.
@@ -54,7 +54,7 @@ Mở URL Vite in trong terminal. API có tài liệu tương tác tại `http://
 discreatemath_Final/
 ├── core/                        # Tầng 1: Thư viện lõi thuật toán tự cài đặt 100%
 │   ├── permutations.py          # Fisher-Yates, MPP Derangement, Latin Square, Permutation Code
-│   ├── seating.py               # Chebyshev Coloring, DSATUR cân bằng, Bron-Kerbosch Max-Clique
+│   ├── seating.py               # Chebyshev Coloring, DSATUR cân bằng, Clique lớn nhất theo khối
 │   ├── question_generator.py    # Ngân hàng 3.000 câu & câu hỏi tham số hóa kiểm chứng AST
 │   ├── irt.py                   # IRT 2PL: Newton-Raphson + Armijo, MML-EM Gauss-Hermite
 │   ├── milp_assembly.py         # Mở rộng 1: Lắp ráp đề song song MILP (van der Linden)

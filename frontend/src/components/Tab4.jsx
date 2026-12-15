@@ -1,6 +1,6 @@
 // src/components/Tab4.jsx
 import React, { useState } from 'react';
-import { ShieldCheck, RotateCcw, Download, Award, ArrowRight, Printer } from 'lucide-react';
+import { ShieldCheck, RotateCcw, Download, ArrowRight, Printer } from 'lucide-react';
 import { printSeatingPosterPDF } from '../utils/examExporter';
 import { encodeCsv } from '../utils/csv';
 
@@ -25,6 +25,7 @@ export default function Tab4({
   setRadius,
   broken = new Set(),
   setBroken,
+  onResetRoom,
   seatingData = {},
   roomName = 'Phòng thi 101',
   suspectedIds = [],
@@ -284,15 +285,10 @@ export default function Tab4({
           <h3 className="font-bold text-sm text-slate-900">Xếp chỗ tự động</h3>
           <button
             type="button"
-            onClick={() => {
-              setRows?.(4);
-              setCols?.(6);
-              setRadius?.(1);
-              setBroken?.(new Set(['1-2']));
-            }}
+            onClick={onResetRoom}
             className="inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:underline cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Mặc định
+            <RotateCcw className="w-3.5 h-3.5" /> Khôi phục phòng này
           </button>
         </div>
 
@@ -300,17 +296,15 @@ export default function Tab4({
           <div>
             <div className="flex justify-between font-medium text-slate-700 mb-1">
               <span>Phạm vi chống nhìn bài:</span>
-              <span className="font-mono font-semibold text-violet-700">
-                r = {radius} ({(radius + 1) ** 2} mã)
-              </span>
+              <span className="font-mono font-semibold text-violet-700">r = {radius}</span>
             </div>
             <select
               value={radius}
               onChange={(e) => setRadius?.(Number(e.target.value))}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800"
             >
-              <option value={1}>r = 1 (8 ô kề ngang/dọc/chéo — 4 mã đề)</option>
-              <option value={2}>r = 2 (24 ô bán kính 2 — 9 mã đề)</option>
+              <option value={1}>r = 1 (ghế kề ngang, dọc hoặc chéo)</option>
+              <option value={2}>r = 2 (lân cận trong phạm vi hai hàng, hai cột)</option>
             </select>
           </div>
 
@@ -344,30 +338,15 @@ export default function Tab4({
             />
           </div>
         </div>
-
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
-          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-violet-600" />
-            <span>Tối ưu số mã đề:</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500">Cận dưới số mã đề:</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {seatingData?.maxClique ?? '—'}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-500">Số mã đề:</span>
-            <span className="font-mono font-semibold text-teal-700">
-              {seatingData?.chromaticUsed ?? '—'}
-            </span>
-          </div>
-          <div className="text-[11px] font-medium text-teal-700 pt-0.5">
-            {seatingData?.isOptimalCertified
-              ? '✓ Đạt mức phân bổ tối ưu nhất có thể!'
-              : 'Chưa chứng minh tối ưu số mã'}
-          </div>
-        </div>
+        {seatingData.maxClique > 0 && (
+          <dl className="space-y-2 border-t border-slate-100 pt-3 text-sm">
+            <div className="flex justify-between gap-2"><dt>Cận dưới từ clique lớn nhất</dt><dd className="font-semibold">{seatingData.maxClique} mã</dd></div>
+            {!seatingData.error && <>
+              <div className="flex justify-between gap-2"><dt>Số mã phương án đang dùng</dt><dd className="font-semibold">{seatingData.chromaticUsed} mã</dd></div>
+              <div className="flex justify-between gap-2"><dt>Tối ưu về số mã</dt><dd className="font-semibold">{seatingData.isOptimalCertified ? 'Đã chứng nhận' : 'Chưa chứng nhận'}</dd></div>
+            </>}
+          </dl>
+        )}
 
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="text-xs font-semibold text-slate-900">
