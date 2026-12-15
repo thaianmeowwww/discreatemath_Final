@@ -16,6 +16,9 @@ Mở [Swagger UI](http://127.0.0.1:8000/docs). Dữ liệu nhập thêm và các
 4. `POST /api/v1/grading/analyze-irt` nhận multipart gồm `exam_id` và tệp `file` có các cột `student_id,exam_code,q1,...,q60`. Dùng mã như `MÃ 101`, `MA101` hoặc `101`. Điền phương án theo thứ tự trên bản in. Hệ thống trả điểm thang 10 và phục hồi thứ tự câu gốc trước khi ước lượng IRT. Chỉ phiếu khớp dữ liệu mẫu trong `data/responses_1000.csv` được dùng khóa mẫu khi thiếu `exam_id`.
 5. Nếu đã có ma trận nhị phân quy về cùng thứ tự câu, gửi JSON với trường `response_matrix`. Khi gửi cả `exam_id` và `students`, từng phần tử phải có `id`, `exam_code`, `answers` khớp với ma trận. Các tọa độ ghế `r,c` bắt đầu từ 0.
 
+6. `POST /api/v1/collusion/wollack` nhận danh sách thí sinh đã có `theta`, vị trí `r,c`, phiếu và khóa đáp án theo cùng thứ tự câu; `items` là danh sách cặp `[a,b]` từ IRT 2PL. API kiểm tra các cặp trong bán kính Chebyshev và hiệu chỉnh p-value hai chiều, sau đó hiệu chỉnh nhiều cặp bằng Bonferroni hoặc Benjamini–Hochberg. Kết quả chỉ là danh sách cần rà soát, không phải kết luận vi phạm.
+7. `GET /api/v1/experiments/permutation-uniformity?samples=9000&seed=42` lấy mẫu từ bộ sinh MPP đang dùng và trả thống kê Pearson cùng seed. Mỗi ô có tần suất kỳ vọng ít nhất 5; p-value lớn chỉ nói rằng mẫu chưa cho thấy bằng chứng chống lại giả thuyết đều.
+
 ```json
 {
   "num_questions": 60,
@@ -28,6 +31,8 @@ Mở [Swagger UI](http://127.0.0.1:8000/docs). Dữ liệu nhập thêm và các
   ]
 }
 ```
+
+`seed` là tùy chọn (0 đến $2^{53}-1$). Nếu bỏ trống, API sinh seed mới 53-bit và trả seed trong kết quả; gửi seed đó ở lần gọi sau để tái lập chính xác, kể cả khi đi qua JavaScript.
 
 ## Kiểm thử và đối chứng
 

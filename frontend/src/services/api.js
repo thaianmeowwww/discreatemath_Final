@@ -29,6 +29,14 @@ export async function checkBackendHealth() {
 
 export const fetchQuestionBank3000 = (limit = 3000) => request('questions/bank?limit=' + limit);
 
+export const runPermutationUniformityExperiment = ({ samples = 9000, seed } = {}) => {
+  const params = new URLSearchParams({ samples: String(samples) });
+  if (seed != null) params.set('seed', String(seed));
+  return request('experiments/permutation-uniformity?' + params.toString());
+};
+
+export const analyzeWollackCollusion = payload => request('collusion/wollack', payload);
+
 export async function generateExam(payload, signal) {
   const data = await request('exams/generate', payload, { signal });
   const codes = data.codes.map(code => ({
@@ -47,6 +55,7 @@ export async function generateExam(payload, signal) {
   return {
     codes, questions, examId: data.exam_id, hammingMatrix: data.hamming_matrix,
     actualMinDist: data.min_distance, targetD: payload.min_distance, matrixCells: payload.matrix_cells,
+    seed: data.seed,
   };
 }
 

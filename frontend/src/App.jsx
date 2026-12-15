@@ -1,5 +1,5 @@
 // src/App.jsx
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { RotateCcw, Users, FileSpreadsheet, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
 import {
   DISCRETE_MATH_EXAM_META,
@@ -12,19 +12,19 @@ import {
   solveKingGraphSeating,
   simulateAndAnalyzeIRT,
   parseStudentListFile,
-  detectCollusionWollack,
+  screenWrongAnswerMatches,
 } from './core/examgenCore';
 import { analyzeFile, checkBackendHealth, fetchOptimizedSeating, fetchQuestionBank3000 } from './services/api';
-import Tab1 from './components/Tab1';
-import Tab2 from './components/Tab2';
-import Tab3 from './components/Tab3';
-import Tab4 from './components/Tab4';
-import Tab5 from './components/Tab5';
-import Tab6 from './components/Tab6';
-import Tab7 from './components/Tab7';
-import Tab8 from './components/Tab8';
-import StudentPortal from './components/StudentPortal';
-import ObserverPortal from './components/ObserverPortal';
+const Tab1 = lazy(() => import('./components/Tab1'));
+const Tab2 = lazy(() => import('./components/Tab2'));
+const Tab3 = lazy(() => import('./components/Tab3'));
+const Tab4 = lazy(() => import('./components/Tab4'));
+const Tab5 = lazy(() => import('./components/Tab5'));
+const Tab6 = lazy(() => import('./components/Tab6'));
+const Tab7 = lazy(() => import('./components/Tab7'));
+const Tab8 = lazy(() => import('./components/Tab8'));
+const StudentPortal = lazy(() => import('./components/StudentPortal'));
+const ObserverPortal = lazy(() => import('./components/ObserverPortal'));
 
 const SOFT_FONT_STYLE = {
   fontFamily:
@@ -274,7 +274,7 @@ export default function App() {
   };
 
   const suspectedIds = useMemo(() => {
-    const res = detectCollusionWollack(seatingData?.roster || [], irtData?.students || [], 3.0);
+    const res = screenWrongAnswerMatches(seatingData?.roster || [], irtData?.students || [], 3.0);
     const ids = new Set();
     (res?.flaggedPairs || []).forEach((p) => {
       if (p.s1Id) ids.add(p.s1Id);
@@ -686,6 +686,7 @@ export default function App() {
         {typeof activeTab === 'number' && (
           <p role="status" className="mb-4 text-sm text-slate-700 break-words">{importStatus}</p>
         )}
+        <Suspense fallback={<div role="status" className="rounded-xl bg-white p-6 text-sm text-slate-600">Đang tải chức năng…</div>}>
         {activeTab === 1 && (
           <Tab1
             onStart={() => setActiveTab(2)}
@@ -806,6 +807,7 @@ export default function App() {
         )}
 
         {activeTab === 8 && <Tab8 />}
+        </Suspense>
       </main>
 
     </div>

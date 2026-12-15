@@ -20,7 +20,7 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts';
-import { benchmarkPermutationBounds } from '../core/examgenCore';
+import { permutationCodeBounds } from '../core/examgenCore';
 import { printTransparencyReportPDF } from '../utils/examExporter';
 
 export default function ObserverPortal({
@@ -54,12 +54,11 @@ export default function ObserverPortal({
   }, [irtData]);
 
   const capacityCurve = useMemo(() => {
-    const raw = benchmarkPermutationBounds(10).filter((r) => r.d === r.q - 1);
+    const raw = permutationCodeBounds(10).filter((r) => r.d === r.q - 1);
     return raw.map((r) => ({
       label: `${r.q} câu`,
       safeFloor: r.gvLower,
-      actualCodes: r.foundSize,
-      theoreticalCap: Math.min(r.singletonUpper, 240),
+      theoreticalCap: r.singletonUpper,
     }));
   }, []);
 
@@ -195,7 +194,7 @@ export default function ObserverPortal({
                 Năng lực sinh mã đề an toàn theo độ dài đề thi
               </h4>
               <p className="text-xs text-slate-500">
-                Đối chiếu mức đảm bảo tối thiểu, số mã đề thực tế tạo được và ngưỡng tối đa
+                Đối chiếu hai cận lý thuyết GV và Singleton theo độ dài đề
               </p>
             </div>
           </div>
@@ -253,14 +252,6 @@ export default function ObserverPortal({
                   stroke="#9B7BF7"
                   strokeWidth={2}
                   fill="url(#hostbiPurple)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="actualCodes"
-                  name="Số mã đề thực tế"
-                  stroke="#FF7A59"
-                  strokeWidth={2.5}
-                  fill="url(#hostbiCoral)"
                 />
                 <Area
                   type="monotone"

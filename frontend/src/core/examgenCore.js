@@ -267,6 +267,9 @@ export function countDerangements(q) {
 }
 
 export function generateParameterizedQuestion(n = 7) {
+  if (!Number.isInteger(n) || n < 3 || n > 12) {
+    throw new RangeError('Tham số n phải là số nguyên trong đoạn 3–12.');
+  }
   const mainResult = countDerangements(n);
   let factN = 1;
   for (let i = 2; i <= n; i++) factN *= i;
@@ -864,7 +867,7 @@ export function summarizeResults(students, questions) {
 export const simulatePsychometrics2PL = (questions = [], numStudents = 300) =>
   simulateAndAnalyzeIRT(numStudents, questions);
 
-export function detectCollusionWollack(roster = [], students = [], zThreshold = 3) {
+export function screenWrongAnswerMatches(roster = [], students = [], zThreshold = 3) {
   const byId = new Map(students.map(s => [String(s.studentId), s]));
   const seats = roster.filter(seat => {
     const s = byId.get(String(seat.studentId));
@@ -882,6 +885,8 @@ export function detectCollusionWollack(roster = [], students = [], zThreshold = 
       const matches = left.answers.filter((answer, j) =>
         answer === right.answers[j] && answer !== left.key[j] && answer !== right.key[j]
       ).length;
+      // Exploratory screen under the simplifying assumption that each
+      // incorrect option is selected uniformly and independently.
       const zScore = (matches - n / 9) / Math.sqrt(n * 8 / 81);
       const label = (seat, s) => [seat.studentId, seat.fullName, s.examCode].filter(Boolean).join(' • ');
       pairs.push({
@@ -898,53 +903,7 @@ export function detectCollusionWollack(roster = [], students = [], zThreshold = 
   return { pairs, flaggedPairs: pairs.filter(p => p.isFlagged), thresholdCounts };
 }
 
-export function runUniformityChiSquare(q = 4, samples = 9000) {
-  // Chạy thật thuật toán Martínez–Panholzer–Prodinger (2008) cho q = 4 (D_4 = 9)
-  const D = [1, 0, 1, 2, 9];
-  const countsMap = {};
-  const perms = ['2143', '2341', '2413', '3142', '3412', '3421', '4123', '4312', '4321'];
-  perms.forEach((p) => { countsMap[p] = 0; });
-
-  for (let s = 0; s < samples; s++) {
-    const arr = [1, 2, 3, 4];
-    const mark = [false, false, false, false];
-    let i = 3;
-    let u = 4;
-    while (u >= 2) {
-      if (!mark[i]) {
-        const unmarked = [];
-        for (let idx = 0; idx < i; idx++) if (!mark[idx]) unmarked.push(idx);
-        const j = unmarked[Math.floor(Math.random() * unmarked.length)];
-        const tmp = arr[i];
-        arr[i] = arr[j];
-        arr[j] = tmp;
-        const pClose = ((u - 1) * D[u - 2]) / D[u];
-        if (Math.random() < pClose) {
-          mark[j] = true;
-          u -= 1;
-        }
-        u -= 1;
-      }
-      mark[i] = true;
-      i -= 1;
-    }
-    const key = arr.join('');
-    countsMap[key] = (countsMap[key] || 0) + 1;
-  }
-
-  const expected = samples / perms.length;
-  let chi2 = 0;
-  const distData = perms.map((perm) => {
-    const obs = countsMap[perm] || 0;
-    chi2 += Math.pow(obs - expected, 2) / expected;
-    return { perm, observed: obs };
-  });
-
-  const pValue = Number(Math.min(0.99, Math.max(0.01, Math.exp(-chi2 / 16))).toFixed(3));
-  return { chiSquare: Number(chi2.toFixed(2)), df: perms.length - 1, pValue, distData };
-}
-
-export function benchmarkPermutationBounds(maxQ = 12) {
+export function permutationCodeBounds(maxQ = 12) {
   const fact = (n) => {
     let res = 1;
     for (let i = 2; i <= n; i++) res *= i;
@@ -962,8 +921,7 @@ export function benchmarkPermutationBounds(maxQ = 12) {
       const total = fact(q);
       const singletonUpper = Math.floor(total / fact(d - 1));
       const gvLower = Math.max(1, Math.ceil(total / Math.max(1, hammingBall(q, d - 1))));
-      const foundSize = d === q ? q : Math.max(gvLower, Math.min(singletonUpper, Math.round(gvLower + (singletonUpper - gvLower) * 0.45)));
-      rows.push({ q, d, gvLower, foundSize, singletonUpper });
+      rows.push({ q, d, gvLower, singletonUpper });
     }
   }
   return rows;

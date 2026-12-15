@@ -1,6 +1,8 @@
 import csv
 import io
 import itertools
+import random
+import secrets
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,18 +10,21 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
+from scipy.stats import chisquare
 
 from backend.schemas import (
     AnalyzeIRTRequest, ExamReference, GenerateExamRequest, ParallelAssemblyRequest,
-    QuestionsImportRequest, SeatingRequest,
+    QuestionsImportRequest, SeatingRequest, WollackAnalysisRequest,
 )
 from backend.services.exams import (
     DATA, csv_question, generate_exam, import_questions, load_bank, load_exam, public_question,
 )
 from backend.services.grading import analyze, grade_rows
 from backend.services.pdf_exporter import export_exam_codes_pdf
+from core.collusion import detect_collusion_wollack_irt
 from core.irt import estimate_2pl_em
 from core.milp_assembly import assemble_parallel_exams_milp
+from core.permutations import martinez_derangement
 from core.seating import solve_balanced_dsatur
 
 app = FastAPI(
@@ -41,6 +46,61 @@ app.add_middleware(
 @app.get("/api/v1/health")
 def health_check():
     return {"status": "ok", "service": "VJU ExamGen Backend", "core_pure_python": True}
+
+
+@app.get("/api/v1/experiments/permutation-uniformity")
+def api_permutation_uniformity(
+    samples: int = Query(default=9000, ge=45, le=100_000),
+    seed: int | None = Query(default=None, ge=0, le=(1 << 53) - 1),
+):
+    """Sample the implemented q=4 MPP derangement generator and run Pearson's test."""
+    q = 4
+    states = [
+        p for p in itertools.permutations(range(1, q + 1))
+        if all(value != p[i] for i, value in enumerate(range(1, q + 1)))
+    ]
+    if samples / len(states) < 5:
+        raise ValueError("Cần ít nhất 5 mẫu kỳ vọng trên mỗi trạng thái để dùng kiểm định chi-bình phương.")
+
+    actual_seed = seed if seed is not None else secrets.randbits(53)
+    rng = random.Random(actual_seed)
+    counts = {state: 0 for state in states}
+    for _ in range(samples):
+        result = tuple(martinez_derangement(list(range(1, q + 1)), seed=rng.getrandbits(64)))
+        if result not in counts:
+            raise RuntimeError("Bộ sinh MPP trả về trạng thái không phải mất thứ tự.")
+        counts[result] += 1
+
+    observed = [counts[state] for state in states]
+    statistic, p_value = chisquare(observed)
+    return {
+        "algorithm": "Martínez–Panholzer–Prodinger",
+        "q": q,
+        "samples": samples,
+        "seed": actual_seed,
+        "states": len(states),
+        "chi_square": float(statistic),
+        "degrees_of_freedom": len(states) - 1,
+        "p_value": float(p_value),
+        "counts": [
+            {"permutation": "".join(map(str, state)), "observed": counts[state]}
+            for state in states
+        ],
+    }
+
+
+@app.post("/api/v1/collusion/wollack")
+def api_wollack_analysis(req: WollackAnalysisRequest):
+    try:
+        return detect_collusion_wollack_irt(
+            [student.model_dump() for student in req.students],
+            req.items,
+            alpha=req.alpha,
+            max_chebyshev_dist=req.max_chebyshev_dist,
+            correction=req.correction,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @app.get("/api/v1/questions/bank")

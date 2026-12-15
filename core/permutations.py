@@ -50,7 +50,8 @@ def rejection_derangement(items: List[int], seed: Optional[int] = None) -> Tuple
 def martinez_derangement(items: List[int], seed: Optional[int] = None) -> List[int]:
     """
     Thuật toán Martínez–Panholzer–Prodinger (2008) sinh mất thứ tự ngẫu nhiên đều
-    không dùng loại bỏ (non-rejection, O(n) thời gian tất định).
+    không dùng lấy mẫu loại bỏ. Thuật toán thực hiện O(n) bước số học; các phép
+    chọn ngẫu nhiên dùng số nguyên chính xác để tránh tràn khi n lớn.
     """
     n = len(items)
     if n < 2:
@@ -71,7 +72,9 @@ def martinez_derangement(items: List[int], seed: Optional[int] = None) -> List[i
         pos = rng.randrange(u - 1)
         j = active[pos]
         arr[i], arr[j] = arr[j], arr[i]
-        if rng.random() < ((u - 1) * D[u - 2]) / D[u]:
+        # Keep the Bernoulli comparison exact; these counts grow beyond the
+        # range where float conversion is safe.
+        if rng.randrange(D[u]) < (u - 1) * D[u - 2]:
             active[pos] = active[-1]
             active.pop()
     return arr

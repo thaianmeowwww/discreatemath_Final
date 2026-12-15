@@ -28,22 +28,43 @@ def _safe_eval_expr(expr: str) -> int:
     return _eval(node)
 
 
+def _four_distinct_options(answer: int, distractors: List[int]) -> List[str]:
+    """Return four distinct non-negative choices with the correct answer first."""
+    values = [answer]
+    for value in distractors:
+        if value >= 0 and value not in values:
+            values.append(value)
+        if len(values) == 4:
+            break
+    offset = 1
+    while len(values) < 4:
+        for value in (answer + offset, max(0, answer - offset)):
+            if value not in values:
+                values.append(value)
+                if len(values) == 4:
+                    break
+        offset += 1
+    return [str(value) for value in values]
+
+
 def generate_parameterized_question(n: int) -> Dict:
-    if n < 3 or n > 12:
+    if not isinstance(n, int) or n < 3 or n > 12:
         raise ValueError("Tham số n cho câu hỏi mất thứ tự phải nằm trong [3, 12].")
     dp_ans = count_derangements(n)
     fact_n = math.factorial(n)
     ie_ans = sum(((-1) ** k) * (fact_n // math.factorial(k)) for k in range(n + 1))
     if dp_ans != ie_ans:
         raise RuntimeError("Sai lệch kiểm chứng chéo đáp án!")
-    d2 = math.factorial(n - 1) if math.factorial(n - 1) != dp_ans else dp_ans + n
+    d2 = math.factorial(n - 1)
     return {
         "topic": "Tổ hợp & Hoán vị",
         "level": "Vận dụng",
         "statement": f"Có {n} mã đề thi khác nhau được phát cho {n} thí sinh. Hỏi có bao nhiêu cách xếp sao cho không thí sinh nào nhận đúng mã đề ban đầu?",
         "answer": str(dp_ans),
         "verified_answer": str(ie_ans),
-        "options": [str(dp_ans), str(fact_n), str(d2), str(max(0, dp_ans - 1))],
+        "options": _four_distinct_options(
+            dp_ans, [fact_n, d2, max(0, dp_ans - 1), dp_ans + n]
+        ),
     }
 
 
@@ -84,7 +105,14 @@ def generate_singleton_bound_question(q: int, d: int) -> Dict:
         "statement": f"Theo cận kiểu Singleton (Frankl–Deza), mã hoán vị độ dài {q} có khoảng cách Hamming tối thiểu d = {d} chứa tối đa bao nhiêu mã đề?",
         "answer": str(ans),
         "verified_answer": str(verified),
-        "options": _unique_choices(ans, math.factorial(q)//(d-1), math.factorial(q)//math.factorial(d), math.factorial(q)),
+        "options": _four_distinct_options(
+            ans,
+            [
+                math.factorial(q) // max(1, d - 1),
+                math.factorial(q) // math.factorial(d),
+                math.factorial(q),
+            ],
+        ),
     }
 
 

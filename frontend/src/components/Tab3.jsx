@@ -133,7 +133,7 @@ export default function Tab3({
         result = await generateExam({
           num_questions: q, num_codes: draftCodes, min_distance: minDistance,
           matrix_cells: source ? examData.matrixCells : undefined,
-          exam_title: examTitle, subject_name: subjectName, seed: 42,
+          exam_title: examTitle, subject_name: subjectName,
         }, controller.signal);
       } else {
         const questions = source ? baseQuestions : buildCustomModeExam(DISCRETE_MATH_QUESTIONS, activeModes, modeCounts);
@@ -427,6 +427,7 @@ export default function Tab3({
                   .join(' + ')}
               </b>{' '}
               • Mức chênh lệch thấp nhất: <b>{examData?.actualMinDist ?? 0} câu</b>
+              {examData?.seed != null && <> • Seed tái lập: <b className="font-mono">{examData.seed}</b></>}
             </p>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-xs font-medium">

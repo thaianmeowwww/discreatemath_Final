@@ -91,15 +91,16 @@ function PracticalShuffleDemo() {
 }
 
 /* Minh họa thực tế 2: Sắp xếp chỗ ngồi trong phòng thi */
+const SEATING_DEMO_SEATS = [1, 4, 7];
+
 function PracticalSeatingDemo() {
   const [activeSeat, setActiveSeat] = useState(4);
-  const seats = [1, 4, 7];
 
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSeat((prev) => {
-        const i = seats.indexOf(prev);
-        return seats[(i + 1) % seats.length];
+        const i = SEATING_DEMO_SEATS.indexOf(prev);
+        return SEATING_DEMO_SEATS[(i + 1) % SEATING_DEMO_SEATS.length];
       });
     }, 1700);
     return () => clearInterval(timer);

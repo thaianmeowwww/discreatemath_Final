@@ -41,6 +41,8 @@ def run_n1():
         "num_questions": 60, "num_codes": 24, "seed": SEED, "min_distance": 60,
         "matrix_cells": [{"topic": q.topic, "level": q.level, "count": 30} for q in bank[:2]],
     })
+    # Exclude one-time initialization and cache effects from the timing sample.
+    generate_exam(request)
     times = []
     for _ in range(30):
         start = time.perf_counter()
@@ -113,6 +115,15 @@ def _rmse(a,b):
     return math.sqrt(statistics.mean((x-y)**2 for x,y in zip(a,b,strict=True)))
 
 
+def _wilson_interval(successes, trials, z=1.959963984540054):
+    rate = successes / trials
+    z2 = z * z
+    denom = 1 + z2 / trials
+    center = (rate + z2 / (2 * trials)) / denom
+    half = z * math.sqrt(rate * (1 - rate) / trials + z2 / (4 * trials**2)) / denom
+    return max(0.0, center - half), min(1.0, center + half)
+
+
 def _estimates(result):
     return [[item[k] for item in result["items"]] for k in ("a","b")] + [result["thetas"]]
 
@@ -155,7 +166,7 @@ def run_n4():
 def main():
     lines = ["# Thực nghiệm ExamGen · seed 42", "", "## N1. Sinh đề theo ma trận và chấm phiếu", "",
              run_n1(), "", "## N2. 100.000 mẫu cho mỗi bộ sinh và mỗi q", "",
-             "Fisher–Yates q = 8 gộp 3 hoán vị liên tiếp để tần suất kỳ vọng đạt ít nhất 5. MPP q = 2 có một kết quả.",
+             "Fisher–Yates q = 8 gộp 3 hoán vị liên tiếp để tần suất kỳ vọng đạt ít nhất 5. MPP q = 2 có một kết quả. Kiểm định không bác bỏ giả thuyết đều không phải là chứng minh bộ sinh đều.",
              "", *run_n2(), "", "## N3. Kích thước mã (giới hạn tìm kiếm 60 mã)", "",
              "|q|d|GV|Tìm được|Singleton|","|---:|---:|---:|---:|---:|"]
     for r in run_n3():
@@ -163,9 +174,10 @@ def main():
     lines += ["", "## N4. IRT 2PL", "", *run_n4(), "", "## Mở rộng", ""]
     milp = assemble_parallel_exams_milp(generate_question_bank(200, seed=SEED), 2,
             {("Tổ hợp & Hoán vị","Nhận biết"):2, ("Lý thuyết Đồ thị","Thông hiểu"):2})
-    fpr = evaluate_false_positive_rate(rows=4,cols=5,num_items=40,alpha=0.01,trials=20,seed=SEED)
+    fpr = evaluate_false_positive_rate(rows=4,cols=5,num_items=40,alpha=0.01,trials=1000,seed=SEED)
+    fwer_low, fwer_high = _wilson_interval(fpr["false_positive_rooms"], fpr["trials"])
     lines += [f"- {milp['solver']}, sai lệch TIF tối đa {milp['upper_bound']}.",
-              f"- Wollack, 20 phòng 4 × 5, FPR {fpr['edge_fpr']}, FWER {fpr['family_wise_error_rate']}."]
+              f"- Wollack, {fpr['trials']} phòng mô phỏng 4 × 5, FPR theo cặp {fpr['edge_fpr']}, FWER {fpr['family_wise_error_rate']} (95% Wilson CI [{fwer_low:.4f}, {fwer_high:.4f}], mức danh nghĩa α=0.01)."]
     Path("benchmarks/EXPERIMENT_SUMMARY.md").write_text("\n".join(lines)+"\n", encoding="utf8")
 
 

@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple
+from typing import List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 
@@ -15,7 +15,10 @@ class GenerateExamRequest(BaseModel):
     exam_title: str = Field(default="KỲ THI KẾT THÚC HỌC PHẦN", min_length=1, max_length=160)
     num_questions: int = Field(..., ge=2, le=100, description="Số câu hỏi mỗi đề (2..100)")
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
-    seed: int = Field(default=42, description="Hạt giống ngẫu nhiên tái lập kết quả")
+    seed: int | None = Field(
+        default=None, ge=0, le=(1 << 53) - 1,
+        description="Seed tùy chọn để tái lập; bỏ trống sẽ tự sinh seed mới",
+    )
     min_distance: Optional[int] = Field(
         default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu d_min giữa các mã đề"
     )
@@ -76,6 +79,41 @@ class AnalyzeIRTRequest(BaseModel):
     response_matrix: List[List[StrictInt]]
     students: Optional[List[StudentResponseRow]] = None
     z_threshold: float = Field(default=3.0, ge=1.0, le=6.0)
+
+
+class WollackStudent(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    id: str = Field(min_length=1)
+    r: int = Field(ge=0)
+    c: int = Field(ge=0)
+    theta: float
+    answers: List[str] = Field(min_length=1)
+    key: List[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_response(self):
+        if len(self.answers) != len(self.key):
+            raise ValueError("Độ dài phiếu và khóa phải bằng nhau.")
+        if any(len(answer) != 1 or answer not in "ABCD" for answer in self.answers + self.key):
+            raise ValueError("Phiếu và khóa chỉ nhận đáp án A, B, C hoặc D.")
+        return self
+
+
+class WollackAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    students: List[WollackStudent] = Field(min_length=1)
+    items: List[Tuple[float, float]] = Field(min_length=1)
+    alpha: float = Field(default=0.01, gt=0, lt=1)
+    max_chebyshev_dist: int = Field(default=1, ge=0, le=30)
+    correction: Literal["bonferroni", "bh"] = "bonferroni"
+
+    @model_validator(mode="after")
+    def validate_item_count(self):
+        if any(a <= 0 for a, _ in self.items):
+            raise ValueError("Tham số phân biệt a phải dương.")
+        if any(len(student.answers) != len(self.items) for student in self.students):
+            raise ValueError("Số câu trong phiếu phải khớp với số bộ tham số IRT.")
+        return self
 
 
 class ParallelAssemblyCell(BaseModel):

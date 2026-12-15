@@ -204,8 +204,8 @@ export default function Tab4({
                       </span>
                     )}
                     {isSuspected && (
-                      <span className="absolute -top-1.5 -left-1.5 px-1.5 rounded-full bg-rose-600 text-white text-[9px] font-semibold">
-                        Nghi vấn
+            <span className="absolute -top-1.5 -left-1.5 px-1.5 rounded-full bg-rose-600 text-white text-[9px] font-semibold">
+              Soát lại
                       </span>
                     )}
                     {isChebyshev && (
@@ -231,7 +231,7 @@ export default function Tab4({
               Không sử dụng
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Nghi vấn sao chép
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Cần soát lại (sàng lọc)
             </span>
           </div>
 

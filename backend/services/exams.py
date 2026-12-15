@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import random
+import secrets
 import sqlite3
 from contextlib import closing
 from functools import lru_cache
@@ -122,8 +123,9 @@ def _select(req: GenerateExamRequest, rng: random.Random) -> list[QuestionItem]:
 
 
 def generate_exam(req: GenerateExamRequest) -> dict:
-    data = generate_deranged_codes(req.num_questions, req.num_codes, req.seed, req.min_distance)
-    rng = random.Random(req.seed)
+    seed = req.seed if req.seed is not None else secrets.randbits(53)
+    data = generate_deranged_codes(req.num_questions, req.num_codes, seed, req.min_distance)
+    rng = random.Random(seed)
     questions = _select(req, rng)
     for code in data["codes"]:
         items, key = [], []
@@ -136,7 +138,7 @@ def generate_exam(req: GenerateExamRequest) -> dict:
                           "topic": q.topic, "level": q.level, "content": q.content,
                           "option_order": indices, "shuffledOptions": [q.options[j] for j in indices]})
         code.update(items=items, answer_key=key)
-    data.update(subject_name=req.subject_name, exam_title=req.exam_title)
+    data.update(subject_name=req.subject_name, exam_title=req.exam_title, seed=seed)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     exam_id = hashlib.sha256(payload.encode()).hexdigest()
     with closing(_database()) as db, db:

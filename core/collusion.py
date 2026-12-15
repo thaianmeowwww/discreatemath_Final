@@ -63,6 +63,13 @@ def compute_wollack_omega_irt(
     q = len(key)
     if q == 0 or len(answers_copier) != q or len(answers_source) != q or len(items) != q:
         raise ValueError("Độ dài answers, key và items phải bằng nhau và > 0.")
+    if not 2 <= num_options <= 26 or not math.isfinite(theta_copier):
+        raise ValueError("Số phương án phải từ 2 trở lên và theta phải hữu hạn.")
+    valid_answers = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:num_options])
+    if any(answer not in valid_answers for answer in (*answers_copier, *answers_source, *key)):
+        raise ValueError("Phiếu và khóa chứa đáp án ngoài miền phương án.")
+    if any(a <= 0 or not math.isfinite(a) or not math.isfinite(b) for a, b in items):
+        raise ValueError("Tham số IRT không hợp lệ.")
 
     h_uv, e_uv, var_uv = 0, 0.0, 0.0
     distractors = max(1, num_options - 1)
@@ -93,6 +100,13 @@ def detect_collusion_wollack_irt(
     max_chebyshev_dist: int = 1,
     correction: str = "bonferroni",
 ) -> Dict:
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha phải nằm giữa 0 và 1.")
+    if max_chebyshev_dist < 0:
+        raise ValueError("Khoảng cách Chebyshev không được âm.")
+    if correction not in {"bonferroni", "bh"}:
+        raise ValueError("correction chỉ nhận 'bonferroni' hoặc 'bh'.")
+
     tests: List[Dict] = []
     n = len(students)
     for i in range(n):
@@ -103,7 +117,11 @@ def detect_collusion_wollack_irt(
                 continue
             stat_12 = compute_wollack_omega_irt(s1["answers"], s2["answers"], s1["key"], float(s1.get("theta", 0.0)), items)
             stat_21 = compute_wollack_omega_irt(s2["answers"], s1["answers"], s2["key"], float(s2.get("theta", 0.0)), items)
-            best = stat_12 if stat_12["omega"] >= stat_21["omega"] else stat_21
+            best, direction = (
+                (stat_12, "student_1_copier")
+                if stat_12["omega"] >= stat_21["omega"]
+                else (stat_21, "student_2_copier")
+            )
             tests.append({
                 "student_1": s1["id"],
                 "student_2": s2["id"],
@@ -111,7 +129,11 @@ def detect_collusion_wollack_irt(
                 "matches": int(best["matches"]),
                 "expected_matches": best["expected_matches"],
                 "omega": best["omega"],
-                "p_value": best["p_value"],
+                # We test both possible copier/source directions and report
+                # the stronger one. Bonferroni over the two directions keeps
+                # the pair-level p-value valid after this selection.
+                "direction": direction,
+                "p_value": min(1.0, 2.0 * min(stat_12["p_value"], stat_21["p_value"])),
             })
 
     m_edges = len(tests)
@@ -121,14 +143,16 @@ def detect_collusion_wollack_irt(
     flagged: List[Dict] = []
     if correction == "bh":
         indexed = sorted(enumerate(tests), key=lambda x: x[1]["p_value"])
-        max_k = -1
-        for rank, (_, item) in enumerate(indexed, start=1):
-            if item["p_value"] <= (rank / m_edges) * alpha:
-                max_k = rank
-        for rank, (_, item) in enumerate(indexed, start=1):
-            if rank <= max_k:
+        adjusted = [1.0] * m_edges
+        running_q = 1.0
+        for rank in range(m_edges, 0, -1):
+            original_idx, item = indexed[rank - 1]
+            running_q = min(running_q, item["p_value"] * m_edges / rank)
+            adjusted[original_idx] = min(1.0, running_q)
+        for item, p_adjusted in zip(tests, adjusted):
+            if p_adjusted <= alpha:
                 entry = dict(item)
-                entry["p_adjusted"] = min(1.0, item["p_value"] * m_edges / rank)
+                entry["p_adjusted"] = p_adjusted
                 entry["status"] = "NGHI_VAN_SAO_CHEP"
                 flagged.append(entry)
     else:
@@ -151,6 +175,11 @@ def evaluate_false_positive_rate(
     trials: int = 30,
     seed: int = 42,
 ) -> Dict:
+    if rows < 1 or cols < 1 or num_items < 1 or trials < 1:
+        raise ValueError("Số hàng, cột, câu hỏi và lần mô phỏng phải dương.")
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha phải nằm giữa 0 và 1.")
+
     rng = random.Random(seed)
     items = [(round(rng.uniform(0.7, 1.8), 3), round(rng.uniform(-1.5, 1.5), 3)) for _ in range(num_items)]
     key = [rng.choice(["A", "B", "C", "D"]) for _ in range(num_items)]
@@ -183,6 +212,7 @@ def evaluate_false_positive_rate(
         "alpha": alpha,
         "total_edges_tested": total_edges,
         "total_false_positives": total_false_flags,
+        "false_positive_rooms": rooms_with_any_flag,
         "edge_fpr": round(total_false_flags / max(1, total_edges), 6),
         "family_wise_error_rate": round(rooms_with_any_flag / max(1, trials), 4),
     }

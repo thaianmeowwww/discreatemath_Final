@@ -12,11 +12,11 @@ Hệ thống giải quyết quy trình tổ chức thi trắc nghiệm quy mô l
 
 - **Quản lý đề thi:** Lưu trữ và lọc câu hỏi theo chủ đề/mức độ; tích hợp bộ sinh câu hỏi tham số hóa kèm kiểm chứng chéo hai lời giải độc lập bằng cây cú pháp AST.
 - **Sinh mã đề hoán vị khác biệt:**
-  - Sinh hoán vị ngẫu nhiên đều bằng **Fisher–Yates** và sinh mất thứ tự bằng **lấy mẫu loại bỏ** & thuật toán tất định $O(q)$ không loại bỏ của **Martínez–Panholzer–Prodinger (2008)**.
+  - Sinh hoán vị ngẫu nhiên đều bằng **Fisher–Yates** và sinh mất thứ tự bằng **lấy mẫu loại bỏ** hoặc **Martínez–Panholzer–Prodinger (2008)**. MPP không dùng lấy mẫu loại bỏ và thực hiện $O(q)$ bước số học; các phép chọn dùng số nguyên chính xác.
   - Tạo $k$ mã đề đôi một mất thứ tự ($d_H = q$) bằng **Hình vuông Latin** và xây dựng mã hoán vị $(q, d)$-PA bằng thuật toán tham lam ngẫu nhiên, đối chiếu với cận dưới **Gilbert–Varshamov** và cận trên **Singleton** $q!/(d-1)!$.
 - **Tô màu sơ đồ phòng thi chống gian lận:**
   - Phép tô tường minh đạt đúng sắc số $\chi(G_r) = (r+1)^2$ trên lưới đầy đủ với khoảng cách Chebyshev $r$.
-  - Thuật toán **DSATUR** cân bằng số lượng mã đề cho phòng thi có ghế hỏng/lối đi, kèm thuật toán **Bron–Kerbosch** tìm clique cực đại $\omega(G)$ làm cận dưới chứng nhận tính tối ưu.
+  - Thuật toán **DSATUR** cân bằng số lượng mã đề cho phòng thi có ghế hỏng/lối đi. **Bron–Kerbosch** tìm clique cực đại trên đồ thị nhỏ; với đồ thị lớn, chương trình dùng clique tìm được trong lân cận để làm cận dưới hợp lệ, không khẳng định đó là clique cực đại toàn cục.
 - **Xuất đề, phân tích CTT/IRT 2PL:**
   - Xuất đề thi, đáp án và phiếu trả lời câu hỏi .
   - Chấm bài tự động từ tệp quét CSV, thống kê cổ điển (CTT) và ước lượng tham số câu hỏi $(a_i, b_i)$ cùng năng lực thí sinh $\theta_j$ theo mô hình **IRT 2PL** bằng **MML-EM (Bock & Aitkin, 1981)** và **Newton–Raphson + Armijo line search**.
@@ -25,6 +25,29 @@ Hệ thống giải quyết quy trình tổ chức thi trắc nghiệm quy mô l
 - **Kiểm chứng hình thức Lean 4:** Chứng minh bằng máy định lý *Cận kiểu Singleton cho mã hoán vị* (đơn ánh chiếu tiền tố độ dài $q - d + 1$) trong `lean_proofs/PermutationCode.lean`.
 
 ---
+
+## Chạy thử nhanh
+
+Yêu cầu Python 3.11+, Node.js và npm. Từ thư mục gốc, mở hai terminal:
+
+```powershell
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Mở URL Vite in trong terminal. API có tài liệu tương tác tại `http://127.0.0.1:8000/docs`. Hoặc chạy cả hai dịch vụ bằng `docker compose up --build`.
+
+## Phạm vi bảo đảm
+
+- Sinh mã bằng Hình vuông Latin bảo đảm khoảng cách Hamming bằng $q$ khi $k \le q$. Bộ sinh tham lam cho khoảng cách tùy chọn có thể trả ít mã hơn yêu cầu nếu hết số lần thử; cần kiểm tra `num_codes` và `min_distance` trong kết quả.
+- Công thức sắc số đóng áp dụng cho lưới đầy đủ. Với ghế hỏng, DSATUR là thuật toán xấp xỉ; kết quả luôn được kiểm tra để không có hai ghế xung đột cùng mã. Chỉ báo `is_certified_optimal` khi cận clique và số màu khớp.
+- Các CSV trong `data/` phục vụ demo và thực nghiệm tái lập. Ngân hàng câu hỏi mẫu chưa được thẩm định để dùng trong kỳ thi thật.
+- API tự sinh seed mới 53-bit cho mỗi đề nếu người dùng không truyền seed; giới hạn này giữ seed nguyên vẹn khi hiển thị và gửi lại từ trình duyệt. Truyền cùng seed và cùng dữ liệu sẽ tạo cùng kết quả.
 
 ## 2. Kiến trúc thư mục dự án
 ```text

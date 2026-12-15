@@ -1,139 +1,152 @@
-// src/components/Tab7.jsx
-import React, { useState, useMemo } from 'react';
-import { SlidersHorizontal, AlertCircle, CheckCircle2 } from 'lucide-react';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  Legend,
-} from 'recharts';
-import { detectCollusionWollack } from '../core/examgenCore';
+import React, { useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle2, Play, ShieldCheck } from 'lucide-react';
+import { analyzeWollackCollusion } from '../services/api';
 
 export default function Tab7({ seatingData = {}, irtData = {} }) {
-  const [zThreshold, setZThreshold] = useState(3.0);
+  const [alpha, setAlpha] = useState(0.01);
+  const [correction, setCorrection] = useState('bonferroni');
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const analysis = useMemo(
-    () => detectCollusionWollack(seatingData?.roster || [], irtData?.students || [], zThreshold),
-    [seatingData, irtData, zThreshold]
-  );
+  const input = useMemo(() => {
+    const items = (irtData?.irt?.items || [])
+      .map(({ a, b }) => [Number(a), Number(b)])
+      .filter(([a, b]) => Number.isFinite(a) && a > 0 && Number.isFinite(b));
+    const byId = new Map((irtData?.students || []).map(student => [String(student.studentId), student]));
+    const students = (seatingData?.roster || []).flatMap(seat => {
+      const student = byId.get(String(seat.studentId));
+      if (!student || !Array.isArray(student.answers) || !Array.isArray(student.key) ||
+          student.answers.length !== items.length || student.key.length !== items.length ||
+          !Number.isFinite(Number(student.theta))) return [];
+      return [{
+        id: String(student.studentId), r: Number(seat.r), c: Number(seat.c),
+        theta: Number(student.theta), answers: student.answers, key: student.key,
+      }];
+    }).filter(student => Number.isInteger(student.r) && Number.isInteger(student.c));
+    return items.length && students.length >= 2 ? { items, students } : null;
+  }, [seatingData, irtData]);
 
-  const flaggedCount = analysis.pairs.filter((p) => p.isFlagged).length;
+  const runAnalysis = async () => {
+    if (!input) return;
+    setLoading(true);
+    setError('');
+    setAnalysis(null);
+    try {
+      setAnalysis(await analyzeWollackCollusion({
+        ...input, alpha, correction, max_chebyshev_dist: 2,
+      }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-5 leading-relaxed">
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Phân tích tương đồng
+            Wollack ω với IRT 2PL
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            Đối chiếu trùng khớp bài làm kết hợp khoảng cách ghế
+            Sàng lọc cặp bài làm trùng khớp gần nhau
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Chỉ xét các cặp cách nhau tối đa 2 ghế trên sơ đồ. Cần xác nhận vị trí ngồi thực tế trước khi rà soát.
+          <p className="text-xs text-slate-500 mt-0.5 max-w-3xl">
+            Tính kỳ vọng trùng theo năng lực và tham số câu hỏi; hiệu chỉnh p-value cho hai chiều sao chép và nhiều cặp.
+            Cờ cảnh báo chỉ dùng để rà soát, không phải kết luận vi phạm.
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1 max-w-3xl">
+            Bonferroni là lựa chọn mặc định, kiểm soát sai số dưới phụ thuộc tùy ý. Benjamini–Hochberg kiểm soát FDR khi các giả định phụ thuộc phù hợp; các cặp dùng chung thí sinh nên cần diễn giải thận trọng.
           </p>
         </div>
 
-        <div className="bg-slate-50 px-4 py-3 rounded-xl border border-slate-200/80 space-y-1">
-          <div className="text-xs font-medium text-slate-800">
-            Ngưỡng cảnh báo trùng bài (Wollack z):{' '}
-            <span className="font-mono font-semibold text-violet-700">
-              {zThreshold.toFixed(1)}
-            </span>
-          </div>
-          <input
-            type="range"
-            min="2.5"
-            max="4.5"
-            step="0.1"
-            value={zThreshold}
-            onChange={(e) => setZThreshold(Number(e.target.value))}
-            className="w-48 accent-violet-600"
-          />
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs text-slate-600">
+            Mức ý nghĩa
+            <select value={alpha} onChange={e => setAlpha(Number(e.target.value))}
+              className="block mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+              <option value={0.01}>α = 0,01</option>
+              <option value={0.05}>α = 0,05</option>
+            </select>
+          </label>
+          <label className="text-xs text-slate-600">
+            Hiệu chỉnh nhiều cặp
+            <select value={correction} onChange={e => setCorrection(e.target.value)}
+              className="block mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+              <option value="bonferroni">Bonferroni</option>
+              <option value="bh">Benjamini–Hochberg</option>
+            </select>
+          </label>
+          <button type="button" onClick={runAnalysis} disabled={!input || loading}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed">
+            <Play className="w-3.5 h-3.5" />
+            {loading ? 'Đang phân tích…' : 'Chạy phân tích'}
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
-          <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-violet-600" />
-            <span>Bảng đối chiếu kép ({flaggedCount} cặp vượt ngưỡng )</span>
-          </h4>
+      {!input && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        Cần nạp phiếu trắc nghiệm có đáp án A–D, chạy ước lượng IRT 2PL và gán thí sinh vào sơ đồ ghế để tính ω.
+        Dữ liệu mô phỏng tổng điểm không đủ thông tin cho kiểm định này.
+      </div>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
-          <div className="overflow-x-auto max-h-80 rounded-xl border border-slate-200/80">
+      {analysis && <>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-white rounded-xl p-4 border border-slate-200">
+            <div className="text-xs text-slate-500">Cặp ghế được kiểm tra</div>
+            <div className="text-xl font-bold font-mono text-slate-900">{analysis.tested_edges}</div>
+          </div>
+          <div className="bg-white rounded-xl p-4 border border-slate-200">
+            <div className="text-xs text-slate-500">Cặp cần rà soát</div>
+            <div className="text-xl font-bold font-mono text-amber-700">{analysis.flagged.length}</div>
+          </div>
+          <div className="bg-white rounded-xl p-4 border border-slate-200">
+            <div className="text-xs text-slate-500">Phương pháp hiệu chỉnh</div>
+            <div className="text-base font-semibold text-slate-900">
+              {analysis.correction === 'bh' ? 'Benjamini–Hochberg' : 'Bonferroni'} · α={analysis.alpha}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
+          <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-violet-600" /> Cặp vượt ngưỡng sau hiệu chỉnh
+          </h4>
+          <div className="overflow-x-auto max-h-96 rounded-xl border border-slate-200/80">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0">
                 <tr>
                   <th className="py-2.5 px-3">Cặp thí sinh</th>
-                  <th className="py-2.5 px-3">Khoảng cách</th>
-                  <th className="py-2.5 px-3">Chỉ số (z)</th>
-                  <th className="py-2.5 px-3">Trạng thái</th>
+                  <th className="py-2.5 px-3">Khoảng cách ghế</th>
+                  <th className="py-2.5 px-3">Chiều được chọn</th>
+                  <th className="py-2.5 px-3">ω</th>
+                  <th className="py-2.5 px-3">p đã hiệu chỉnh</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {!analysis.pairs.length && <tr><td colSpan={4} className="p-4">Chưa có cặp đủ dữ liệu. Cần sơ đồ ghế và phiếu trả lời A–D đã chấm.</td></tr>}
-                {analysis.pairs.map((p) => (
-                  <tr
-                    key={p.id}
-                    className={p.isFlagged ? 'bg-amber-50/60' : 'hover:bg-slate-50'}
-                  >
-                    <td className="py-2.5 px-3">
-                      <div className="font-semibold text-slate-900">{p.s1}</div>
-                      <div className="text-slate-500">{p.s2}</div>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-slate-700">d = {p.dist}</td>
-                    <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">
-                      {p.zScore.toFixed(3)}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {p.isFlagged ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
-                          <AlertCircle className="w-3.5 h-3.5" /> Cần rà soát ({p.wrongMatch})
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Bình thường
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {!analysis.flagged.length && <tr><td colSpan={5} className="p-4 text-slate-600">
+                  <CheckCircle2 className="inline w-4 h-4 mr-1 text-teal-600" />
+                  Không có cặp nào vượt ngưỡng trong lần phân tích này. Kết quả không chứng minh không có gian lận.
+                </td></tr>}
+                {analysis.flagged.map(pair => <tr key={`${pair.student_1}-${pair.student_2}`} className="bg-amber-50/60">
+                  <td className="py-2.5 px-3 font-semibold">{pair.student_1} – {pair.student_2}</td>
+                  <td className="py-2.5 px-3 font-mono">{pair.chebyshev_dist}</td>
+                  <td className="py-2.5 px-3">{pair.direction === 'student_1_copier' ? `${pair.student_1} là người sao chép giả định` : `${pair.student_2} là người sao chép giả định`}</td>
+                  <td className="py-2.5 px-3 font-mono">{pair.omega.toFixed(4)}</td>
+                  <td className="py-2.5 px-3 font-mono">{pair.p_adjusted.toExponential(3)}</td>
+                </tr>)}
               </tbody>
             </table>
           </div>
-        </div>
-
-        <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-3">
-          <h4 className="font-bold text-sm text-slate-900">
-            Số cặp vượt ngưỡng
-          </h4>
-          <p className="text-xs text-slate-500">
-            Tính từ các phương án sai trùng nhau trong phòng đang chọn.
+          <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            Phép thử dùng xấp xỉ chuẩn cho ω và chỉ kiểm tra cặp trong bán kính Chebyshev 2. Xác minh chỗ ngồi, dữ liệu câu hỏi và bài làm trước khi kết luận.
           </p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={analysis.thresholdCounts}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="z" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Legend />
-                <Line
-                  type="stepAfter"
-                  dataKey="count"
-                  name="Số cặp"
-                  stroke="#7C3AED"
-                  strokeWidth={2.5}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
         </div>
-      </div>
+      </>}
     </div>
   );
 }

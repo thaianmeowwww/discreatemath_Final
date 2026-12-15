@@ -1,4 +1,4 @@
-import { buildQrSvgString } from '../components/QrBadge';
+import { buildQrSvgString } from './qrCode.js';
 
 // src/utils/examExporter.js
 

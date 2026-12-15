@@ -1,5 +1,5 @@
 // src/components/Tab8.jsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { CheckCircle2, FileCode2, Award, RefreshCw } from 'lucide-react';
 import {
   BarChart,
@@ -10,36 +10,41 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { runUniformityChiSquare, benchmarkPermutationBounds } from '../core/examgenCore';
-import { assembleParallelExamsBackend } from '../services/api';
+import { permutationCodeBounds } from '../core/examgenCore';
+import { assembleParallelExamsBackend, runPermutationUniformityExperiment } from '../services/api';
 
-const LEAN4_CODE = `-- Tệp kiểm chứng: lean_proofs/PermutationCode.lean (Lean 4)
-def prefixProj {alpha : Type} : (n : Nat) -> List alpha -> List alpha
-  | 0, _ => []
-  | _, [] => []
-  | k + 1, x :: xs => x :: prefixProj k xs
-
-def hammingDist {alpha : Type} [DecidableEq alpha] : List alpha -> List alpha -> Nat
-  | [], [] => 0
-  | x :: xs, y :: ys => (if x = y then 0 else 1) + hammingDist xs ys
-  | _, _ => 0
-
-theorem singleton_injectivity {alpha : Type} [DecidableEq alpha]
-    (xs ys : List alpha) (d : Nat) (hd1 : d >= 1) (hd2 : d <= xs.length)
-    (hlen : xs.length = ys.length) (hdist : hammingDist xs ys >= d) :
-    prefixProj (xs.length - d + 1) xs != prefixProj (ys.length - d + 1) ys := by
-  rw [bne_iff_ne]
-  intro heq
-  rw [← hlen] at heq
-  have hle := hamming_le_of_prefix_eq (xs.length - d + 1) xs ys hlen heq
-  omega`;
+const LEAN4_CODE = `theorem singleton_prefix_injective {q d : Nat} (hd : d ≤ q) (hd1 : 1 ≤ d)
+    (C : List (Perm q))
+    (hdist : ∀ π ∈ C, ∀ σ ∈ C, π ≠ σ → d ≤ hammingDist π σ) :
+    ∀ π ∈ C, ∀ σ ∈ C, prefixList π (q - d + 1) = prefixList σ (q - d + 1) → π = σ := by
+  intro π hπ σ hσ hpref
+  by_cases hne : π = σ
+  · exact hne
+  · exfalso
+    have hge := hdist π hπ σ hσ hne
+    have hagree := prefixList_eq_implies_agree π σ (q - d + 1) (by omega) hpref
+    have hlt := hammingDist_lt_of_prefix_agree hd hd1 π σ hagree
+    omega`;
 
 export default function Tab8() {
-  const [chiRes, setChiRes] = useState(() => runUniformityChiSquare(4, 9000));
-  const boundsTable = useMemo(() => benchmarkPermutationBounds(12), []);
+  const [chiRes, setChiRes] = useState(null);
+  const [chiLoading, setChiLoading] = useState(false);
+  const [chiError, setChiError] = useState('');
+  const boundsTable = useMemo(() => permutationCodeBounds(12), []);
   const [milpResult, setMilpResult] = useState(null);
   const [milpLoading, setMilpLoading] = useState(false);
   const [milpError, setMilpError] = useState('');
+  const runUniformityExperiment = useCallback(async () => {
+    setChiLoading(true);
+    setChiError('');
+    try {
+      setChiRes(await runPermutationUniformityExperiment({ samples: 9000 }));
+    } catch (err) {
+      setChiError(err.message);
+    } finally {
+      setChiLoading(false);
+    }
+  }, []);
   const handleRunMilp = async () => {
     setMilpLoading(true);
     setMilpResult(null);
@@ -85,10 +90,10 @@ export default function Tab8() {
             3. Giới hạn số lượng mã đề
           </div>
           <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 mt-1">
-            GV ≤ |C| ≤ q! / (d - 1)!
+            GV(q,d) ≤ A(q,d) ≤ q! / (d - 1)!
           </div>
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-            Đối chiếu chặn dưới và chặn trên lý thuyết với tập mã đề sinh được khi yêu cầu độ khác biệt d.
+            A(q,d) là cỡ mã lớn nhất: GV cho cận dưới tồn tại, Singleton cho cận trên.
           </p>
         </div>
       </div>
@@ -99,40 +104,50 @@ export default function Tab8() {
             <div>
               <span className="text-xs font-semibold text-violet-700">Kiểm định thống kê</span>
               <h3 className="font-bold text-sm text-slate-900">
-                Kiểm tra tính phân bố đều khi tráo đề (9.000 lượt chạy)
+                Kiểm tra phân bố đều của bộ sinh MPP (9.000 lượt chạy)
               </h3>
             </div>
             <button
               type="button"
-              onClick={() => setChiRes(runUniformityChiSquare(4, 9000))}
+              onClick={runUniformityExperiment}
+              disabled={chiLoading}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> <span>Chạy lại mẫu</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${chiLoading ? 'animate-spin' : ''}`} />
+              <span>{chiLoading ? 'Đang lấy mẫu…' : 'Chạy kiểm định'}</span>
             </button>
           </div>
+
+          {chiError && <p role="alert" className="text-xs text-red-700">{chiError}</p>}
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div>
               <div className="text-slate-500">Chi-bình phương</div>
-              <div className="font-mono font-semibold text-sm text-slate-900">{chiRes.chiSquare}</div>
+              <div className="font-mono font-semibold text-sm text-slate-900">{chiRes ? chiRes.chi_square.toFixed(3) : '—'}</div>
             </div>
             <div>
               <div className="text-slate-500">Bậc tự do</div>
-              <div className="font-mono font-semibold text-sm text-slate-900">{chiRes.df}</div>
+              <div className="font-mono font-semibold text-sm text-slate-900">{chiRes?.degrees_of_freedom ?? '—'}</div>
             </div>
             <div>
               <div className="text-slate-500">p-value</div>
               <div className="font-mono font-semibold text-teal-700 text-sm">
-                {chiRes.pValue} (Đạt chuẩn)
+                {chiRes ? chiRes.p_value.toFixed(4) : '—'}
               </div>
             </div>
           </div>
+          {chiRes && <p className="text-[11px] text-slate-500">
+            {chiRes.p_value > 0.05
+              ? 'Chưa bác bỏ giả thuyết phân bố đều ở mức 5%; kết quả này không chứng minh tính đều.'
+              : 'Có bằng chứng mẫu lệch khỏi phân bố đều ở mức 5%; cần điều tra bộ sinh.'}
+            {' '}Seed: <span className="font-mono">{chiRes.seed}</span>. Mỗi trạng thái có tần suất kỳ vọng {chiRes.samples / chiRes.states}.
+          </p>}
 
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chiRes.distData}>
+              <BarChart data={chiRes?.counts || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="perm" tick={{ fontSize: 10 }} />
+                <XAxis dataKey="permutation" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} />
                 <Tooltip />
                 <Bar dataKey="observed" name="Số lần xuất hiện" fill="#7C3AED" radius={[5, 5, 0, 0]} />
@@ -145,7 +160,7 @@ export default function Tab8() {
           <div>
             <span className="text-xs font-semibold text-teal-700">Bảng tra cứu lý thuyết</span>
             <h3 className="font-bold text-sm text-slate-900">
-              Đối chiếu cỡ mã hoán vị với cận GV & Singleton (N3: q ≤ 12)
+              Cận lý thuyết mã hoán vị (N3: q ≤ 12)
             </h3>
           </div>
 
@@ -156,7 +171,6 @@ export default function Tab8() {
                   <th className="py-2 px-3">Số câu (q)</th>
                   <th className="py-2 px-3">Khác biệt (d)</th>
                   <th className="py-2 px-3">Cận dưới</th>
-                  <th className="py-2 px-3 text-violet-700">Số mã tìm được</th>
                   <th className="py-2 px-3">Cận trên</th>
                 </tr>
               </thead>
@@ -166,9 +180,6 @@ export default function Tab8() {
                     <td className="py-1.5 px-3 font-semibold text-slate-900">{row.q}</td>
                     <td className="py-1.5 px-3">{row.d}</td>
                     <td className="py-1.5 px-3 text-slate-500">{row.gvLower.toLocaleString()}</td>
-                    <td className="py-1.5 px-3 font-semibold text-violet-700">
-                      {row.foundSize.toLocaleString()}
-                    </td>
                     <td className="py-1.5 px-3 text-slate-600">
                       {row.singletonUpper.toLocaleString()}
                     </td>
@@ -243,10 +254,10 @@ export default function Tab8() {
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Biên dịch thành công
+              <CheckCircle2 className="w-3.5 h-3.5" /> CI có bước `lake build`
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
-              <Award className="w-3.5 h-3.5 text-violet-600" /> Đạt chuẩn kiểm chứng
+              <Award className="w-3.5 h-3.5 text-violet-600" /> Định lý Singleton hình thức
             </span>
           </div>
         </div>
@@ -254,6 +265,7 @@ export default function Tab8() {
         <pre className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-800 font-mono text-xs overflow-x-auto leading-relaxed">
           {LEAN4_CODE}
         </pre>
+        <p className="text-[11px] text-slate-500">Đoạn trích từ `lean_proofs/PermutationCode.lean`; các định nghĩa và bổ đề phụ trợ nằm phía trên định lý.</p>
       </div>
     </div>
   );

@@ -314,9 +314,10 @@ export default function Tab2({
             <button
               type="button"
               onClick={() => setParamQ(generateParameterizedQuestion(paramQ.paramN + 1))}
-              className="px-3 py-1 rounded-full bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium cursor-pointer transition"
+              disabled={paramQ.paramN >= 12}
+              className="px-3 py-1 rounded-full bg-slate-50 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 border border-slate-200 text-xs font-medium cursor-pointer transition"
             >
-              Đổi số liệu (n = {paramQ.paramN})
+              {paramQ.paramN >= 12 ? 'Đã đến giới hạn n = 12' : `Đổi số liệu (n = ${paramQ.paramN})`}
             </button>
           </div>
 

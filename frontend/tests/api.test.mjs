@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generateExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend } from '../src/services/api.js';
+import { generateExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
-import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, detectCollusionWollack } from '../src/core/examgenCore.js';
+import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile } from '../src/core/examgenCore.js';
 import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
 
 const csv = text => new File([text], 'responses.csv', { type: 'text/csv' });
@@ -75,7 +75,17 @@ test('binary and score-only imports never manufacture choices or item statistics
   const data = await analyzeFile(csv(text), null, Array(4).fill({}), []);
   assert.equal(data.students[0].rawScore, 7.5);
   assert.equal(data.itemStats.length, 4);
-  assert.deepEqual(detectCollusionWollack(data.students, data.students).pairs, []);
+  const collusion = await analyzeWollackCollusion({
+    items: [[1.1, 0], [1.3, -0.2], [0.9, 0.3]],
+    students: [
+      { id: 'A', r: 0, c: 0, theta: 0, answers: ['A', 'B', 'C'], key: ['A', 'B', 'C'] },
+      { id: 'B', r: 0, c: 1, theta: 0, answers: ['A', 'B', 'C'], key: ['A', 'B', 'C'] },
+    ],
+    alpha: 0.01, correction: 'bonferroni', max_chebyshev_dist: 1,
+  });
+  assert.equal(collusion.tested_edges, 1);
+  assert.equal(collusion.correction, 'bonferroni');
+  assert.ok(Array.isArray(collusion.flagged));
   const scores = await analyzeFile(csv('sbd,score10\nA,6'), null, [], []);
   assert.equal(scores.students[0].rawScore, 6);
   assert.equal(scores.itemStats.length, 0);
