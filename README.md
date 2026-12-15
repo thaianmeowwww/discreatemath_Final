@@ -1,4 +1,4 @@
-# Hệ thống sinh đề thi hoán vị & Tạo sơ đồ phòng thi Chống gian lận
+# Hệ thống sinh đề thi hoán vị & Tạo sơ đồ phòng thi
 
 [![ExamGen CI](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
