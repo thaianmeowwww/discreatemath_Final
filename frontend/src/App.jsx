@@ -477,11 +477,11 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
   };
 
   return (
-    <div style={SOFT_FONT_STYLE} className="min-h-screen bg-slate-50/80 text-slate-900 flex flex-col">
-      <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+    <div style={SOFT_FONT_STYLE} className="assessment-shell min-h-screen text-slate-900 flex flex-col">
+      <header className="bg-white/95 backdrop-blur border-b border-violet-100 shadow-sm sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4">
           {/* HÀNG 1: Thương hiệu — 4 Phân hệ — Chọn phòng & Menu Dữ liệu gọn nhẹ */}
-          <div className="h-14 flex items-center justify-between gap-3">
+          <div className="min-h-14 flex items-center justify-between gap-2 py-2 sm:gap-3">
             <button
               type="button"
               onClick={() => navigateToTab(1)}
@@ -495,7 +495,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             </button>
 
             <div
-              className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-full"
+              className="hidden lg:flex items-center gap-1 bg-violet-50 p-1 rounded-xl"
               role="tablist"
               aria-label="Chuyển đổi phân hệ người dùng"
             >
@@ -509,7 +509,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                     onClick={() => handleSelectRole(role.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                       isRoleActive
-                        ? 'bg-white text-slate-900 shadow-2xs'
+                        ? 'bg-white text-violet-800 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -537,11 +537,12 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
               <div className="relative">
                 <button
                   type="button"
+                  aria-label="Dữ liệu"
                   onClick={() => setDataMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-950 hover:bg-indigo-800 text-white text-xs font-semibold transition cursor-pointer"
                 >
                   <Database className="w-3.5 h-3.5" />
-                  <span>Dữ liệu</span>
+                  <span className="hidden sm:inline">Dữ liệu</span>
                   <ChevronDown className="w-3.5 h-3.5 opacity-80" />
                 </button>
 
@@ -637,19 +638,19 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 py-2">
-            <div role="group" aria-label="Chế độ sử dụng" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <div role="group" aria-label="Chế độ sử dụng" className="inline-flex rounded-xl border border-violet-100 bg-violet-50 p-1 text-xs sm:text-sm">
               {[['demo', 'Trình diễn (Demo Mode)'], ['normal', 'Nhập dữ liệu (Normal Mode)']].map(([mode, label]) => {
                 const selected = isDemo === (mode === 'demo');
                 return <button key={mode} type="button" aria-pressed={selected} onClick={() => switchMode(mode)}
-                  className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${selected ? 'bg-violet-700 text-white' : 'text-slate-600 hover:bg-white'}`}>{label}</button>;
+                  className={`rounded-lg px-2.5 py-1.5 font-semibold cursor-pointer ${selected ? (mode === 'demo' ? 'bg-violet-700 text-white shadow-sm' : 'bg-teal-800 text-white shadow-sm') : 'text-slate-600 hover:bg-white'}`}>{label}</button>;
               })}
             </div>
             <span className="text-xs text-slate-600">{isDemo ? 'Dữ liệu mô phỏng · Thuyết trình' : 'Dữ liệu kỳ thi của bạn'}</span>
           </div>
 
           {/* Thanh vai trò gọn cho màn hình nhỏ */}
-          <div className="flex md:hidden overflow-x-auto gap-1 pb-2">
+          <div className="flex lg:hidden overflow-x-auto gap-1 pb-2">
             {ROLE_WORKSPACES.map((role) => {
               const RIcon = role.icon;
               const isRoleActive = activeRole === role.id;
@@ -660,7 +661,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                   onClick={() => handleSelectRole(role.id)}
                   className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     isRoleActive
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-indigo-950 text-white'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -673,7 +674,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
           {/* HÀNG 2: Các mục con của phân hệ đang chọn (chỉ hiện khi có từ 2 mục trở lên) */}
           {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs?.length || 0) > 1 && (
-            <nav className="flex overflow-x-auto gap-1.5 py-2 border-t border-slate-100">
+            <nav className="flex overflow-x-auto gap-1.5 py-2 border-t border-violet-100">
               {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs || []).map((t) => {
                 const IconComp = t.icon;
                 const isActive = activeTab === t.id;
@@ -684,7 +685,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                     onClick={() => navigateToTab(t.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                       isActive
-                        ? 'bg-violet-600 text-white shadow-2xs font-semibold'
+                        ? 'bg-violet-100 text-violet-900 font-semibold'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
@@ -729,28 +730,28 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         )}
 
         {activeTab === 1 && !isDemo && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="text-lg font-bold">Tổ chức kỳ thi</h2>
+          <section className="rounded-3xl border border-violet-100 bg-white p-5 sm:p-7 space-y-5 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-bold text-indigo-950">Tổ chức kỳ thi</h2>
             <p className="text-sm text-slate-600">
               {questionBank.length} câu trong ngân hàng · {allStudents.length} thí sinh · {examData.pending ? 'Chưa tạo đề' : numCodes + ' mã đề'}
             </p>
-            <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
-              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <ol className="exam-steps grid gap-3">
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3">
                 <div><h3 className="text-sm font-semibold">1. Nhập câu hỏi</h3><p className="text-xs text-slate-600">{questionBank.length ? questionBank.length + ' câu trong ngân hàng' : 'Chưa có câu hỏi đã nhập'}</p></div>
                 <button type="button" onClick={() => navigateToTab(2)} className="px-3 py-2 text-sm font-semibold text-violet-800">Mở ngân hàng câu hỏi</button>
               </li>
-              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3">
                 <div><h3 className="text-sm font-semibold">2. Tạo mã đề</h3><p className="text-xs text-slate-600">{examData.pending ? (baseQuestions.length ? 'Đã chọn ' + baseQuestions.length + ' câu' : 'Chọn ma trận trong ngân hàng câu hỏi') : numCodes + ' mã đề đã tạo'}</p></div>
                 <button type="button" disabled={!baseQuestions.length} onClick={() => navigateToTab(3)} className="px-3 py-2 text-sm font-semibold text-violet-800 disabled:text-slate-400">Mở phần sinh mã</button>
               </li>
-              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3">
                 <div><h3 className="text-sm font-semibold">3. Nhập thí sinh và xếp chỗ</h3><p className="text-xs text-slate-600">{allStudents.length} thí sinh đã nhập</p></div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="px-3 py-2 text-sm font-semibold text-violet-800 cursor-pointer">Tải danh sách thí sinh<input type="file" accept=".csv,.txt,.json" onChange={handleUploadStudentFile} className="sr-only" /></label>
                   <button type="button" disabled={examData.pending} onClick={() => navigateToTab(4)} className="px-3 py-2 text-sm font-semibold text-violet-800 disabled:text-slate-400">Mở sơ đồ ghế</button>
                 </div>
               </li>
-              <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3">
                 <div><h3 className="text-sm font-semibold">4. Chấm bài và xem kết quả</h3><p className="text-xs text-slate-600">{irtData.students.length ? 'Đã có kết quả cho ' + irtData.students.length + ' thí sinh' : 'Nhập điểm tổng hoặc phiếu theo mã đề'}</p></div>
                 <div className="flex flex-wrap items-center gap-2">
                   {examData.examId && <button type="button" onClick={() => downloadGradingTemplate(examData, seatingData.unseated ? [] : seatingData.roster)} className="px-3 py-2 text-sm font-semibold text-violet-800">Tải mẫu CSV chấm bài</button>}

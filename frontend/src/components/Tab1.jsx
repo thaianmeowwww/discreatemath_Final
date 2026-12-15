@@ -371,13 +371,13 @@ export default function Tab1({
   return (
     <div className="space-y-8 leading-relaxed">
       {/* HERO SÁNG ĐẸP, RÕ CÔNG DỤNG THỰC TẾ */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-100 via-teal-50/90 to-sky-100 border border-violet-200/80 p-6 sm:p-10 shadow-xs">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="assessment-hero relative overflow-hidden rounded-3xl border border-indigo-950/20 p-6 sm:p-10 shadow-lg shadow-indigo-950/15">
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-violet-700 border border-violet-200 text-xs font-semibold shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-violet-600" />
-                <span>Soạn đề &amp;Kiểm tra</span>
+                <span>Soạn đề và kiểm tra</span>
               </span>
 
               <button
@@ -393,14 +393,14 @@ export default function Tab1({
               </button>
             </div>
 
-            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-snug">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight max-w-2xl">
               Làm đề kiểm tra, xếp chỗ và xem kết quả{' '}
-              <span className="bg-gradient-to-r from-violet-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
+              <span className="text-teal-200">
                  trong một nơi.
               </span>
             </h2>
 
-            <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
+            <p className="text-sm sm:text-base text-indigo-100 max-w-xl">
               Dùng ngay dữ liệu mẫu để trải nghiệm hoặc tải đề, danh sách và bảng điểm mới cho lớp học của bạn bất cứ lúc nào.
             </p>
 
@@ -408,7 +408,7 @@ export default function Tab1({
               <button
                 type="button"
                 onClick={() => (onSelectDiscretePreset ? onSelectDiscretePreset() : goTab(3))}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-200 hover:bg-teal-100 text-teal-950 text-sm font-semibold shadow-sm transition cursor-pointer"
               >
                 <Shuffle className="w-4 h-4" />
                 <span>Bắt đầu tạo mã đề</span>
@@ -418,17 +418,17 @@ export default function Tab1({
               <button
                 type="button"
                 onClick={() => goTab(4)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/30 text-sm font-semibold transition cursor-pointer"
               >
-                <LayoutGrid className="w-4 h-4 text-teal-600" />
+                <LayoutGrid className="w-4 h-4 text-teal-200" />
                 <span>Xếp chỗ phòng thi</span>
               </button>
             </div>
           </div>
 
           {/* THẺ TRẠNG THÁI HIỆN TẠI */}
-          <div className="lg:col-span-5 rounded-3xl overflow-hidden bg-white border border-white shadow-sm">
-            <div className="bg-gradient-to-r from-violet-600 via-purple-600 to-teal-500 px-5 py-3.5 text-white flex items-center justify-between">
+          <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-white border border-white/80 shadow-xl shadow-slate-950/25">
+            <div className="bg-gradient-to-r from-violet-800 to-indigo-900 px-5 py-3.5 text-white flex items-center justify-between">
               <span className="text-xs font-semibold truncate">{subjectName}</span>
               <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-medium">
                 Đang hoạt động
@@ -437,7 +437,7 @@ export default function Tab1({
 
             <div className="p-5 space-y-4">
               <div>
-                <div className="text-[11px] text-slate-400 font-medium">Đề đang mở</div>
+                <div className="text-xs text-slate-600 font-medium">Đề đang mở</div>
                 <div className="text-sm font-bold text-slate-900 mt-0.5 truncate">{examTitle}</div>
               </div>
 
@@ -476,7 +476,7 @@ export default function Tab1({
       </section>
 
       {/* MINH HỌA CHUYỂN ĐỘNG TRỰC QUAN */}
-      <section className="rounded-3xl bg-gradient-to-b from-white to-slate-50/80 p-6 sm:p-7 border border-slate-200/80 shadow-2xs space-y-5">
+      <section className="rounded-3xl bg-white p-6 sm:p-7 border border-violet-100 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="px-3 py-0.5 rounded-full bg-violet-100 text-violet-800 text-xs font-semibold">

@@ -3,12 +3,52 @@
 @layer base {
   body {
     font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #FAF6F0;
-    color: #082623;
+    background-color: #f5f6fc;
+    color: #222439;
     -webkit-font-smoothing: antialiased;
   }
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
+
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .assessment-shell {
+    background:
+      radial-gradient(ellipse at 3% 0%, #eee5ff, transparent 36rem),
+      radial-gradient(ellipse at 98% 16%, #e0f6f1, transparent 32rem),
+      #f5f6fc;
+  }
+
+  .assessment-hero {
+    background:
+      radial-gradient(circle at 91% 7%, #16626b, transparent 48%),
+      radial-gradient(circle at 6% 90%, #4c2882, transparent 54%),
+      #201b41;
+  }
+
+  .assessment-hero::before {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(#fff2 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+    content: '';
+  }
+
+  .exam-steps > li {
+    border-inline-start: 4px solid var(--step-accent);
+    background: var(--step-tint);
+  }
+
+  .exam-steps > li:nth-child(1) { --step-accent: #8b5cf6; --step-tint: #f5f0ff; }
+  .exam-steps > li:nth-child(2) { --step-accent: #6366f1; --step-tint: #eef0ff; }
+  .exam-steps > li:nth-child(3) { --step-accent: #0d9488; --step-tint: #eaf8f5; }
+  .exam-steps > li:nth-child(4) { --step-accent: #b45309; --step-tint: #fff7e9; }
 }
