@@ -1,5 +1,7 @@
 // src/components/Tab3.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { generateExam, downloadExamPDF } from '../services/api';
+import { DISCRETE_MATH_QUESTIONS } from '../data/discreteMathDemoData';
 import {
   Shuffle,
   Printer,
@@ -57,7 +59,6 @@ export default function Tab3({
   examData = { codes: [], hammingMatrix: [], actualMinDist: 0 },
   setExamData,
   numCodes = 6,
-  setNumCodes,
   examTitle,
   examDate,
   subjectName,
@@ -66,26 +67,22 @@ export default function Tab3({
   irtData,
   onProceedSeating,
 }) {
-  const [selectedPresetId, setSelectedPresetId] = useState('discrete_math');
-  const [activeModes, setActiveModes] = useState({
-    abcd: true,
-    tf4: true,
-    short: true,
-    essay: true,
-  });
-
-  const [modeCounts, setModeCounts] = useState({
-    abcd: 8,
-    tf4: 4,
-    short: 5,
-    essay: 3,
-  });
-
-  const [algoMode, setAlgoMode] = useState('latin');
-  const [minDistance, setMinDistance] = useState(baseQuestions.length || 20);
+  const [draftCodes, setDraftCodes] = useState(numCodes);
+  const [selectedPresetId, setSelectedPresetId] = useState(examData.preset ?? (examData.imported || examData.matrixCells ? 'source' : 'discrete_math'));
+  const [modeCounts, setModeCounts] = useState(() => Object.fromEntries(QUESTION_MODES.map(({ key }) =>
+    [key, baseQuestions.filter(q => (q.mode || 'abcd') === key).length]
+  )));
+  const [activeModes, setActiveModes] = useState(() => Object.fromEntries(QUESTION_MODES.map(({ key }) => [key, modeCounts[key] > 0])));
+  const [error, setError] = useState(examData.error);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(!!examData.pending);
+  const task = useRef(null);
+  useEffect(() => () => task.current?.abort(), []);
+  const [algoMode, setAlgoMode] = useState(examData.algoMode || 'latin');
+  const [minDistance, setMinDistance] = useState(examData.targetD || 1);
   const [selectedPreviewCode, setSelectedPreviewCode] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState(90);
-  const [execTime, setExecTime] = useState('0.24');
+  const [execTime, setExecTime] = useState('—');
 
   const codesList = Array.isArray(examData?.codes) ? examData.codes : [];
   const hammingMatrix = Array.isArray(examData?.hammingMatrix) ? examData.hammingMatrix : [];
@@ -97,7 +94,9 @@ export default function Tab3({
   );
 
   const toggleModeCheckbox = (key) => {
+    setDirty(true);
     setSelectedPresetId('custom');
+    setModeCounts(prev => ({ ...prev, [key]: prev[key] || 1 }));
     setActiveModes((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       if (!Object.values(next).some(Boolean)) return prev;
@@ -105,39 +104,54 @@ export default function Tab3({
     });
   };
 
+  const source = selectedPresetId === 'source';
+  const serverMode = activeModeKeys.length === 1 && activeModes.abcd && !(source && examData.imported);
   const applyPreset = (preset) => {
     setSelectedPresetId(preset.id);
     setActiveModes(preset.active);
-    setModeCounts((prev) => ({ ...prev, ...preset.counts }));
-
-    const sourcePool =
-      preset.isDiscrete && Array.isArray(baseQuestions) && baseQuestions.length > 0
-        ? baseQuestions
-        : [];
-    const built = buildCustomModeExam(sourcePool, preset.active, preset.counts);
-    setMinDistance(built.length);
-    const res = generateExamCodes(built, numCodes, built.length, algoMode);
-    setExamData?.(res);
-    setSelectedPreviewCode(0);
+    setModeCounts(preset.counts);
+    setMinDistance(preset.counts.abcd || 1);
+    setDirty(true);
+    setError('');
   };
 
-  const handleGenerate = () => {
-    const t0 = performance.now();
-    const useDiscretePool =
-      selectedPresetId === 'discrete_math' &&
-      Array.isArray(baseQuestions) &&
-      baseQuestions.length > 0;
-    const customBank = buildCustomModeExam(
-      useDiscretePool ? baseQuestions : [],
-      activeModes,
-      modeCounts
-    );
-    const sourceList = customBank.length > 0 ? customBank : baseQuestions;
-    const res = generateExamCodes(sourceList, numCodes, Math.min(minDistance, sourceList.length), algoMode);
-    const t1 = performance.now();
-    setExecTime(Math.max(0.08, t1 - t0).toFixed(2));
-    setExamData?.(res);
-    setSelectedPreviewCode(0);
+  const handleGenerate = async () => {
+    const started = performance.now();
+    const controller = new AbortController();
+    task.current = controller;
+    setBusy(true);
+    setError('');
+    try {
+      const q = totalSelectedQuestions;
+      const wholeCounts = activeModeKeys.every(k => Number.isInteger(modeCounts[k]));
+      if (!wholeCounts || q < 2 || q > 100 || !Number.isInteger(minDistance) ||
+          minDistance > q || !Number.isInteger(draftCodes)) {
+        throw Error('Cần 2–100 câu, số mã nguyên và khoảng cách từ 1 đến số câu.');
+      }
+      let result;
+      if (serverMode) {
+        result = await generateExam({
+          num_questions: q, num_codes: draftCodes, min_distance: minDistance,
+          matrix_cells: source ? examData.matrixCells : undefined,
+          exam_title: examTitle, subject_name: subjectName, seed: 42,
+        }, controller.signal);
+      } else {
+        const questions = source ? baseQuestions : buildCustomModeExam(DISCRETE_MATH_QUESTIONS, activeModes, modeCounts);
+        if (questions.length !== q) throw Error('Không đủ câu hỏi cho cấu trúc đã chọn.');
+        result = generateExamCodes(questions, draftCodes, minDistance, algoMode);
+        if (result.error) throw Error(result.error);
+        result = { ...result, questions, imported: source && examData.imported };
+      }
+      if (controller.signal.aborted) return;
+      setExecTime((performance.now() - started).toFixed(2));
+      setExamData({ ...result, preset: selectedPresetId, algoMode });
+      setSelectedPreviewCode(0);
+      setDirty(false);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.message);
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
   };
 
   const previewCode = codesList[selectedPreviewCode] || codesList[0];
@@ -148,7 +162,12 @@ export default function Tab3({
       ? 'Toán rời rạc'
       : subjectName || 'Môn học hiện hành';
 
-  const handlePrintAllCodesPDF = () => {
+  const handlePrintAllCodesPDF = async () => {
+    if (examData.examId) {
+      try { await downloadExamPDF(examData.examId); }
+      catch (err) { setError(err.message); }
+      return;
+    }
     printProfessionalExamPDF({
       codes: codesList,
       hammingMatrix,
@@ -200,6 +219,7 @@ export default function Tab3({
               <button
                 key={p.id}
                 type="button"
+                disabled={busy}
                 onClick={() => applyPreset(p)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-medium cursor-pointer transition ${
                   isSelected
@@ -235,6 +255,7 @@ export default function Tab3({
               >
                 <button
                   type="button"
+                  disabled={busy || source}
                   onClick={() => toggleModeCheckbox(m.key)}
                   className="flex items-center gap-2 text-xs font-medium text-left cursor-pointer flex-1"
                 >
@@ -250,14 +271,15 @@ export default function Tab3({
                   <input
                     type="number"
                     min="1"
-                    max="40"
-                    disabled={!isChecked}
+                    max="100"
+                    disabled={!isChecked || busy || source}
                     value={modeCounts[m.key]}
                     onChange={(e) => {
+                      setDirty(true);
                       setSelectedPresetId('custom');
                       setModeCounts((prev) => ({
                         ...prev,
-                        [m.key]: Math.max(1, Math.min(40, Number(e.target.value))),
+                        [m.key]: Math.max(1, Math.min(100, Number(e.target.value))),
                       }));
                     }}
                     className="w-14 px-2 py-1 rounded-md bg-slate-50 border border-slate-200 font-mono text-xs font-semibold text-center disabled:opacity-40"
@@ -269,7 +291,7 @@ export default function Tab3({
           })}
         </div>
 
-        <div className="space-y-3 text-xs">
+        <fieldset disabled={busy} className="space-y-3 text-xs" onChange={() => setDirty(true)}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-medium text-slate-700 mb-1">Số mã đề</label>
@@ -277,8 +299,8 @@ export default function Tab3({
                 type="number"
                 min="2"
                 max="24"
-                value={numCodes}
-                onChange={(e) => setNumCodes?.(Math.max(2, Math.min(24, Number(e.target.value))))}
+                value={draftCodes}
+                onChange={(e) => setDraftCodes(Math.max(2, Math.min(24, Number(e.target.value))))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
               />
             </div>
@@ -287,7 +309,7 @@ export default function Tab3({
               <input
                 type="number"
                 min={1}
-                max={Math.max(2, baseQuestions.length || 100)}
+                max={totalSelectedQuestions}
                 value={minDistance}
                 onChange={(e) => setMinDistance(Math.max(1, Number(e.target.value)))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-semibold text-slate-900"
@@ -308,7 +330,8 @@ export default function Tab3({
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Cách đảo thứ tự</label>
+            {serverMode ? <p>Đề ABCD từ ngân hàng trên máy chủ{source ? ' theo ma trận đã chọn' : ''}. Dùng cùng bộ mã để tải PDF và chấm CSV.</p> : <>
+            <label className="block font-medium text-slate-700 mb-1">{source ? 'Đề đã nhập' : 'Đề hỗn hợp mẫu'} · Đảo thứ tự cục bộ</label>
             <select
               value={algoMode}
               onChange={(e) => setAlgoMode(e.target.value)}
@@ -316,7 +339,7 @@ export default function Tab3({
             >
               <option value="latin">Xoay vòng đều giữa các mã</option>
               <option value="greedy">Ngẫu nhiên có kiểm soát độ lệch</option>
-            </select>
+            </select></>}
           </div>
 
           <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-slate-600">
@@ -327,29 +350,34 @@ export default function Tab3({
               <Clock className="w-3.5 h-3.5" /> {execTime} ms
             </span>
           </div>
-        </div>
+        </fieldset>
 
         <button
           type="button"
+          disabled={busy}
           onClick={handleGenerate}
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold transition cursor-pointer"
         >
           <Shuffle className="w-4 h-4" />
-          <span>Tạo và tráo mã đề</span>
+          <span>{busy ? 'Đang sinh đề…' : 'Tạo và tráo mã đề'}</span>
         </button>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {dirty && <p className="text-xs text-amber-800">Cấu hình chưa được áp dụng. Bản xem trước vẫn là bộ mã trước đó.</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             type="button"
+            disabled={dirty || busy || !previewCode}
             onClick={handlePrintAllCodesPDF}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
-            <span>In PDF toàn bộ</span>
+            <span>{examData.examId ? 'Tải PDF toàn bộ' : 'In PDF toàn bộ'}</span>
           </button>
 
           <button
             type="button"
+            disabled={dirty || busy || !previewCode}
             onClick={handlePrintSingleCodePDF}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer"
           >
@@ -360,9 +388,10 @@ export default function Tab3({
 
         <button
           type="button"
+          disabled={dirty || busy || !previewCode || !previewCode.items.some(item => item.mode === 'abcd')}
           onClick={() =>
             printOmrSheetPDF({
-              totalQuestions: Math.max(20, Math.min(60, q || 40)),
+              totalQuestions: previewCode.items.filter(item => item.mode === 'abcd').length,
               subjectName: effectiveSubject,
               examTitle: examTitle || 'KỲ THI KẾT THÚC HỌC PHẦN',
             })
@@ -375,6 +404,7 @@ export default function Tab3({
 
         <button
           type="button"
+          disabled={dirty || busy || !previewCode}
           onClick={() => onProceedSeating?.()}
           className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
         >
@@ -392,8 +422,7 @@ export default function Tab3({
             <p className="text-xs text-slate-500">
               Chế độ:{' '}
               <b>
-                {selectedPresetId === 'discrete_math' ? 'Toán rời rạc • ' : ''}
-                {activeModeKeys
+                {QUESTION_MODES.filter(m => baseQuestions.some(item => (item.mode || 'abcd') === m.key)).map(m => m.key)
                   .map((k) => QUESTION_MODES.find((m) => m.key === k)?.shortTag)
                   .join(' + ')}
               </b>{' '}
@@ -401,7 +430,7 @@ export default function Tab3({
             </p>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-xs font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Đã tráo {q} câu
+            <CheckCircle2 className="w-3.5 h-3.5" /> {codesList.length} mã · {q} câu
           </span>
         </div>
 

@@ -1,4 +1,4 @@
-// src/core/examgenCore.js
+import { sampleKeys } from '../data/sampleKeys.js';
 
 const TOPICS = [
   'Tổ hợp & Hoán vị',
@@ -34,9 +34,9 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
     const arr = Array.isArray(parsed) ? parsed : parsed.students || [];
     return arr
       .map((item, idx) => ({
-        studentId: String(item.studentId || item.sbd || item.id || `2601${String(1001 + idx)}`).trim(),
+        studentId: String(item.student_id || item.studentId || item.sbd || item.id || `2601${String(1001 + idx)}`).trim(),
         fullName: String(item.fullName || item.ho_ten || item.name || `Thí sinh ${idx + 1}`).trim(),
-        roomId: String(item.roomId || item.phong || item.room || defaultRoomId).trim() || defaultRoomId,
+        roomId: String(item.room_id || item.roomId || item.phong || item.room || defaultRoomId).trim() || defaultRoomId,
         theta:
           item.theta !== undefined && item.theta !== ''
             ? Number(item.theta)
@@ -56,7 +56,7 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
   const delimiter = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
   const firstCols = lines[0].split(delimiter).map((c) => c.trim().toLowerCase());
   const hasHeader =
-    firstCols.some((c) => ['sbd', 'studentid', 'id', 'ma', 'mã', 'ho_ten', 'hoten', 'name', 'full_name'].includes(c));
+    firstCols.some((c) => ['sbd', 'student_id', 'studentid', 'id', 'ma', 'mã', 'ho_ten', 'hoten', 'name', 'full_name'].includes(c));
 
   const dataLines = hasHeader ? lines.slice(1) : lines;
 
@@ -78,132 +78,55 @@ export function parseStudentListFile(rawText = '', defaultRoomId = 'P01') {
     .filter((s) => s.studentId);
 }
 
-/**
- * Phân tích file CSV hoặc JSON bảng điểm / ma trận làm đúng sai (0/1) hoặc điểm thang 10/150/1200
- * Hỗ trợ các định dạng dòng:
- * - studentId, rawScore, responses (chuỗi 010110 hoặc các cột 0/1)
- * - studentId, score10, hsaScore, vactScore
- */
+// Khóa mẫu đi kèm data/sample_keys.csv. Các đề đã sinh được chấm theo exam_id trên API.
 export function parseScoresOrResponsesFile(rawText = '', questionCount = 20) {
-  const trimmed = String(rawText || '').trim();
-  if (!trimmed) return [];
-
-  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-    const parsed = JSON.parse(trimmed);
-    const arr = Array.isArray(parsed) ? parsed : parsed.scores || parsed.records || [];
-    return arr
-      .map((item, idx) => {
-        const studentId = String(item.studentId || item.sbd || item.id || `2601${String(1001 + idx)}`).trim();
-        let responses = Array.isArray(item.responses)
-          ? item.responses.map((v) => (Number(v) > 0 ? 1 : 0))
-          : typeof item.responses === 'string'
-          ? item.responses.replace(/[^01]/g, '').split('').map(Number)
-          : [];
-
-        if (responses.length < questionCount) {
-          responses = [
-            ...responses,
-            ...Array.from({ length: questionCount - responses.length }, (_, k) =>
-              ((idx + k) % 3 === 0 ? 0 : 1)
-            ),
-          ];
-        } else {
-          responses = responses.slice(0, questionCount);
-        }
-
-        const correctCount = responses.reduce((a, b) => a + b, 0);
-        const explicitScore =
-          item.rawScore ?? item.score ?? item.diem ?? (questionCount ? (correctCount / questionCount) * 10 : 0);
-        const rawScore = Number(Number(explicitScore).toFixed(2));
-        const inferredTheta =
-          item.theta !== undefined && item.theta !== ''
-            ? Number(item.theta)
-            : Number((((rawScore - 5) / 2.2)).toFixed(2));
-
-        return {
-          studentId,
-          fullName: item.fullName || item.ho_ten || undefined,
-          theta: Math.max(-3.2, Math.min(3.2, inferredTheta)),
-          correctCount,
-          rawScore,
-          hsaScore150:
-            item.hsaScore150 ?? item.hsa ?? Math.min(150, Math.max(20, Math.round(80 + inferredTheta * 16.5))),
-          vactScore1200:
-            item.vactScore1200 ??
-            item.vact ??
-            Math.min(1200, Math.max(250, Math.round(300 + (correctCount / Math.max(1, questionCount)) * 860))),
-          responses,
-        };
-      })
-      .filter((r) => r.studentId);
+  const text = rawText.trim();
+  if (!text) return [];
+  let records;
+  if (/^[{[]/.test(text)) {
+    const parsed = JSON.parse(text);
+    records = Array.isArray(parsed) ? parsed : parsed.scores ?? parsed.records;
+  } else {
+    const [header, ...lines] = text.split(/\r?\n/).filter(line => line.trim());
+    const split = line => line.split(/[,;\t]/).map(x => x.trim().replace(/^"|"$/g, ''));
+    const names = split(header);
+    if (new Set(names).size !== names.length) throw Error('Trùng tên cột');
+    records = lines.map((line, index) => {
+      const cells = split(line);
+      if (cells.length !== names.length) throw Error('Số cột không hợp lệ ở dòng ' + (index + 2));
+      return Object.fromEntries(names.map((name, i) => [name, cells[i]]));
+    });
   }
-
-  const lines = trimmed
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return [];
-
-  const delimiter = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
-  const firstCols = lines[0].split(delimiter).map((c) => c.trim().toLowerCase());
-  const hasHeader = firstCols.some((c) =>
-    ['sbd', 'studentid', 'id', 'score', 'rawscore', 'diem', 'điểm', 'responses', 'theta'].includes(c)
-  );
-  const dataLines = hasHeader ? lines.slice(1) : lines;
-
-  return dataLines
-    .map((line, idx) => {
-      const cols = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
-      const studentId = cols[0] || `2601${String(1001 + idx)}`;
-      const secondVal = cols[1] !== undefined && cols[1] !== '' ? Number(cols[1]) : NaN;
-
-      let responses = [];
-      let rawScore = 0;
-
-      // Trường hợp cột 2 là chuỗi nhị phân như "101101..."
-      if (cols[1] && /^[01]{4,}$/.test(cols[1].replace(/\s+/g, ''))) {
-        const bits = cols[1].replace(/\s+/g, '').split('').map(Number);
-        responses = Array.from({ length: questionCount }, (_, k) => bits[k] ?? 0);
-        const cCount = responses.reduce((a, b) => a + b, 0);
-        rawScore = Number(((cCount / Math.max(1, questionCount)) * 10).toFixed(2));
-      } else if (cols.length >= 2 + questionCount) {
-        // Trường hợp các cột sau là ma trận đúng/sai 0/1 theo từng câu hỏi
-        responses = Array.from({ length: questionCount }, (_, k) =>
-          Number(cols[2 + k]) > 0 ? 1 : 0
-        );
-        rawScore = Number.isFinite(secondVal)
-          ? Number(secondVal.toFixed(2))
-          : Number(((responses.reduce((a, b) => a + b, 0) / Math.max(1, questionCount)) * 10).toFixed(2));
-      } else {
-        // Trường hợp file chỉ có (studentId, score10) hoặc (studentId, score10, hsa, vact)
-        rawScore = Number.isFinite(secondVal) ? Number(secondVal.toFixed(2)) : 5.0;
-        const approxCorrect = Math.max(
-          0,
-          Math.min(questionCount, Math.round((rawScore / 10) * questionCount))
-        );
-        responses = Array.from({ length: questionCount }, (_, k) => (k < approxCorrect ? 1 : 0));
+  if (!Array.isArray(records)) throw Error('Danh sách điểm không hợp lệ');
+  const seen = new Set();
+  return records.map((row, i) => {
+    const studentId = String(row.student_id ?? row.studentId ?? row.sbd ?? row.SBD ?? row.id ?? '').trim();
+    if (!studentId || seen.has(studentId)) throw Error('Thiếu hoặc trùng SBD ở bản ghi ' + (i + 1));
+    seen.add(studentId);
+    const student = { studentId, roomId: row.room_id || row.roomId, fullName: row.fullName || row.ho_ten };
+    const columns = Object.keys(row).filter(k => /^q\d+$/i.test(k)).sort((a,b) => a.slice(1) - b.slice(1));
+    if (columns.some((k,j) => k.toLowerCase() !== 'q' + (j + 1))) throw Error('Thiếu cột câu hỏi');
+    const data = row.responses ?? row.binary_responses ?? columns.map(k => row[k]);
+    const values = typeof data === 'string' ? Array.from(data) : data;
+    const score = row.rawScore ?? row.score10 ?? row.score ?? row.diem;
+    if (!columns.length && row.responses == null && row.binary_responses == null && String(score ?? '').trim() && Number(score) >= 0 && Number(score) <= 10) {
+      return { ...student, rawScore: Number(score) };
+    }
+    if (!Array.isArray(values) || values.length !== questionCount) throw Error('Thiếu hoặc thừa câu trả lời của ' + studentId);
+    let responses;
+    if (values.every(x => [0,1,'0','1'].includes(x))) {
+      responses = values.map(Number);
+    } else {
+      const key = row.theta_true != null && row.student_id && row.room_id && sampleKeys[row.exam_code];
+      if (!key || key.length !== questionCount || !values.every(x => /^[ABCD]$/.test(x))) {
+        throw Error('Đáp án hoặc mã đề không hợp lệ của ' + studentId);
       }
-
-      const correctCount = responses.reduce((a, b) => a + b, 0);
-      const col3 = cols[2] !== undefined && cols[2] !== '' ? Number(cols[2]) : NaN;
-      const col4 = cols[3] !== undefined && cols[3] !== '' ? Number(cols[3]) : NaN;
-      const theta = Number(Math.max(-3.2, Math.min(3.2, (rawScore - 5) / 2.2)).toFixed(2));
-
-      return {
-        studentId,
-        theta,
-        correctCount,
-        rawScore,
-        hsaScore150: Number.isFinite(col3)
-          ? Math.round(col3)
-          : Math.min(150, Math.max(20, Math.round(80 + theta * 16.5))),
-        vactScore1200: Number.isFinite(col4)
-          ? Math.round(col4)
-          : Math.min(1200, Math.max(250, Math.round(300 + (correctCount / Math.max(1, questionCount)) * 860))),
-        responses,
-      };
-    })
-    .filter((r) => r.studentId);
+      Object.assign(student, { answers: values, key: Array.from(key), examCode: row.exam_code });
+      responses = values.map((x,j) => Number(x === key[j]));
+    }
+    const correctCount = responses.reduce((sum, bit) => sum + bit, 0);
+    return { ...student, responses, correctCount, rawScore: 10 * correctCount / questionCount };
+  });
 }
 
 export function generateQuestionBank(count = 500) {
@@ -372,7 +295,7 @@ export function generateParameterizedQuestion(n = 7) {
 function permuteSliceIndices(len, offset, algoMode, existingPerms) {
   if (len <= 1) return [0];
   if (algoMode === 'latin') {
-    return Array.from({ length: len }, (_, i) => (i + (offset % len || 1)) % len);
+    return Array.from({ length: len }, (_, i) => (i + (offset % len)) % len);
   }
   let best = Array.from({ length: len }, (_, i) => (i + 1) % len);
   let bestDist = -1;
@@ -537,7 +460,11 @@ export function generateExamCodes(baseQuestions = [], numCodes = 6, targetD = nu
     })
   );
 
-  const effectiveTargetD = targetD === null ? q : Math.min(targetD, q);
+  const effectiveTargetD = targetD ?? q;
+  if (actualMinDist < effectiveTargetD || actualMinDist === 0 || !codes.length) {
+    return { feasible: false, codes: [], hammingMatrix: [], actualMinDist, targetD: effectiveTargetD,
+      error: 'Không thể sinh bộ đề này với d = ' + effectiveTargetD + '. Khoảng cách đạt được là ' + actualMinDist + '. Hãy giảm số mã hoặc d.' };
+  }
   return {
     codes,
     hammingMatrix,
@@ -552,7 +479,8 @@ export function solveKingGraphSeating(
   radius = 1,
   brokenSeats = new Set(),
   customStudents = [],
-  numCodes = null
+  numCodes = null,
+  plan = null
 ) {
   const brokenSet = brokenSeats instanceof Set ? brokenSeats : new Set(brokenSeats);
   const activeNodes = [];
@@ -576,10 +504,12 @@ export function solveKingGraphSeating(
     });
   });
 
-  const colors = {};
+  const side = radius + 1;
+  const paletteSize = numCodes ?? side ** 2;
+  let colors = { ...plan?.seat_assignments };
   const uncolored = new Set(activeNodes.map((n) => n.key));
 
-  while (uncolored.size > 0) {
+  while (!plan && uncolored.size > 0) {
     let chosenKey = null;
     let maxSat = -1;
     let maxDeg = -1;
@@ -603,8 +533,6 @@ export function solveKingGraphSeating(
       if (colors[nb] !== undefined) usedNeighborColors.add(colors[nb]);
     });
 
-    const minRequired = Math.pow(radius + 1, 2);
-    const paletteSize = Math.max(minRequired, Number(numCodes || minRequired));
     const countsSoFar = {};
     for (let k = 1; k <= paletteSize; k++) countsSoFar[k] = 0;
     Object.values(colors).forEach((cVal) => {
@@ -614,22 +542,37 @@ export function solveKingGraphSeating(
     for (let k = 1; k <= paletteSize; k++) {
       if (!usedNeighborColors.has(k)) available.push(k);
     }
-    let color = 1;
-    if (available.length > 0) {
-      color = available.reduce((best, cur) =>
-        countsSoFar[cur] < countsSoFar[best] ? cur : best
-      );
-    } else {
-      while (usedNeighborColors.has(color)) color++;
-    }
-    colors[chosenKey] = color;
+    if (!available.length) break;
+    colors[chosenKey] = available.reduce((best, cur) =>
+      countsSoFar[cur] < countsSoFar[best] ? cur : best
+    );
     uncolored.delete(chosenKey);
   }
 
-  let chromaticUsed = 0;
+  // Rotating each band preserves the King graph constraints and can balance odd rooms.
+  if (!plan && paletteSize === side ** 2) {
+    const skew = assignment => {
+      if (Object.keys(assignment).length !== activeNodes.length) return Infinity;
+      const counts = Array(paletteSize).fill(0);
+      for (const c of Object.values(assignment)) counts[c - 1]++;
+      return Math.max(...counts) - Math.min(...counts);
+    };
+    for (const transpose of [false, true]) {
+      const candidate = {};
+      for (const { r, c, key } of activeNodes) {
+        const [x, y, height] = transpose ? [c, r, cols] : [r, c, rows];
+        candidate[key] = 1 + (y % side) * side + (x + Math.floor(y / side) * height) % side;
+      }
+      if (skew(candidate) < skew(colors)) colors = candidate;
+    }
+  }
+  if (activeNodes.some(({key}) => !Number.isInteger(colors[key]) || colors[key] < 1 || colors[key] > paletteSize)) {
+    return { feasible: false, error: 'Không đủ mã đề để xếp chỗ. Hãy tăng số mã hoặc giảm bán kính.',
+      colors: {}, colorCounts: {}, chromaticUsed: 0, roster: [], activeCount: activeNodes.length };
+  }
+  const chromaticUsed = new Set(Object.values(colors)).size;
   const colorCounts = {};
   Object.values(colors).forEach((c) => {
-    if (c > chromaticUsed) chromaticUsed = c;
     colorCounts[c] = (colorCounts[c] || 0) + 1;
   });
 
@@ -646,7 +589,7 @@ export function solveKingGraphSeating(
 
   const acr = totalEdges > 0 ? Number(((conflictEdges / totalEdges) * 100).toFixed(2)) : 0;
 
-  let maxClique = 1;
+  let maxClique = plan?.lower_bound_clique ?? 1;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       let blockActive = 0;
@@ -661,7 +604,7 @@ export function solveKingGraphSeating(
     }
   }
 
-  const roster = activeNodes.map((node, idx) => {
+  const roster = (customStudents.length ? activeNodes.slice(0, customStudents.length) : activeNodes).map((node, idx) => {
     const codeNum = colors[node.key] || 1;
     const matched = customStudents[idx];
     const fallbackName = `${LAST_NAMES[idx % LAST_NAMES.length]} ${MID_NAMES[(idx * 3) % MID_NAMES.length]} ${FIRST_NAMES[(idx * 5) % FIRST_NAMES.length]}`;
@@ -692,7 +635,7 @@ export function solveKingGraphSeating(
   };
 }
 
-export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(), numCodes = 6, radius = 1) {
+export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(), numCodes = 6, radius = 1, seating = null) {
   const brokenSet = broken instanceof Set ? broken : new Set(broken);
   const activeNodes = [];
   for (let r = 0; r < rows; r++) {
@@ -729,20 +672,23 @@ export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(),
     });
 
     const acr = totalEdges > 0 ? Number(((conflicts / totalEdges) * 100).toFixed(1)) : 0;
-    const vals = Object.values(counts);
+    const vals = Array.from({ length: numCodes }, (_, i) => counts[i + 1] || 0);
     const skew = vals.length > 0 ? Math.max(...vals) - Math.min(...vals) : 0;
     const safetyScore = Math.max(10, Math.round(100 - acr * 2.4 - skew * 0.8));
     return { acr, skew, safetyScore };
   };
 
-  const dsaturRes = solveKingGraphSeating(rows, cols, radius, brokenSet);
+  const dsaturRes = seating ?? solveKingGraphSeating(rows, cols, radius, brokenSet, [], numCodes);
+  if (dsaturRes.error) return { error: dsaturRes.error, chartData: [], summary: { dsaturRes } };
   const egMetrics = computeMetrics(dsaturRes.colors);
 
   const rrColors = {};
   const rndColors = {};
+  let seed = 42;
   activeNodes.forEach((node, idx) => {
     rrColors[node.key] = (idx % numCodes) + 1;
-    rndColors[node.key] = ((idx * 7 + 3) % numCodes) + 1;
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    rndColors[node.key] = 1 + Math.floor((seed / 2 ** 32) * numCodes);
   });
 
   const rrMetrics = computeMetrics(rrColors);
@@ -761,39 +707,26 @@ export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(),
 }
 
 /**
- * Mô phỏng hoặc ghép dữ liệu điểm/đáp án thật (uploadedScores) vào 2PL-IRT
+ * Chỉ mô phỏng. Dữ liệu thật đi qua analyzeFile và summarizeResults.
  */
 export function simulateAndAnalyzeIRT(
   numStudents = 112,
   questions = [],
-  customStudents = [],
-  uploadedScores = []
+  customStudents = []
 ) {
   const totalWeight = questions.reduce((sum, q) => sum + Number(q.aParam || 1.1), 0) || 1;
-  const scoreMap = new Map((uploadedScores || []).map((rec) => [String(rec.studentId).trim(), rec]));
-
-  const baseList =
-    customStudents.length > 0
-      ? customStudents
-      : uploadedScores.length > 0
-      ? uploadedScores.map((rec, idx) => ({
-          studentId: rec.studentId,
-          fullName: rec.fullName || `Thí sinh #${idx + 1}`,
-          roomId: rec.roomId || 'P01',
-          theta: rec.theta,
-        }))
-      : Array.from({ length: numStudents }, (_, idx) => ({
+  const baseList = customStudents.length
+    ? customStudents
+    : Array.from({ length: numStudents }, (_, idx) => ({
           studentId: `2601${String(1001 + idx)}`,
           fullName: `Thí sinh #${idx + 1}`,
           roomId: 'P01',
         }));
 
   const students = baseList.map((preset, idx) => {
-    const matchedScore = scoreMap.get(String(preset.studentId).trim());
     const u1 = (((idx * 17 + 11) % 97) + 1) / 98;
     const u2 = (((idx * 31 + 7) % 89) + 1) / 90;
     const rawTheta =
-      matchedScore?.theta ??
       preset?.theta ??
       Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
     const theta = Number(Math.max(-3.2, Math.min(3.2, rawTheta)).toFixed(2));
@@ -803,16 +736,6 @@ export function simulateAndAnalyzeIRT(
     let thptScore = 0;
 
     const responses = questions.map((q, qIdx) => {
-      if (matchedScore?.responses && matchedScore.responses[qIdx] !== undefined) {
-        const bit = matchedScore.responses[qIdx] ? 1 : 0;
-        if (bit) {
-          correctCount++;
-          weightedEarned += Number(q.aParam || 1.1);
-          thptScore += q.mode === 'tf4' ? 1.0 : q.mode === 'short' || q.mode === 'essay' ? 0.5 : 0.25;
-        }
-        return bit;
-      }
-
       const a = Number(q.aParam || 1.1);
       const b = Number(q.bParam || 0.0);
       const c = 0.0; // Mô hình 2PL-IRT chuẩn (c = 0) đồng nhất với Backend và Báo cáo
@@ -835,38 +758,29 @@ export function simulateAndAnalyzeIRT(
       0
     ) || 1;
     const normalizedScore10 = Number(((thptScore / maxPossibleRaw) * 10).toFixed(2));
-    const finalRawScore =
-      matchedScore?.rawScore !== undefined
-        ? Number(matchedScore.rawScore)
-        : Math.min(10, normalizedScore10);
-
-    const hsaScore150 =
-      matchedScore?.hsaScore150 !== undefined
-        ? Number(matchedScore.hsaScore150)
-        : Math.min(150, Math.max(20, Math.round(80 + theta * 16.5)));
-
-    const vactScore1200 =
-      matchedScore?.vactScore1200 !== undefined
-        ? Number(matchedScore.vactScore1200)
-        : Math.min(1200, Math.max(250, Math.round(300 + (weightedEarned / totalWeight) * 860)));
+    const hsaScore150 = Math.min(150, Math.max(20, Math.round(80 + theta * 16.5)));
+    const vactScore1200 = Math.min(1200, Math.max(250, Math.round(300 + (weightedEarned / totalWeight) * 860)));
 
     return {
       studentId: preset.studentId,
-      fullName: preset.fullName || matchedScore?.fullName || `Thí sinh #${idx + 1}`,
-      roomId: preset.roomId || matchedScore?.roomId || 'P01',
+      fullName: preset.fullName || `Thí sinh #${idx + 1}`,
+      roomId: preset.roomId || 'P01',
       sessionId:
         preset.sessionId ||
-        matchedScore?.sessionId ||
         `Đợt ${(idx % 3) + 1}`,
       theta,
-      correctCount: matchedScore?.correctCount ?? correctCount,
-      rawScore: finalRawScore,
+      correctCount,
+      rawScore: Math.min(10, normalizedScore10),
       hsaScore150,
       vactScore1200,
       responses,
     };
   });
 
+  return summarizeResults(students, questions);
+}
+
+export function summarizeResults(students, questions) {
   const sorted = [...students].sort((a, b) => b.theta - a.theta);
   const groupSize = Math.max(1, Math.floor(students.length * 0.27));
   const topGroup = sorted.slice(0, groupSize);
@@ -919,9 +833,7 @@ export function simulateAndAnalyzeIRT(
         const qb = Number(qItem.bParam || 0.0);
         const qc = 0.0;
         const qp = qc + (1 - qc) / (1 + Math.exp(-qa * (theta - qb)));
-        const num = qa * qa * Math.pow(qp - qc, 2) * (1 - qp);
-        const den = Math.pow(1 - qc, 2) * Math.max(0.01, qp);
-        return sum + num / den;
+        return sum + qa * qa * qp * (1 - qp);
       }, 0);
 
       points.push({
@@ -933,8 +845,11 @@ export function simulateAndAnalyzeIRT(
     return points;
   };
 
-  const avgHSA = Math.round(students.reduce((s, st) => s + st.hsaScore150, 0) / (students.length || 1));
-  const avgVACT = Math.round(students.reduce((s, st) => s + st.vactScore1200, 0) / (students.length || 1));
+  const average = key => students.length && students.every(s => Number.isFinite(s[key]))
+    ? Math.round(students.reduce((sum, s) => sum + s[key], 0) / students.length)
+    : null;
+  const avgHSA = average('hsaScore150');
+  const avgVACT = average('vactScore1200');
 
   return {
     students,
@@ -949,75 +864,38 @@ export function simulateAndAnalyzeIRT(
 export const simulatePsychometrics2PL = (questions = [], numStudents = 300) =>
   simulateAndAnalyzeIRT(numStudents, questions);
 
-export function detectCollusionWollack(roster = [], students = [], zThreshold = 3.0) {
-  const sampleRoster = roster.slice(0, 24);
-  const studentMap = new Map((students || []).map((s) => [String(s.studentId), s]));
+export function detectCollusionWollack(roster = [], students = [], zThreshold = 3) {
+  const byId = new Map(students.map(s => [String(s.studentId), s]));
+  const seats = roster.filter(seat => {
+    const s = byId.get(String(seat.studentId));
+    return s?.answers?.length && s.answers.length === s.key?.length;
+  });
   const pairs = [];
-
-  for (let i = 0; i < sampleRoster.length; i++) {
-    for (let j = i + 1; j < sampleRoster.length; j++) {
-      const a = sampleRoster[i];
-      const b = sampleRoster[j];
+  for (const [i, a] of seats.entries()) {
+    for (const b of seats.slice(i + 1)) {
       const dist = Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
-      if (dist > 3) continue;
-
-      const sa = studentMap.get(String(a.studentId));
-      const sb = studentMap.get(String(b.studentId));
-      const ra = Array.isArray(sa?.responses) ? sa.responses : [];
-      const rb = Array.isArray(sb?.responses) ? sb.responses : [];
-      const qLen = Math.min(ra.length, rb.length);
-
-      let zScore = 0.0;
-      let wrongMatches = 0;
-      let totalWrongA = 0;
-
-      if (qLen > 0) {
-        let sameCount = 0;
-        let pA = 0;
-        let pB = 0;
-        for (let k = 0; k < qLen; k++) {
-          if (ra[k] === rb[k]) sameCount++;
-          if (ra[k] === 0) totalWrongA++;
-          if (ra[k] === 0 && rb[k] === 0) wrongMatches++;
-          pA += ra[k];
-          pB += rb[k];
-        }
-        const rateA = pA / qLen;
-        const rateB = pB / qLen;
-        const pMatch = Math.max(0.05, Math.min(0.95, rateA * rateB + (1 - rateA) * (1 - rateB)));
-        const expMatch = qLen * pMatch;
-        const stdMatch = Math.sqrt(qLen * pMatch * (1 - pMatch)) || 1;
-        zScore = Number(((sameCount - expMatch) / stdMatch).toFixed(2));
-      }
-
-      const isFlagged = zScore >= zThreshold && dist <= 1;
+      if (dist > 2) continue;
+      const left = byId.get(String(a.studentId));
+      const right = byId.get(String(b.studentId));
+      const n = left.answers.length;
+      if (right.answers.length !== n) continue;
+      const matches = left.answers.filter((answer, j) =>
+        answer === right.answers[j] && answer !== left.key[j] && answer !== right.key[j]
+      ).length;
+      const zScore = (matches - n / 9) / Math.sqrt(n * 8 / 81);
+      const label = (seat, s) => [seat.studentId, seat.fullName, s.examCode].filter(Boolean).join(' • ');
       pairs.push({
-        id: `${a.studentId}-${b.studentId}`,
-        s1Id: a.studentId,
-        s2Id: b.studentId,
-        s1: `${a.studentId} (${a.fullName} • ${a.codeName})`,
-        s2: `${b.studentId} (${b.fullName} • ${b.codeName})`,
-        dist,
-        zScore,
-        isFlagged,
-        wrongMatch:
-          totalWrongA > 0
-            ? `Trùng ${wrongMatches}/${totalWrongA} câu sai`
-            : 'Không có câu sai trùng',
+        id: JSON.stringify([a.studentId, b.studentId]), s1Id: a.studentId, s2Id: b.studentId,
+        s1: label(a, left), s2: label(b, right), dist, zScore,
+        isFlagged: zScore > zThreshold, wrongMatch: 'Trùng ' + matches + ' câu sai',
       });
     }
   }
-
-  pairs.sort((x, y) => y.zScore - x.zScore);
-
-  const fprCurve = [2.5, 2.8, 3.0, 3.3, 3.6, 4.0, 4.5].map((z) => ({
-    z: z.toFixed(1),
-    withoutSeatGraph: Number((Math.max(0.4, 14.5 * Math.exp(-0.75 * (z - 2.2)))).toFixed(2)),
-    withSeatGraph: Number((Math.max(0.05, 3.2 * Math.exp(-1.15 * (z - 2.2)))).toFixed(2)),
+  pairs.sort((a, b) => b.zScore - a.zScore);
+  const thresholdCounts = [2, 2.5, 3, 3.5, 4, 4.5, 5].map(z => ({
+    z, count: pairs.filter(p => p.zScore > z).length,
   }));
-
-  const topPairs = pairs.slice(0, 12);
-  return { pairs: topPairs, flaggedPairs: topPairs.filter((p) => p.isFlagged), fprCurve };
+  return { pairs, flaggedPairs: pairs.filter(p => p.isFlagged), thresholdCounts };
 }
 
 export function runUniformityChiSquare(q = 4, samples = 9000) {
@@ -1092,7 +970,7 @@ export function benchmarkPermutationBounds(maxQ = 12) {
 }
 
 export function generateDerangedCodes(numQuestions = 20, numCodes = 6) {
-  const base = generateQuestionBank(numQuestions);
+  const base = generateQuestionBank(numQuestions * 4).filter(q => q.mode === 'abcd').slice(0, numQuestions);
   const res = generateExamCodes(base, numCodes, numQuestions, 'latin');
   return { codes: res.codes, hammingMatrix: res.hammingMatrix, minDistance: res.actualMinDist };
 }

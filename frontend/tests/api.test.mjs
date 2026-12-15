@@ -1,0 +1,94 @@
+// Start the project API on 127.0.0.1:8000 before running node --test tests/api.test.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { generateExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend } from '../src/services/api.js';
+import { sampleKeys } from '../src/data/sampleKeys.js';
+import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, detectCollusionWollack } from '../src/core/examgenCore.js';
+import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
+
+const csv = text => new File([text], 'responses.csv', { type: 'text/csv' });
+const fixture = name => readFileSync(new URL('../../data/' + name, import.meta.url), 'utf8').trim();
+
+test('sample keys match data/sample_keys.csv and the API grades every row', async () => {
+  const keys = fixture('sample_keys.csv').split(/\r?\n/).slice(1);
+  for (const line of keys) {
+    const [id, ...answers] = line.split(',');
+    assert.equal(sampleKeys[id], answers.join(''));
+  }
+  const text = fixture('responses_1000.csv');
+  const result = await analyzeFile(csv(text), null, [], []);
+  assert.equal(result.students.length, 1000);
+  assert.equal(result.students[0].correctCount, 10);
+  assert.equal(result.students.reduce((s, r) => s + r.rawScore, 0), 4933);
+  const local = parseScoresOrResponsesFile(text, 20);
+  result.students.forEach((s, i) => {
+    assert.equal(s.studentId, local[i].studentId);
+    assert.deepEqual(s.responses, local[i].responses);
+    assert.equal(s.theta, result.irt.thetas[i]);
+  });
+  assert.equal(result.itemStats[0].aParam, result.irt.items[0].a);
+});
+
+test('new exam, immutable PDF, grading and canonical order across four permutations', async () => {
+  const exam = await generateExam({ num_questions: 4, num_codes: 4, min_distance: 4,
+    matrix_cells: [{ topic: 'Tổ hợp & Hoán vị', level: 'Nhận biết', count: 4 }] });
+  assert.equal(exam.actualMinDist, 4);
+  assert.equal(new Set(exam.codes.map(c => c.order.join())).size, 4);
+  const pdf = await fetch('http://127.0.0.1:8000/api/v1/exams/export-pdf', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exam_id: exam.examId }),
+  });
+  assert.equal(pdf.status, 200);
+  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  const rows = ['student_id,exam_code,q1,q2,q3,q4'];
+  for (let i = 0; i < 32; i++) {
+    const form = exam.codes[i % 4];
+    const answers = form.items.map(item => {
+      const q = exam.questions[item.origPos - 1];
+      const orig = ('ABCD'.indexOf(q.answer) + ((i >> (item.origPos - 1)) & 1)) % 4;
+      return 'ABCD'[item.option_order.indexOf(orig)];
+    });
+    rows.push(['S' + i, form.codeId, ...answers].join(','));
+  }
+  const file = csv(rows.join('\n'));
+  const data = await analyzeFile(file, exam, exam.questions, []);
+  data.students.forEach((s, i) => {
+    const expected = exam.questions.map((_, j) => 1 - ((i >> j) & 1));
+    assert.deepEqual(s.responses, expected);
+    assert.deepEqual(s.key, exam.questions.map(q => q.answer));
+    assert.deepEqual(s.answers.map((a,j) => Number(a === s.key[j])), expected);
+  });
+  await assert.rejects(analyzeFile(file, null, exam.questions, []));
+});
+
+test('seating honors all four codes and rejects a palette of three', async () => {
+  const plan = await fetchOptimizedSeating(5, 8, new Set(), 4, 1);
+  const result = solveKingGraphSeating(5, 8, 1, new Set(), [], 4, plan);
+  assert.deepEqual(result.colors, plan.seat_assignments);
+  assert.deepEqual(Object.values(result.colorCounts), [10, 10, 10, 10]);
+  assert.equal(result.acr, 0);
+  await assert.rejects(fetchOptimizedSeating(2, 2, new Set(), 3, 1));
+});
+
+test('binary and score-only imports never manufacture choices or item statistics', async () => {
+  const text = 'sbd,responses\nA,1110\nB,0011\nC,1100\nD,0111';
+  const data = await analyzeFile(csv(text), null, Array(4).fill({}), []);
+  assert.equal(data.students[0].rawScore, 7.5);
+  assert.equal(data.itemStats.length, 4);
+  assert.deepEqual(detectCollusionWollack(data.students, data.students).pairs, []);
+  const scores = await analyzeFile(csv('sbd,score10\nA,6'), null, [], []);
+  assert.equal(scores.students[0].rawScore, 6);
+  assert.equal(scores.itemStats.length, 0);
+  assert.throws(() => parseScoresOrResponsesFile('sbd,responses\nA,10', 4));
+});
+
+test('mixed mode rejects impossible distance', () => {
+  assert.equal(generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 20).feasible, false);
+  assert.equal(generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8).codes.length, 6);
+});
+
+test('parallel assembly returns two solved forms', async () => {
+  const result = await assembleParallelExamsBackend(2);
+  assert.equal(result.forms.length, 2);
+  assert.equal(result.forms[0].length, 6);
+});

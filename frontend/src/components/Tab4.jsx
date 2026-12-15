@@ -75,10 +75,10 @@ export default function Tab4({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-              Phạm vi chống nhìn bài: {radius} bàn xung quanh (Cần tối thiểu {(radius + 1) ** 2} mã đề)
+              Phạm vi chống nhìn bài: {radius} bàn xung quanh
             </span>
             <h3 className="text-base font-bold text-slate-900 mt-1.5">
-              Sơ đồ chỗ ngồi: {roomName} ({seatingData?.activeCount ?? 0} thí sinh)
+              Sơ đồ chỗ ngồi: {roomName} ({roster.length} thí sinh · {seatingData.activeCount} ghế)
             </h3>
             <p className="text-xs text-slate-500">
               Di chuột vào ghế để soi vùng lân cận r = {radius}. Nhấn vào ghế để đánh dấu ghế trống.
@@ -87,13 +87,16 @@ export default function Tab4({
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
             <ShieldCheck className="w-4 h-4" />
-            <span>Tỷ lệ trùng mã đề ngồi cạnh nhau: {seatingData?.acr ?? 0}%</span>
+            <span>{seatingData.error ? 'Chưa có phương án' : 'Trùng mã liền kề ' + seatingData.acr + '%'}</span>
           </div>
         </div>
 
         <div className="w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
           BẢNG PHÒNG THI
         </div>
+        {seatingData.error && <p role="alert" className="text-sm text-red-700">{seatingData.error}</p>}
+        {seatingData.local && <p className="text-xs">Đang tính sơ đồ cục bộ trên trình duyệt.</p>}
+        {seatingData.unseated > 0 && <p role="alert" className="text-amber-800">Còn {seatingData.unseated} thí sinh chưa có ghế.</p>}
 
         <div className="overflow-x-auto py-2 relative">
           {hoveredSeat && (
@@ -194,7 +197,7 @@ export default function Tab4({
                     <span className="text-[9px] opacity-75 font-mono">
                       {student ? student.studentId : `G(${r + 1},${c + 1})`}
                     </span>
-                    <span className="text-xs font-semibold">Mã {100 + codeNum}</span>
+                    <span className="text-xs font-semibold">{seatingData.error ? '—' : 'Mã ' + (100 + codeNum)}</span>
                     {student && (
                       <span className="text-[9px] truncate max-w-full opacity-80">
                         {student.fullName.split(' ').slice(-2).join(' ')}
@@ -235,6 +238,7 @@ export default function Tab4({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={!!seatingData.error || !roster.length}
               onClick={handleExportRoomCSV}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold cursor-pointer"
             >
@@ -244,6 +248,7 @@ export default function Tab4({
 
             <button
               type="button"
+              disabled={!!seatingData.error}
               onClick={() =>
                 printSeatingPosterPDF({
                   roomName,
@@ -315,8 +320,8 @@ export default function Tab4({
             </div>
             <input
               type="range"
-              min="3"
-              max="7"
+              min="1"
+              max="30"
               value={rows}
               onChange={(e) => setRows?.(Number(e.target.value))}
               className="w-full accent-violet-600"
@@ -330,8 +335,8 @@ export default function Tab4({
             </div>
             <input
               type="range"
-              min="4"
-              max="10"
+              min="1"
+              max="30"
               value={cols}
               onChange={(e) => setCols?.(Number(e.target.value))}
               className="w-full accent-violet-600"
@@ -345,21 +350,21 @@ export default function Tab4({
             <span>Tối ưu số mã đề:</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Số mã đề tối thiểu bắt buộc:</span>
+            <span className="text-slate-500">Cận dưới số mã đề:</span>
             <span className="font-mono font-semibold text-slate-900">
-              {seatingData?.maxClique ?? 4}
+              {seatingData?.maxClique ?? '—'}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Số mã đề đang phân bổ:</span>
             <span className="font-mono font-semibold text-teal-700">
-              {seatingData?.chromaticUsed ?? 4}
+              {seatingData?.chromaticUsed ?? '—'}
             </span>
           </div>
           <div className="text-[11px] font-medium text-teal-700 pt-0.5">
             {seatingData?.isOptimalCertified
               ? '✓ Đạt mức phân bổ tối ưu nhất có thể!'
-              : '✓ Nghiệm tối ưu trên lưới có ghế trống'}
+              : 'Chưa chứng minh tối ưu số mã'}
           </div>
         </div>
 

@@ -26,7 +26,6 @@ import QrBadge from './QrBadge';
 import { printStudentReportPDF } from '../utils/examExporter';
 
 export default function StudentPortal({
-  allStudents = [],
   seatingData = {},
   examData = {},
   baseQuestions = [],
@@ -36,54 +35,20 @@ export default function StudentPortal({
   roomName = 'Phòng 101 - Giảng đường B1',
   subjectName = 'Toán rời rạc',
 }) {
-  const roster = useMemo(() => {
-    if (Array.isArray(seatingData?.roster) && seatingData.roster.length > 0) {
-      return seatingData.roster;
-    }
-    return (allStudents || []).slice(0, 40).map((s, idx) => ({
-      stt: idx + 1,
-      studentId: s.studentId || `SV${String(idx + 1).padStart(3, '0')}`,
-      fullName: s.fullName || `Sinh viên ${idx + 1}`,
-      r: Math.floor(idx / Math.max(1, cols)),
-      c: idx % Math.max(1, cols),
-      seatKey: `${Math.floor(idx / Math.max(1, cols))}-${idx % Math.max(1, cols)}`,
-      seatLabel: `Hàng ${Math.floor(idx / Math.max(1, cols)) + 1} - Ghế ${(idx % Math.max(1, cols)) + 1}`,
-      codeNum: (idx % 4) + 1,
-      codeName: `Mã ${101 + (idx % 4)}`,
-    }));
-  }, [seatingData, allStudents, cols]);
-
-  const [selectedId, setSelectedId] = useState(() => roster[0]?.studentId || 'SV001');
+  const roster = seatingData.roster;
+  const [selectedId, setSelectedId] = useState(() => roster[0].studentId);
   const [searchInput, setSearchInput] = useState('');
   const [subView, setSubView] = useState('card'); // card | mock | profile
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [timeLeft, setTimeLeft] = useState(15 * 60);
 
-  useEffect(() => {
-    if (roster.length > 0 && !roster.some((s) => s.studentId === selectedId)) {
-      setSelectedId(roster[0].studentId);
-    }
-  }, [roster, selectedId]);
-
-  const student = useMemo(
-    () => roster.find((s) => s.studentId === selectedId) || roster[0] || {
-      studentId: 'SV001',
-      fullName: 'Sinh viên Mẫu',
-      r: 0,
-      c: 0,
-      seatKey: '0-0',
-      seatLabel: 'Hàng 1 - Ghế 1',
-      codeNum: 1,
-      codeName: 'Mã 101',
-    },
-    [roster, selectedId]
-  );
+  const student = roster.find(s => s.studentId === selectedId) || roster[0];
 
   const assignedCodeObj = useMemo(() => {
     const codes = Array.isArray(examData?.codes) ? examData.codes : [];
     if (codes.length === 0) return null;
-    return codes[(Math.max(1, student.codeNum || 1) - 1) % codes.length] || codes[0];
+    return codes[student.codeNum - 1];
   }, [examData, student]);
 
   const mockQuestions = useMemo(() => {

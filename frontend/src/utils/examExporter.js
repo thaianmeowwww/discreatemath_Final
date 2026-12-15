@@ -270,7 +270,7 @@ export function printProfessionalExamPDF({
 
     let seatingSectionHtml = '';
     if (seatingData) {
-      const { rows, cols, radius } = roomConfig;
+      const { rows, cols } = roomConfig;
       const broken = roomConfig.brokenSeats || roomConfig.broken || new Set();
       const gridRows = [];
       for (let r = 0; r < rows; r++) {
@@ -321,18 +321,10 @@ export function printProfessionalExamPDF({
     }
 
     let irtSectionHtml = '';
-    if (irtData && irtData.itemStats) {
-      const totalStudents = irtData.students?.length || 300;
-      const avgScore =
-        irtData.students && irtData.students.length > 0
-          ? (
-              irtData.students.reduce((acc, s) => acc + s.rawScore, 0) /
-              irtData.students.length
-            ).toFixed(2)
-          : '6.85';
-
+    if (irtData?.students?.length && irtData.itemStats?.length && !irtData.sample) {
+      const totalStudents = irtData.students.length;
+      const avgScore = (irtData.students.reduce((acc, s) => acc + s.rawScore, 0) / totalStudents).toFixed(2);
       const itemRows = irtData.itemStats
-        .slice(0, 25)
         .map(
           (st) => `
           <tr>
@@ -614,9 +606,9 @@ export function printOmrSheetPDF({
     return;
   }
 
-  const count = Math.max(20, Math.min(60, Number(totalQuestions) || 40));
+  const count = Math.max(2, Math.min(100, Number(totalQuestions) || 40));
   const digitGrid = (cols, title) => {
-    const header = Array.from({ length: cols }, (_, c) => `<th style="width:18px;border:1px solid #000;height:18px;"></th>`).join('');
+    const header = Array.from({ length: cols }, () => `<th style="width:18px;border:1px solid #000;height:18px;"></th>`).join('');
     const rows = Array.from({ length: 10 }, (_, d) => {
       const tds = Array.from(
         { length: cols },
@@ -664,6 +656,7 @@ export function printOmrSheetPDF({
       <div style="text-align:center;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:12px;">
         <div style="font-size:10.5pt;"> TRƯỜNG ĐẠI HỌC VIỆT NHẬT</div>
         <h2 style="margin:4px 0 2px;font-size:14pt;">PHIẾU TRẢ LỜI TRẮC NGHIỆM</h2>
+        <div>${escapeHtml(examTitle)} · ${escapeHtml(subjectName)} · ${count} câu</div>
       </div>
 
       <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:14px;">
