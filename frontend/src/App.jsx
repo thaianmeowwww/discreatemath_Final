@@ -99,9 +99,6 @@ export default function App() {
   const [allStudents, setAllStudents] = useState(DISCRETE_MATH_STUDENTS);
   const pendingGrade = useRef(null);
   const [gradeSample, setGradeSample] = useState(false);
-  const [importStatus, setImportStatus] = useState(
-    'Có sẵn dữ liệu mẫu — bạn có thể tải dữ liệu mới bất cứ lúc nào'
-  );
 
   const [backendOnline, setBackendOnline] = useState(false);
   const [demoRoomOverride, setDemoRoomOverride] = useState(null);

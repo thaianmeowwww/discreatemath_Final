@@ -29,7 +29,7 @@ function PracticalShuffleDemo() {
   const variants = [
     {
       code: '101',
-      tag: 'Bản gốc',
+      tag: 'Gốc',
       rows: [
         { slot: 'Câu 1', orig: 'Câu 1 • Hàm số', pill: 'bg-violet-100 text-violet-800' },
         { slot: 'Câu 2', orig: 'Câu 2 • Xác suất', pill: 'bg-teal-100 text-teal-800' },
@@ -127,9 +127,6 @@ function PracticalSeatingDemo() {
           <div className="text-xs font-bold text-slate-900">Xếp chỗ trong phòng</div>
           <div className="text-[11px] text-slate-500">Các vị trí xung quanh đang chọn ưu tiên mã đề khác</div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-semibold">
-          Sơ đồ bàn ghế
-        </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -229,7 +226,7 @@ function PracticalInsightDemo() {
 
 const USER_SCENARIOS = [
   {
-    role: 'Dành cho giáo viên & giảng viên',
+    role: 'Giảng viên',
     icon: Users,
     badgeClass: 'bg-violet-100 text-violet-800',
     borderClass: 'border-violet-200/80 hover:border-violet-400',
@@ -242,7 +239,7 @@ const USER_SCENARIOS = [
     tabId: 3,
   },
   {
-    role: 'Dành cho học sinh & sinh viên',
+    role: 'Sinh viên',
     icon: GraduationCap,
     badgeClass: 'bg-teal-100 text-teal-800',
     borderClass: 'border-teal-200/80 hover:border-teal-400',
