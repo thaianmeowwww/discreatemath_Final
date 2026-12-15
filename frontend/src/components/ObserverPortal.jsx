@@ -4,7 +4,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Legend,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { permutationCodeBounds } from '../core/examgenCore';
+import { permutationCodeBounds } from '../core/assessmentCore';
 import { printTransparencyReportPDF } from '../utils/examExporter';
 
 const capacityCurve = permutationCodeBounds(10)

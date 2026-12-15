@@ -164,7 +164,7 @@ def run_n4():
 
 
 def main():
-    lines = ["# Thực nghiệm ExamGen · seed 42", "", "## N1. Sinh đề theo ma trận và chấm phiếu", "",
+    lines = ["# Thực nghiệm hệ thống khảo thí · seed 42", "", "## N1. Sinh đề theo ma trận và chấm phiếu", "",
              run_n1(), "", "## N2. 100.000 mẫu cho mỗi bộ sinh và mỗi q", "",
              "Fisher–Yates q = 8 gộp 3 hoán vị liên tiếp để tần suất kỳ vọng đạt ít nhất 5. MPP q = 2 có một kết quả. Kiểm định không bác bỏ giả thuyết đều không phải là chứng minh bộ sinh đều.",
              "", *run_n2(), "", "## N3. Kích thước mã (giới hạn tìm kiếm 60 mã)", "",

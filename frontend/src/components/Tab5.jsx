@@ -11,7 +11,7 @@ import {
   Legend,
 } from 'recharts';
 import { ShieldCheck, ArrowRight } from 'lucide-react';
-import { compareSeatingStrategies } from '../core/examgenCore';
+import { compareSeatingStrategies } from '../core/assessmentCore';
 
 export default function Tab5({
   rows = 4,
@@ -98,7 +98,7 @@ export default function Tab5({
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="ExamGen" name="Xếp tự động (DSATUR)" fill="#7C3AED" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="XepTuDong" name="Xếp tự động (DSATUR)" fill="#7C3AED" radius={[6, 6, 0, 0]} />
               <Bar dataKey="VongTron" name="Phát vòng tròn" fill="#14B8A6" radius={[6, 6, 0, 0]} />
               <Bar dataKey="NgauNhien" name="Phát ngẫu nhiên" fill="#94A3B8" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -110,7 +110,7 @@ export default function Tab5({
             <thead className="bg-slate-50 text-slate-600 font-semibold">
               <tr>
                 <th className="py-2.5 px-3">Chỉ số đánh giá</th>
-                <th className="py-2.5 px-3 text-violet-700">ExamGen</th>
+                <th className="py-2.5 px-3 text-violet-700">Xếp tự động</th>
                 <th className="py-2.5 px-3">Vòng tròn</th>
                 <th className="py-2.5 px-3">Ngẫu nhiên</th>
               </tr>

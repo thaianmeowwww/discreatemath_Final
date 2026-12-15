@@ -1,4 +1,4 @@
-# ExamGen API
+# API của hệ thống khảo thí
 
 Chạy từ thư mục gốc của repo với Python 3.11 và các gói trong `requirements.txt`.
 

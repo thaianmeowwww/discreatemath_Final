@@ -1,1 +1,1 @@
-"""Optional solvers for ExamGen research extensions."""
+"""Optional solvers for the assessment system."""

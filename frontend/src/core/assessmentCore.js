@@ -719,9 +719,9 @@ export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(),
   const rndMetrics = computeMetrics(rndColors);
 
   const chartData = [
-    { metric: 'Trùng mã kề (%)', ExamGen: egMetrics.acr, VongTron: rrMetrics.acr, NgauNhien: rndMetrics.acr },
-    { metric: 'Lệch bản photo', ExamGen: egMetrics.skew, VongTron: rrMetrics.skew, NgauNhien: rndMetrics.skew },
-    { metric: 'Điểm an toàn', ExamGen: egMetrics.safetyScore, VongTron: rrMetrics.safetyScore, NgauNhien: rndMetrics.safetyScore },
+    { metric: 'Trùng mã kề (%)', XepTuDong: egMetrics.acr, VongTron: rrMetrics.acr, NgauNhien: rndMetrics.acr },
+    { metric: 'Lệch bản photo', XepTuDong: egMetrics.skew, VongTron: rrMetrics.skew, NgauNhien: rndMetrics.skew },
+    { metric: 'Điểm an toàn', XepTuDong: egMetrics.safetyScore, VongTron: rrMetrics.safetyScore, NgauNhien: rndMetrics.safetyScore },
   ];
 
   return {

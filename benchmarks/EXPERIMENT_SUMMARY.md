@@ -1,4 +1,4 @@
-# Thực nghiệm ExamGen · seed 42
+# Thực nghiệm hệ thống khảo thí · seed 42
 
 ## N1. Sinh đề theo ma trận và chấm phiếu
 

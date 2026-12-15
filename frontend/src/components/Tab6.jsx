@@ -24,7 +24,7 @@ import {
   Building2,
   Layers,
 } from 'lucide-react';
-import { simulateAndAnalyzeIRT } from '../core/examgenCore';
+import { simulateAndAnalyzeIRT } from '../core/assessmentCore';
 
 const quantileSorted = (sorted, q) => {
   if (!sorted.length) return 0;

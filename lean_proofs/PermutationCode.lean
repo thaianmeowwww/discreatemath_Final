@@ -1,11 +1,11 @@
 /-!
-  ExamGen (Đề tài 17 - Toán rời rạc VJU)
+  Hệ thống khảo thí (Đề tài 17 - Toán rời rạc VJU)
   Hình thức hóa Cận kiểu Singleton cho Mã hoán vị (Lean 4 v4.12.0 thuần, chứng minh đầy đủ):
   Nếu C là danh sách các hoán vị trên Fin q có khoảng cách Hamming
   tối thiểu d (1 ≤ d ≤ q), thì ánh xạ chiếu tiền tố độ dài q - d + 1 là đơn ánh.
 -/
 
-namespace ExamGen
+namespace KhaoThi
 
 /-- Giai thừa trên số tự nhiên -/
 def fact : Nat → Nat
@@ -165,4 +165,4 @@ theorem singleton_prefix_injective {q d : Nat} (hd : d ≤ q) (hd1 : 1 ≤ d)
     have hlt := hammingDist_lt_of_prefix_agree hd hd1 π σ hagree
     omega
 
-end ExamGen
+end KhaoThi

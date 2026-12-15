@@ -1,8 +1,8 @@
-# ExamGen
+# Hệ thống tạo và kiểm soát chất lượng khảo thí
 
-ExamGen là đồ án Toán rời rạc **Đề tài 17** về tổ chức thi trắc nghiệm. Hệ thống chọn câu theo ma trận đề, tạo mã bằng hoán vị, xếp mã theo sơ đồ ghế và chấm CSV theo khóa của đúng kỳ thi.
+Đây là đồ án Toán rời rạc **Đề tài 17** về tổ chức thi trắc nghiệm. Hệ thống chọn câu theo ma trận đề, tạo mã bằng hoán vị, xếp mã theo sơ đồ ghế và chấm CSV theo khóa của đúng kỳ thi.
 
-[![ExamGen CI](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
+[![Kiểm thử tự động](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
 
 ## Chạy trên máy cá nhân
 

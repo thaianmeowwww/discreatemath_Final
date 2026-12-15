@@ -11,7 +11,7 @@ import {
   ClipboardPaste,
   Download,
 } from 'lucide-react';
-import { generateQuestionBank, generateParameterizedQuestion } from '../core/examgenCore';
+import { generateQuestionBank, generateParameterizedQuestion } from '../core/assessmentCore';
 import { fetchQuestionBank, importQuestions, generateParameterizedQuestions } from '../services/api';
 import { parseRawExamText, parseUploadedExamFile } from '../utils/examExporter';
 

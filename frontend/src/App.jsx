@@ -1,7 +1,7 @@
 // src/App.jsx
 import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { RotateCcw, Users, FileSpreadsheet, Home, GraduationCap, ShieldCheck, Eye, BookOpen, Database, ChevronDown } from 'lucide-react';
-import examGenLogo from './assets/examgen.svg';
+import assessmentLogo from './assets/khao-thi.svg';
 import {
   DISCRETE_MATH_EXAM_META,
   DISCRETE_MATH_ROOMS,
@@ -15,7 +15,7 @@ import {
   simulateAndAnalyzeIRT,
   parseStudentListFile,
   screenWrongAnswerMatches,
-} from './core/examgenCore';
+} from './core/assessmentCore';
 import { analyzeFile, checkBackendHealth, fetchExam, fetchOptimizedSeating, fetchQuestionBank, downloadGradingTemplate } from './services/api';
 const Tab1 = lazy(() => import('./components/Tab1'));
 const Tab2 = lazy(() => import('./components/Tab2'));
@@ -485,12 +485,12 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             <button
               type="button"
               onClick={() => navigateToTab(1)}
-              aria-label="ExamGen · Về trang chủ"
-              className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+              aria-label="Hệ thống tạo và kiểm soát chất lượng khảo thí · Về trang chủ"
+              className="flex min-w-0 items-center gap-2 text-left cursor-pointer sm:gap-2.5"
             >
-              <img src={examGenLogo} alt="" width="32" height="32" className="shrink-0" />
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
-                ExamGen
+              <img src={assessmentLogo} alt="" width="32" height="32" className="shrink-0" />
+              <h1 className="text-xs leading-tight sm:text-sm font-extrabold tracking-tight text-slate-900">
+                Hệ thống tạo và kiểm soát chất lượng khảo thí
               </h1>
             </button>
 

@@ -1,4 +1,4 @@
-import { countDerangements } from './examgenCore.js';
+import { countDerangements } from './assessmentCore.js';
 
 const states = ['2143', '2341', '2413', '3142', '3412', '3421', '4123', '4312', '4321'];
 

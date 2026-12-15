@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion, runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
-import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/examgenCore.js';
+import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/assessmentCore.js';
 import { parseUploadedExamFile, printTransparencyReportPDF } from '../src/utils/examExporter.js';
 import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
 

@@ -28,7 +28,7 @@ from core.permutations import martinez_derangement
 from core.seating import solve_balanced_dsatur
 
 app = FastAPI(
-    title="VJU ExamGen API",
+    title="API hệ thống tạo và kiểm soát chất lượng khảo thí",
     description="Hệ thống sinh đề thi hoán vị, xếp chỗ chống gian lận & phân tích 2PL-IRT (Đề tài 17)",
     version="1.0.0",
 )
@@ -45,7 +45,7 @@ app.add_middleware(
 @app.get("/api/health")
 @app.get("/api/v1/health")
 def health_check():
-    return {"status": "ok", "service": "VJU ExamGen Backend", "core_pure_python": True}
+    return {"status": "ok", "service": "Dịch vụ khảo thí VJU", "core_pure_python": True}
 
 
 @app.get("/api/v1/experiments/permutation-uniformity")
@@ -233,7 +233,7 @@ def api_export_pdf(req: ExamReference | GenerateExamRequest):
         data = load_exam(req.exam_id) if isinstance(req, ExamReference) else generate_exam(req)
         document = req.document if isinstance(req, ExamReference) else "combined"
         return Response(content=export_exam_codes_pdf(data, document), media_type="application/pdf",
-                        headers={"Content-Disposition": f"attachment; filename=ExamGen-{document}.pdf"})
+                        headers={"Content-Disposition": f"attachment; filename=KhaoThi-{document}.pdf"})
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 

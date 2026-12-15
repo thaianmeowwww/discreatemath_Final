@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { permutationCodeBounds } from '../core/examgenCore';
+import { permutationCodeBounds } from '../core/assessmentCore';
 import { runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../services/api';
 
 const LEAN4_CODE = `theorem singleton_prefix_injective {q d : Nat} (hd : d ≤ q) (hd1 : 1 ≤ d)

@@ -1,4 +1,4 @@
-import { parseScoresOrResponsesFile, summarizeResults } from '../core/examgenCore.js';
+import { parseScoresOrResponsesFile, summarizeResults } from '../core/assessmentCore.js';
 import { encodeCsv } from '../utils/csv.js';
 import { runLocalMppExperiment } from '../core/mppExperiment.js';
 import { assembleParallelExamsDemo, assemblyThetaGrid } from '../core/parallelAssemblyDemo.js';
@@ -115,7 +115,7 @@ function downloadFile(blob, filename) {
 
 export async function downloadExamPDF(examId, document = 'papers') {
   const blob = await request('exams/export-pdf', { exam_id: examId, document }, { pdf: true });
-  downloadFile(blob, `ExamGen-${examId.slice(0, 8)}-${document === 'answers' ? 'DapAn' : 'DeThi'}.pdf`);
+  downloadFile(blob, `KhaoThi-${examId.slice(0, 8)}-${document === 'answers' ? 'DapAn' : 'DeThi'}.pdf`);
 }
 
 export function downloadGradingTemplate(exam, roster = []) {

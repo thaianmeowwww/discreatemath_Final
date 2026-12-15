@@ -1,4 +1,4 @@
-# ExamGen Web
+# Giao diện hệ thống khảo thí
 
 Giao diện React cho đề tài 17. Ứng dụng gọi API FastAPI để nạp ngân hàng câu hỏi, sinh mã đề, xếp chỗ, xuất PDF và phân tích phiếu trả lời.
 

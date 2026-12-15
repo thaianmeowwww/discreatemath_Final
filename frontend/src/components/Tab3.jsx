@@ -18,7 +18,7 @@ import {
   countDerangements,
   buildCustomModeExam,
   QUESTION_MODES,
-} from '../core/examgenCore';
+} from '../core/assessmentCore';
 import { printProfessionalExamPDF, printOmrSheetPDF } from '../utils/examExporter';
 import MathText from './MathText';
 import QrBadge from './QrBadge';

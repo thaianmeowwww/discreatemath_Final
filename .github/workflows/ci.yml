@@ -1,4 +1,4 @@
-name: ExamGen CI
+name: Kiểm thử hệ thống khảo thí
 
 on:
   push:
@@ -59,7 +59,7 @@ jobs:
 
       - name: Start API and run frontend integration tests
         run: |
-          python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 > /tmp/examgen-api.log 2>&1 &
+          python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 > /tmp/khao-thi-api.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/api/v1/health; then break; fi
             sleep 1
