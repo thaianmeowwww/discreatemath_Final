@@ -6,8 +6,9 @@ import os
 import random
 import secrets
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 from backend.schemas import GenerateExamRequest, QuestionItem, QuestionsImportRequest
@@ -70,14 +71,14 @@ def import_questions(req: QuestionsImportRequest) -> dict:
         raise ValueError("Chưa có câu hỏi.")
     generated = []
     rng = random.Random(req.seed)
-    templates = [
-        *((f"D-{n}", generate_parameterized_question, (n,)) for n in range(3, 13)),
-        *((f"G-{r}", generate_kings_coloring_question, (r,)) for r in range(1, 6)),
-        *((f"S-{q}-{d}", generate_singleton_bound_question, (q, d))
+    templates: list[tuple[str, Callable[[], dict]]] = [
+        *((f"D-{n}", partial(generate_parameterized_question, n)) for n in range(3, 13)),
+        *((f"G-{r}", partial(generate_kings_coloring_question, r)) for r in range(1, 6)),
+        *((f"S-{q}-{d}", partial(generate_singleton_bound_question, q, d))
           for q in range(2, 13) for d in range(2, q + 1)),
     ]
-    for template_id, build, args in rng.sample(templates, req.generate_param_count):
-        item = build(*args)
+    for template_id, build in rng.sample(templates, req.generate_param_count):
+        item = build()
         random.Random(template_id).shuffle(item["options"])
         generated.append(QuestionItem(
             id=f"PARAM-{template_id}", topic=item["topic"], level=item["level"],
