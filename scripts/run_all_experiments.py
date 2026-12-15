@@ -1,93 +1,98 @@
-"""
-Tập lệnh tái lập toàn bộ thực nghiệm N1–N4 & 2 Hướng mở rộng (SEED = 20261217, 30 lần lặp).
-Xuất bảng kết quả trực tiếp ra benchmarks/EXPERIMENT_SUMMARY.md để đưa vào báo cáo.
-"""
-
+"""Run from the repository root. Run Rscript benchmarks/compare_mirt.R first for N4."""
 import csv
 import math
 import os
+import random
 import statistics
 import sys
+import tempfile
 import time
-from typing import List, Tuple
+from collections import Counter
+from itertools import permutations
+from pathlib import Path
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scipy.stats import chisquare
+
+from backend.schemas import GenerateExamRequest
+from backend.services.exams import generate_exam, load_bank
+from backend.services.grading import grade_rows
 from core.collusion import evaluate_false_positive_rate
-from core.irt import estimate_2pl_em
+from core.irt import estimate_2pl_em, simulate_2pl_responses
 from core.milp_assembly import assemble_parallel_exams_milp
 from core.permutations import (
-    count_derangements,
-    fisher_yates_shuffle,
-    generate_deranged_codes,
-    generate_permutation_code,
-    gilbert_varshamov_bound,
-    martinez_derangement,
-    rejection_derangement,
-    singleton_bound,
+    fisher_yates_shuffle, generate_permutation_code, gilbert_varshamov_bound,
+    martinez_derangement, singleton_bound,
 )
 from core.question_generator import generate_question_bank
 
-SEED = 20261217
+SEED = 42
 
 
-def _median_iqr(vals: List[float]) -> Tuple[float, float]:
-    s = sorted(vals)
-    med = statistics.median(s)
-    qs = statistics.quantiles(s, n=4)
-    return med, qs[2] - qs[0]
+def _median_iqr(values):
+    q1, median, q3 = statistics.quantiles(values, method="inclusive")
+    return median, q3 - q1
 
 
-def run_n1() -> dict:
-    bank = generate_question_bank(3000, seed=SEED)
-    times_ms = []
-    res = {}
-    for run in range(30):
-        t0 = time.perf_counter()
-        res = generate_deranged_codes(num_questions=60, num_codes=24, seed=SEED + run)
-        times_ms.append((time.perf_counter() - t0) * 1000.0)
-    med, iqr = _median_iqr(times_ms)
-    return {
-        "bank_size": len(bank),
-        "codes_generated": res["num_codes"],
-        "min_distance": res["min_distance"],
-        "median_ms": round(med, 3),
-        "iqr_ms": round(iqr, 3),
-    }
+def run_n1():
+    bank = load_bank()
+    request = GenerateExamRequest.model_validate({
+        "num_questions": 60, "num_codes": 24, "seed": SEED, "min_distance": 60,
+        "matrix_cells": [{"topic": q.topic, "level": q.level, "count": 30} for q in bank[:2]],
+    })
+    times = []
+    for _ in range(30):
+        start = time.perf_counter()
+        result = generate_exam(request)
+        times.append((time.perf_counter()-start)*1000)
+        assert len(result["codes"]) == 24 and result["min_distance"] == 60
+        for form in result["codes"]:
+            assert Counter((i["topic"], i["level"]) for i in form["items"]) == {
+                (q.topic, q.level): 30 for q in bank[:2]
+            }
+    # Build an independent answer oracle from the bank, never from the returned key.
+    answers = {q.id: q.options["ABCD".index(q.answer)] for q in bank}
+    rows, expected = [], []
+    rng = random.Random(SEED)
+    for i in range(500):
+        form = result["codes"][i % 24]
+        row = {"student_id": str(i), "exam_code": form["code_id"]}
+        bits = [0] * 60
+        for j, question in enumerate(form["items"], 1):
+            index = question["shuffledOptions"].index(answers[question["id"]])
+            bit = rng.randrange(2)
+            row[f"q{j}"] = "ABCD"[(index + 1 - bit) % 4]
+            bits[question["origPos"]-1] = bit
+        rows.append(row)
+        expected.append(bits)
+    scores = grade_rows(rows, result["exam_id"])
+    hits = sum(s["binary_responses"] == bits for s, bits in zip(scores, expected))
+    med, iqr = _median_iqr(times)
+    return f"{len(bank)} câu, 24 mã × 60 câu. Trung vị {med:.3f} ms, IQR {iqr:.3f} ms, tối đa {max(times):.3f} ms. Chấm đúng {hits}/500 phiếu mô phỏng."
 
 
-def run_n2() -> dict:
-    n_samples = 24000
-    fy_counts = {}
-    items4 = [1, 2, 3, 4]
-    for s in range(n_samples):
-        p = tuple(fisher_yates_shuffle(items4, seed=SEED + s))
-        fy_counts[p] = fy_counts.get(p, 0) + 1
-    exp_fy = n_samples / 24.0
-    chi2_fy = sum((c - exp_fy) ** 2 / exp_fy for c in fy_counts.values())
-
-    n_der = 9000
-    mpp_counts = {}
-    rej_attempts = []
-    for s in range(n_der):
-        p = tuple(martinez_derangement(items4, seed=SEED + s))
-        mpp_counts[p] = mpp_counts.get(p, 0) + 1
-        if s < 2000:
-            _, att = rejection_derangement(items4, seed=SEED + s)
-            rej_attempts.append(att)
-    exp_mpp = n_der / 9.0
-    chi2_mpp = sum((c - exp_mpp) ** 2 / exp_mpp for c in mpp_counts.values())
-
-    return {
-        "fy_q4_chi2": round(chi2_fy, 3),
-        "fy_q4_df": 23,
-        "mpp_q4_chi2": round(chi2_mpp, 3),
-        "mpp_q4_df": 8,
-        "rejection_mean_attempts_q4": round(sum(rej_attempts) / len(rej_attempts), 3),
-        "theoretical_attempts_q4": round(math.factorial(4) / count_derangements(4), 3),
-    }
+def run_n2():
+    lines = ["|q|Bộ sinh|Số trạng thái|Cỡ nhóm|χ²|p|","|---:|---|---:|---:|---:|---:|"]
+    for q in range(2, 9):
+        base = list(range(q))
+        for gen in (fisher_yates_shuffle, martinez_derangement):
+            outcomes = [p for p in permutations(base)
+                        if gen is fisher_yates_shuffle or all(a != b for a,b in enumerate(p))]
+            rng = random.Random(SEED)
+            counts = Counter(tuple(gen(base, seed=rng.getrandbits(64))) for _ in range(100_000))
+            obs = [counts[p] for p in outcomes]
+            assert sum(obs) == 100_000
+            if len(obs) == 1:
+                lines.append(f"|{q}|{gen.__name__}|1|1|—|—|")
+                continue
+            width = 3 if len(obs) == 40320 else 1
+            stat, p = chisquare([sum(obs[i:i+width]) for i in range(0,len(obs),width)])
+            lines.append(f"|{q}|{gen.__name__}|{len(obs)}|{width}|{stat:.4f}|{p:.6f}|")
+    return lines
 
 
-def run_n3() -> List[dict]:
+def run_n3() -> list[dict]:
     rows = []
     configs = [(5, 4), (5, 5), (6, 4), (6, 5), (6, 6), (8, 6), (8, 8), (10, 8), (10, 10), (12, 10), (12, 12)]
     for q, d in configs:
@@ -99,98 +104,72 @@ def run_n3() -> List[dict]:
     return rows
 
 
-def run_n4() -> List[dict]:
-    sim_path = os.path.join("data", "irt_sim_2000x60.csv")
-    true_path = os.path.join("data", "irt_true_params_60.csv")
-    if not os.path.exists(sim_path):
-        raise FileNotFoundError("Hãy chạy `python scripts/generate_dataset.py` trước.")
-
-    with open(sim_path, "r", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        next(reader)
-        mat = [[int(v) for v in row] for row in reader]
-
-    with open(true_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        true_items = [(float(r["a_true"]), float(r["b_true"])) for r in reader]
-
-    results = []
-    for m in [500, 1000, 2000]:
-        sub_mat = [row[:20] for row in mat[:m]]
-        sub_true = true_items[:20]
-        t0 = time.perf_counter()
-        est = estimate_2pl_em(sub_mat, max_iter=15, tol=1e-3)
-        elapsed = time.perf_counter() - t0
-        rmse_a = math.sqrt(sum((est["items"][i]["a"] - sub_true[i][0]) ** 2 for i in range(20)) / 20)
-        rmse_b = math.sqrt(sum((est["items"][i]["b"] - sub_true[i][1]) ** 2 for i in range(20)) / 20)
-        results.append({"M": m, "rmse_a": round(rmse_a, 4), "rmse_b": round(rmse_b, 4), "time_s": round(elapsed, 2)})
-    return results
+def _read(path):
+    with open(path, encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
 
 
-def main() -> None:
-    print("Đang chạy N1...")
-    n1 = run_n1()
-    print("Đang chạy N2...")
-    n2 = run_n2()
-    print("Đang chạy N3...")
-    n3 = run_n3()
-    print("Đang chạy N4...")
-    n4 = run_n4()
-    print("Đang chạy Mở rộng 1 (MILP van der Linden)...")
-    bank = generate_question_bank(200, seed=SEED)
-    milp_res = assemble_parallel_exams_milp(
-        item_pool=bank,
-        num_forms=2,
-        matrix_spec={("Tổ hợp & Hoán vị", "Nhận biết"): 2, ("Lý thuyết Đồ thị", "Thông hiểu"): 2},
-    )
-    print("Đang chạy Mở rộng 2 (Wollack omega FPR)...")
-    fpr_res = evaluate_false_positive_rate(rows=4, cols=5, num_items=40, alpha=0.01, trials=20, seed=SEED)
+def _rmse(a,b):
+    return math.sqrt(statistics.mean((x-y)**2 for x,y in zip(a,b,strict=True)))
 
-    os.makedirs("benchmarks", exist_ok=True)
-    out_path = os.path.join("benchmarks", "EXPERIMENT_SUMMARY.md")
-    lines = [
-        "# Kết quả thực nghiệm tự động ExamGen (SEED = 20261217)",
-        "",
-        "## N1. Quy mô & Tốc độ sinh 24 mã đề (60 câu, 30 lần lặp)",
-        f"- Ngân hàng câu hỏi: **{n1['bank_size']}** câu",
-        f"- Sinh {n1['codes_generated']} mã đề (d_min = {n1['min_distance']}): **Median = {n1['median_ms']} ms | IQR = {n1['iqr_ms']} ms** (Mục tiêu < 10.000 ms)",
-        "",
-        "## N2. Kiểm định Chi-bình phương tính đều",
-        f"- Fisher-Yates (q=4, 24.000 mẫu): chi2 = **{n2['fy_q4_chi2']}** (df = {n2['fy_q4_df']})",
-        f"- MPP Derangement (q=4, 9.000 mẫu): chi2 = **{n2['mpp_q4_chi2']}** (df = {n2['mpp_q4_df']})",
-        f"- Lấy mẫu loại bỏ q=4: trung bình **{n2['rejection_mean_attempts_q4']}** lần thử (lý thuyết: {n2['theoretical_attempts_q4']})",
-        "",
-        "## N3. Bảng cỡ mã hoán vị so với cận GV và Singleton",
-        "| q | d | Cận dưới GV | Cỡ mã tìm được | Cận trên Singleton |",
-        "|---:|---:|---:|---:|---:|",
-    ]
-    for r in n3:
-        lines.append(f"| {r['q']} | {r['d']} | {r['gv']} | {r['found']} | {r['singleton']} |")
 
-    lines.extend([
-        "",
-        "## N4. IRT 2PL (RMSE giảm theo cỡ mẫu M)",
-        "| Cỡ mẫu M | RMSE(a) | RMSE(b) | Thời gian (s) |",
-        "|---:|---:|---:|---:|",
-    ])
-    for r in n4:
-        lines.append(f"| {r['M']} | {r['rmse_a']} | {r['rmse_b']} | {r['time_s']} |")
+def _estimates(result):
+    return [[item[k] for item in result["items"]] for k in ("a","b")] + [result["thetas"]]
 
-    lines.extend([
-        "",
-        "## Mở rộng 1: Lắp ráp đề song song MILP (van der Linden, 2005)",
-        f"- Bộ giải: **{milp_res['solver']}**",
-        f"- Sai lệch TIF cực đại (UB): **{milp_res['upper_bound']}** | LB: **{milp_res['lower_bound']}** | Gap: **{milp_res['mip_gap']}**",
-        "",
-        "## Mở rộng 2: Chỉ số sao chép omega (Wollack, 1997) – Tỷ lệ báo động giả dưới H0",
-        f"- Phòng {fpr_res['room_shape']}, {fpr_res['trials']} lần lặp, alpha = {fpr_res['alpha']} (Bonferroni)",
-        f"- Tổng cạnh kiểm định: {fpr_res['total_edges_tested']} | Edge FPR: **{fpr_res['edge_fpr']}** | FWER: **{fpr_res['family_wise_error_rate']}**",
-    ])
 
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    print(f"Hoàn thành! Đã lưu báo cáo tại {out_path}.")
+def run_n4():
+    mat = [list(map(int, row.values())) for row in _read("data/irt_sim_2000x60.csv")]
+    items = [(float(r["a_true"]),float(r["b_true"])) for r in _read("data/irt_true_params_60.csv")]
+    simulated, theta = simulate_2pl_responses(2000, items, seed=SEED)
+    assert mat == simulated and len(items) == 60
+    lines = ["|S × q|RMSE a|RMSE b|RMSE θ|Số vòng EM|Hội tụ|", "|---|---:|---:|---:|---:|---|"]
+    for size in (500,1000,2000):
+        result = estimate_2pl_em(mat[:size])
+        truth = [*zip(*items), theta[:size]]
+        values = "|".join(f"{_rmse(a,b):.7f}" for a,b in zip(_estimates(result),truth))
+        lines.append(f"|{size} × 60|{values}|{result['iterations']}|{result['converged']}|")
+    times = []
+    for _ in range(30):
+        start = time.perf_counter()
+        estimate_2pl_em(mat)
+        times.append(time.perf_counter()-start)
+    median, iqr = _median_iqr(times)
+    lines += ["", f"EM toàn bộ dữ liệu, 30 lần. Trung vị {median:.4f} s, IQR {iqr:.4f} s.",
+              "", "Đối chứng MAP cùng lưới và dung sai hội tụ 1e-7. Ngưỡng tuyệt đối 0,001.",
+              "", "|Lưới|Tham số|RMSE|Sai lệch lớn nhất|Đạt|", "|---|---|---:|---:|---|"]
+    for rule, prefix in [("gh21","mirt"),("normal61","standard")]:
+        path = Path("benchmarks") / (prefix+"_items_output.csv")
+        if not path.exists():
+            lines.append(f"|{rule}|Chưa chạy R|—|—|—|")
+            continue
+        ref = _read(path)
+        targets = [[float(row[k+"_mirt"]) for row in ref] for k in ("a","b")]
+        targets.append([float(row["theta_mirt"]) for row in _read(f"benchmarks/{prefix}_thetas_output.csv")])
+        model = result if rule == "gh21" else estimate_2pl_em(mat,quadrature=rule)
+        for k, x, y in zip(("a","b","θ"),_estimates(model),targets):
+            error = max(abs(a-b) for a,b in zip(x,y,strict=True))
+            lines.append(f"|{rule}|{k}|{_rmse(x,y):.9f}|{error:.9f}|{error < 0.001}|")
+    return lines
+
+
+def main():
+    lines = ["# Thực nghiệm ExamGen · seed 42", "", "## N1. Sinh đề theo ma trận và chấm phiếu", "",
+             run_n1(), "", "## N2. 100.000 mẫu cho mỗi bộ sinh và mỗi q", "",
+             "Fisher–Yates q = 8 gộp 3 hoán vị liên tiếp để tần suất kỳ vọng đạt ít nhất 5. MPP q = 2 có một kết quả.",
+             "", *run_n2(), "", "## N3. Kích thước mã (giới hạn tìm kiếm 60 mã)", "",
+             "|q|d|GV|Tìm được|Singleton|","|---:|---:|---:|---:|---:|"]
+    for r in run_n3():
+        lines.append(f"|{r['q']}|{r['d']}|{r['gv']}|{r['found']}|{r['singleton']}|")
+    lines += ["", "## N4. IRT 2PL", "", *run_n4(), "", "## Mở rộng", ""]
+    milp = assemble_parallel_exams_milp(generate_question_bank(200, seed=SEED), 2,
+            {("Tổ hợp & Hoán vị","Nhận biết"):2, ("Lý thuyết Đồ thị","Thông hiểu"):2})
+    fpr = evaluate_false_positive_rate(rows=4,cols=5,num_items=40,alpha=0.01,trials=20,seed=SEED)
+    lines += [f"- {milp['solver']}, sai lệch TIF tối đa {milp['upper_bound']}.",
+              f"- Wollack, 20 phòng 4 × 5, FPR {fpr['edge_fpr']}, FWER {fpr['family_wise_error_rate']}."]
+    Path("benchmarks/EXPERIMENT_SUMMARY.md").write_text("\n".join(lines)+"\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory() as directory:
+        os.environ["EXAMGEN_DB"] = str(Path(directory)/"bench.sqlite3")
+        main()

@@ -225,3 +225,6 @@ __marimo__/
 # Lean 4 build cache
 .lake/
 lean_proofs/.lake/
+
+# Local exam snapshots and imported questions
+/var/

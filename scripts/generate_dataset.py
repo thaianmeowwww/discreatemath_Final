@@ -19,8 +19,7 @@ from core.irt import simulate_2pl_responses
 from core.question_generator import generate_question_bank
 
 
-def main() -> None:
-    data_dir = BASE_DIR / "data"
+def generate_dataset(data_dir: Path) -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Sinh 3.000 câu hỏi (N1 + F6)
@@ -46,6 +45,12 @@ def main() -> None:
     num_q_exam = 20
     num_responses = 1000
     key = [rng.choice(["A", "B", "C", "D"]) for _ in range(num_q_exam)]
+
+    with open(data_dir / "sample_keys.csv", "w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["exam_code"] + [f"q{i}" for i in range(1, num_q_exam + 1)])
+        for code_index in range(101, 107):
+            writer.writerow([f"MA{code_index}", *key])
 
     with open(r_path, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
@@ -86,4 +91,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    generate_dataset(BASE_DIR / "data")

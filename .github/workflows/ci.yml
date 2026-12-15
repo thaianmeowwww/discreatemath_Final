@@ -26,13 +26,14 @@ jobs:
 
       - name: Run static type check (mypy)
         run: |
-          mypy core backend --ignore-missing-imports || true
+          mypy core backend extensions --ignore-missing-imports
 
       - name: Run pytest with branch coverage (>= 85% on core)
         env:
           PYTHONPATH: .
         run: |
-          pytest -v --cov=core --cov-branch --cov-report=term-missing --cov-fail-under=85
+          pytest -v --cov=core --cov-branch --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=85
+          python -c 'import json; t=json.load(open("coverage.json"))["totals"]; assert 100*t["covered_branches"] >= 85*t["num_branches"]'
 
   lean4-verify:
     runs-on: ubuntu-latest

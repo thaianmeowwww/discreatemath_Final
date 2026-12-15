@@ -63,23 +63,17 @@ def martinez_derangement(items: List[int], seed: Optional[int] = None) -> List[i
 
     rng = random.Random(seed)
     arr = list(items)
-    mark = [False] * n
-    i = n - 1
-    u = n
-
-    while u >= 2:
-        if not mark[i]:
-            unmarked = [idx for idx in range(i) if not mark[idx]]
-            j = unmarked[rng.randrange(len(unmarked))]
-            arr[i], arr[j] = arr[j], arr[i]
-            p = ((u - 1) * D[u - 2]) / D[u]
-            if rng.random() < p:
-                mark[j] = True
-                u -= 1
-            u -= 1
-        mark[i] = True
-        i -= 1
-
+    # Swap-delete keeps the list of available partners dense.
+    active = list(range(n))
+    while len(active) >= 2:
+        u = len(active)
+        i = active.pop()
+        pos = rng.randrange(u - 1)
+        j = active[pos]
+        arr[i], arr[j] = arr[j], arr[i]
+        if rng.random() < ((u - 1) * D[u - 2]) / D[u]:
+            active[pos] = active[-1]
+            active.pop()
     return arr
 
 
@@ -105,7 +99,7 @@ def gilbert_varshamov_bound(q: int, d: int) -> int:
     if d > q:
         return 1
     ball = hamming_ball_size(q, d - 1)
-    return max(1, math.ceil(math.factorial(q) / max(1, ball)))
+    return max(1, (math.factorial(q) + ball - 1) // ball)
 
 
 def singleton_bound(q: int, d: int) -> int:
@@ -142,7 +136,9 @@ def generate_permutation_code(
     if num_codes < 1:
         raise ValueError("Số mã đề k phải >= 1.")
 
-    target_d = num_questions if min_distance is None else min(num_questions, max(1, min_distance))
+    target_d = num_questions if min_distance is None else min_distance
+    if not 1 <= target_d <= num_questions:
+        raise ValueError("Khoảng cách phải thuộc [1, q].")
 
     if num_codes <= num_questions and target_d == num_questions:
         res = generate_deranged_codes(num_questions=num_questions, num_codes=num_codes, seed=seed)
@@ -178,7 +174,7 @@ def generate_permutation_code(
         if ok:
             selected.append(cand)
 
-    codes = [{"code_id": f"MÃ {101 + idx}", "order": order} for idx, order in enumerate(selected)]
+    codes: List[Dict] = [{"code_id": f"MÃ {101 + idx}", "order": order} for idx, order in enumerate(selected)]
     k_len = len(codes)
     hamming_matrix = [[0] * k_len for _ in range(k_len)]
     pairwise_dists = []
@@ -212,18 +208,24 @@ def generate_deranged_codes(
 ) -> Dict:
     if num_questions < 2:
         raise ValueError("Số câu hỏi mỗi đề phải từ 2 trở lên.")
-    if min_distance is not None and min_distance < num_questions and num_codes > num_questions:
-        return generate_permutation_code(
+    distance = num_questions if min_distance is None else min_distance
+    if not 1 <= distance <= num_questions or num_codes > singleton_bound(num_questions, distance):
+        raise ValueError("Khoảng cách hoặc số mã đề vượt giới hạn toán học.")
+    if num_codes > num_questions:
+        result = generate_permutation_code(
             num_questions=num_questions,
             num_codes=num_codes,
             min_distance=min_distance,
             seed=seed,
         )
+        if result["num_codes"] != num_codes:
+            raise ValueError("Chưa tìm đủ mã đề thỏa khoảng cách yêu cầu.")
+        return result
     if not (1 <= num_codes <= num_questions):
         raise ValueError(f"Số mã đề k phải nằm trong đoạn [1, {num_questions}].")
 
     orders = latin_square_codes(num_questions=num_questions, num_codes=num_codes, seed=seed)
-    codes = [{"code_id": f"MÃ {101 + r}", "order": order} for r, order in enumerate(orders)]
+    codes: List[Dict] = [{"code_id": f"MÃ {101 + r}", "order": order} for r, order in enumerate(orders)]
 
     hamming_matrix = [[0] * num_codes for _ in range(num_codes)]
     for i in range(num_codes):

@@ -98,6 +98,10 @@ def find_max_clique_bron_kerbosch(
     return best
 
 
+def _skew(counts: Dict[int, int]) -> int:
+    return max(counts.values()) - min(counts.values())
+
+
 def solve_balanced_dsatur(
     rows: int,
     cols: int,
@@ -110,24 +114,27 @@ def solve_balanced_dsatur(
     if num_codes < 1:
         raise ValueError("Số mã đề phải >= 1.")
 
+    if radius < 1 or any(not (0 <= r < rows and 0 <= c < cols) for r, c in broken_seats):
+        raise ValueError("Bán kính hoặc tọa độ ghế không hợp lệ.")
     adj = build_kings_graph(rows, cols, broken_seats, radius)
+    if not adj:
+        raise ValueError("Không có ghế hoạt động.")
+    clique_lb = find_max_clique_bron_kerbosch(adj)
+    if num_codes < clique_lb:
+        raise ValueError(f"Cần ít nhất {clique_lb} mã đề để tránh xung đột.")
     uncolored = set(adj.keys())
     colors: Dict[Tuple[int, int], int] = {}
     neighbor_colors: Dict[Tuple[int, int], Set[int]] = {u: set() for u in uncolored}
     color_counts: Dict[int, int] = {c: 0 for c in range(1, num_codes + 1)}
 
     while uncolored:
-        best_u = max(uncolored, key=lambda u: (len(neighbor_colors[u]), len(adj[u])))
+        best_u = max(uncolored, key=lambda u: (len(neighbor_colors[u]), len(adj[u]), u))
         used = neighbor_colors[best_u]
         available = [c for c in range(1, num_codes + 1) if c not in used]
 
-        if available:
-            chosen = min(available, key=lambda c: (color_counts[c], c))
-        else:
-            chosen = min(
-                range(1, num_codes + 1),
-                key=lambda c: (sum(1 for v in adj[best_u] if colors.get(v) == c), color_counts[c]),
-            )
+        if not available:
+            break
+        chosen = min(available, key=lambda c: (color_counts[c], c))
 
         colors[best_u] = chosen
         color_counts[chosen] += 1
@@ -137,13 +144,26 @@ def solve_balanced_dsatur(
             if v in uncolored:
                 neighbor_colors[v].add(chosen)
 
-    total_directed_edges = sum(len(neighbors) for neighbors in adj.values())
-    conflict_edges = sum(
-        1 for u, neighbors in adj.items() for v in neighbors if colors[u] == colors[v]
-    )
-    acr = 0.0 if total_directed_edges == 0 else round((conflict_edges / total_directed_edges) * 100, 2)
-
-    clique_lb = find_max_clique_bron_kerbosch(adj)
+    # Columns sharing a residue are separated by more than the radius.
+    # Continue the row cycle across them to distribute incomplete last blocks.
+    mod = radius + 1
+    if num_codes >= mod * mod:
+        for transpose in (False, True):
+            height = cols if transpose else rows
+            trial = {}
+            counts = dict.fromkeys(color_counts, 0)
+            for seat in adj:
+                x, y = seat[::-1] if transpose else seat
+                color = 1 + (y % mod) * mod + (x + (y // mod) * height) % mod
+                trial[seat] = color
+                counts[color] += 1
+            if len(colors) < len(adj) or _skew(counts) < _skew(color_counts):
+                colors, color_counts = trial, counts
+    if len(colors) != len(adj):
+        raise ValueError("DSATUR chưa tìm được cách xếp hợp lệ, hãy tăng số mã đề.")
+    if any(colors[u] == colors[v] for u in adj for v in adj[u]):
+        raise RuntimeError("Phát hiện xung đột sau khi tô màu.")
+    acr = 0.0
     used_colors_count = sum(1 for cnt in color_counts.values() if cnt > 0)
     formatted_colors = {f"{r}-{c}": code for (r, c), code in colors.items()}
     return {
@@ -152,6 +172,8 @@ def solve_balanced_dsatur(
         "active_seats": len(adj),
         "acr_percent": acr,
         "lower_bound_clique": clique_lb,
+        "max_min_skew": _skew(color_counts),
+        "balanced": _skew(color_counts) <= 1,
         "used_colors": used_colors_count,
         "is_certified_optimal": (acr == 0.0 and used_colors_count <= clique_lb),
         "color_counts": color_counts,

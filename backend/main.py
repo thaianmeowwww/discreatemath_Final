@@ -1,26 +1,26 @@
 import csv
-from pathlib import Path
+import io
+import itertools
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from pydantic import BaseModel, ValidationError
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from backend.schemas import (
-    AnalyzeIRTRequest,
-    GenerateExamRequest,
-    ParallelAssemblyRequest,
-    QuestionsImportRequest,
-    SeatingRequest,
+    AnalyzeIRTRequest, ExamReference, GenerateExamRequest, ParallelAssemblyRequest,
+    QuestionsImportRequest, SeatingRequest,
 )
+from backend.services.exams import (
+    DATA, csv_question, generate_exam, import_questions, load_bank, load_exam, public_question,
+)
+from backend.services.grading import analyze, grade_rows
 from backend.services.pdf_exporter import export_exam_codes_pdf
-from core.collusion import detect_collusion_pairs
 from core.irt import estimate_2pl_em
 from core.milp_assembly import assemble_parallel_exams_milp
-from core.permutations import generate_deranged_codes
-from core.question_generator import generate_parameterized_question, generate_question_bank
 from core.seating import solve_balanced_dsatur
-
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 app = FastAPI(
     title="VJU ExamGen API",
@@ -45,102 +45,91 @@ def health_check():
 
 @app.get("/api/v1/questions/bank")
 def api_get_question_bank(limit: int = Query(default=3000, ge=1, le=5000)):
-    csv_path = DATA_DIR / "questions_3000.csv"
-    if not csv_path.exists():
-        raise HTTPException(status_code=404, detail="Không tìm thấy data/questions_3000.csv.")
-
-    questions = []
-    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        for idx, row in enumerate(reader):
-            if idx >= limit:
-                break
-            ans_letter = str(row.get("answer", "A")).strip().upper()
-            ans_idx = {"A": 0, "B": 1, "C": 2, "D": 3}.get(ans_letter, 0)
-            questions.append({
-                "id": row.get("id", f"Q{idx + 1:04d}"),
-                "topic": row.get("topic", "Tổng hợp"),
-                "level": row.get("level", "Thông hiểu"),
-                "mode": "abcd",
-                "content": row.get("content", ""),
-                "options": [row.get("opt_a", ""), row.get("opt_b", ""), row.get("opt_c", ""), row.get("opt_d", "")],
-                "answer": ans_idx,
-                "answerLetter": ans_letter,
-                "a_param": float(row.get("a_param", 1.0)),
-                "b_param": float(row.get("b_param", 0.0)),
-            })
-    return {"total": len(questions), "questions": questions}
+    bank = load_bank()
+    questions = [public_question(q) for q in bank[:limit]]
+    return {"total": len(questions), "available": len(bank), "questions": questions}
 
 
 @app.get("/api/v1/grading/sample-responses")
 def api_get_sample_responses(limit: int = Query(default=500, ge=1, le=2000)):
-    csv_path = DATA_DIR / "responses_1000.csv"
-    if not csv_path.exists():
-        raise HTTPException(status_code=404, detail="Không tìm thấy data/responses_1000.csv.")
-
-    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        q_cols = [c for c in (reader.fieldnames or []) if c.startswith("q")]
-        raw_rows = [row for idx, row in enumerate(reader) if idx < limit]
-
-    inferred_key: dict[str, str] = {}
-    if raw_rows and q_cols and str(raw_rows[0][q_cols[0]]).strip() not in ("0", "1"):
-        high_ability = [r for r in raw_rows if float(r.get("theta_true", 0.0)) >= 0.5] or raw_rows
-        for col in q_cols:
-            freq: dict[str, int] = {}
-            for r in high_ability:
-                v = str(r[col]).strip().upper()
-                freq[v] = freq.get(v, 0) + 1
-            inferred_key[col] = max(freq, key=lambda k: freq[k])
-
-    rows = []
-    for idx, row in enumerate(raw_rows):
-        raw_answers = [str(row[c]).strip().upper() for c in q_cols]
-        binary = (
-            [1 if str(row[c]).strip().upper() == inferred_key[c] else 0 for c in q_cols]
-            if inferred_key
-            else [int(row[c]) for c in q_cols]
-        )
-        rows.append({
-            "student_id": row.get("student_id", f"SV{idx + 1:04d}"),
-            "exam_code": row.get("exam_code", "101"),
-            "room_id": row.get("room_id", "P01"),
-            "answers": raw_answers,
-            "binary_responses": binary,
-        })
-    return {"total": len(rows), "num_items": len(q_cols) if rows else 0, "responses": rows}
+    with (DATA / "responses_1000.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(itertools.islice(csv.DictReader(stream), limit))
+    responses = grade_rows(rows, None)
+    return {"total": len(responses), "num_items": len(responses[0]["answers"]) if responses else 0,
+            "responses": responses}
 
 
-@app.post("/api/v1/questions/import")
-def api_import_questions(req: QuestionsImportRequest):
-    if not req.questions and req.generate_param_count == 0:
-        raise HTTPException(status_code=400, detail="Cần cung cấp danh sách câu hỏi hoặc số câu tham số hóa.")
-    param_items = [generate_parameterized_question(3 + (i % 6)) for i in range(req.generate_param_count)]
-    by_topic: dict[str, int] = {}
-    for q in req.questions:
-        by_topic[q.topic] = by_topic.get(q.topic, 0) + 1
-    return {
-        "imported_count": len(req.questions),
-        "parameterized_count": len(param_items),
-        "topic_summary": by_topic,
-        "parameterized_questions": param_items,
-    }
+async def _read_csv(request: Request) -> tuple[list[dict], str | None]:
+    async with request.form(max_files=1, max_fields=2) as form:
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise ValueError("Thiếu tệp CSV trong trường file.")
+        exam_id = form.get("exam_id")
+        if exam_id is not None and not isinstance(exam_id, str):
+            raise ValueError("exam_id phải là chuỗi.")
+        raw = await file.read(10_000_001)
+    if len(raw) > 10_000_000:
+        raise HTTPException(413, "Tệp CSV vượt quá 10 MB.")
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+    header = reader.fieldnames or []
+    if not header or len(header) != len(set(header)):
+        raise ValueError("Tiêu đề trống hoặc lặp cột.")
+    rows = list(reader)
+    if not rows or any(None in row or None in row.values() for row in rows):
+        raise ValueError("CSV rỗng hoặc sai số cột.")
+    return rows, exam_id
+
+
+def _input_schema(model: type[BaseModel]) -> dict:
+    schema = model.model_json_schema()
+    defs = schema.pop("$defs", {})
+    def expand(value):
+        if isinstance(value, list):
+            return [expand(v) for v in value]
+        if not isinstance(value, dict):
+            return value
+        if "$ref" in value:
+            return expand(defs[value["$ref"].split("/")[-1]])
+        return {k: expand(v) for k, v in value.items()}
+
+    fields = {"file": {"type": "string", "format": "binary"}}
+    if model is AnalyzeIRTRequest:
+        fields["exam_id"] = {"type": "string"}
+    return {"requestBody": {"required": True, "content": {
+        "application/json": {"schema": expand(schema)},
+        "multipart/form-data": {"schema": {"type": "object", "required": ["file"], "properties": fields}},
+    }}}
+
+
+@app.post("/api/v1/questions/import", openapi_extra=_input_schema(QuestionsImportRequest))
+async def api_import_questions(request: Request):
+    try:
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            rows, _ = await _read_csv(request)
+            req = QuestionsImportRequest(questions=[csv_question(row) for row in rows])
+        else:
+            req = QuestionsImportRequest.model_validate_json(await request.body())
+        return await run_in_threadpool(import_questions, req)
+    except (ValueError, csv.Error) as exc:
+        raise HTTPException(422 if isinstance(exc, ValidationError) else 400, str(exc)[:500]) from exc
 
 
 @app.post("/api/exams/generate")
 @app.post("/api/v1/exams/generate")
 def api_generate_exams(req: GenerateExamRequest):
     try:
-        return generate_deranged_codes(req.num_questions, req.num_codes, req.seed, min_distance=req.min_distance)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        return generate_exam(req)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @app.post("/api/v1/exams/assemble-parallel")
 def api_assemble_parallel_exams(req: ParallelAssemblyRequest):
     try:
-        bank = generate_question_bank(total=req.pool_limit, seed=42)
+        bank = [q.model_dump() for q in load_bank()[:req.pool_limit]]
         matrix_spec = {(c.topic, c.level): c.count for c in req.matrix_cells}
+        if len(matrix_spec) != len(req.matrix_cells):
+            raise ValueError("Ma trận có ô lặp.")
         return assemble_parallel_exams_milp(
             item_pool=bank,
             num_forms=req.num_forms,
@@ -167,27 +156,25 @@ def api_optimize_seating(req: SeatingRequest):
 
 @app.post("/api/exams/export-pdf")
 @app.post("/api/v1/exams/export-pdf")
-def api_export_pdf(req: GenerateExamRequest):
+def api_export_pdf(req: ExamReference | GenerateExamRequest):
     try:
-        data = generate_deranged_codes(req.num_questions, req.num_codes, req.seed, min_distance=req.min_distance)
-        pdf_bytes = export_exam_codes_pdf(data)
-        return Response(
-            content=pdf_bytes,
-            media_type="application/pdf",
-            headers={"Content-Disposition": "attachment; filename=ExamGen_VJU_MaDe.pdf"},
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        data = load_exam(req.exam_id) if isinstance(req, ExamReference) else generate_exam(req)
+        return Response(content=export_exam_codes_pdf(data), media_type="application/pdf",
+                        headers={"Content-Disposition": "attachment; filename=ExamGen_VJU_MaDe.pdf"})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
-@app.post("/api/v1/grading/analyze-irt")
-def api_analyze_irt(req: AnalyzeIRTRequest):
+@app.post("/api/v1/grading/analyze-irt", openapi_extra=_input_schema(AnalyzeIRTRequest))
+async def api_analyze_irt(request: Request):
     try:
-        irt_result = estimate_2pl_em(req.response_matrix)
-        collusion_pairs = []
-        if req.students:
-            student_dicts = [s.model_dump() for s in req.students]
-            collusion_pairs = detect_collusion_pairs(student_dicts, z_threshold=req.z_threshold)
-        return {"irt": irt_result, "collusion_flags": collusion_pairs}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            rows, exam_id = await _read_csv(request)
+            scores = await run_in_threadpool(grade_rows, rows, exam_id)
+            matrix = [s["binary_responses"] for s in scores]
+            result = await run_in_threadpool(estimate_2pl_em, matrix)
+            return {"irt": result, "responses": scores, "collusion_flags": [], "total": len(scores)}
+        req = AnalyzeIRTRequest.model_validate_json(await request.body())
+        return await run_in_threadpool(analyze, req)
+    except (ValueError, csv.Error) as exc:
+        raise HTTPException(422 if isinstance(exc, ValidationError) else 400, str(exc)[:500]) from exc

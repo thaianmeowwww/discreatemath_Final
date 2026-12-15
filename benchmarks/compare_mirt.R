@@ -1,34 +1,27 @@
-# Đối chứng mô hình 2PL-IRT (N4): 2.000 thí sinh x 60 câu hỏi (seed = 42)
-# Yêu cầu cài gói mirt: install.packages("mirt")
-
-suppressPackageStartupMessages({
-  library(mirt)
-})
-
+suppressPackageStartupMessages(library(mirt))
 set.seed(42)
-n_students <- 2000
-n_items <- 60
-
-# Đọc ma trận phản hồi xuất từ Python (data/irt_sim_2000x60.csv) nếu có, hoặc tự mô phỏng
-sim_path <- "data/irt_sim_2000x60.csv"
-if (file.exists(sim_path)) {
-  resp <- as.matrix(read.csv(sim_path, header = TRUE))
-} else {
-  a_true <- runif(n_items, 0.6, 2.0)
-  d_true <- rnorm(n_items, 0, 1)
-  resp <- simdata(a = a_true, d = d_true, N = n_students, itemtype = "2PL")
+resp <- as.matrix(read.csv("data/irt_sim_2000x60.csv"))
+stopifnot(identical(dim(resp), c(2000L,60L)), all(resp %in% 0:1))
+# Independently compute quadrature for the standard normal (Jacobi matrix).
+J <- matrix(0, 21, 21)
+J[cbind(1:20, 2:21)] <- sqrt(1:20)
+rule <- eigen(J + t(J), symmetric=TRUE)
+nodes <- matrix(rev(rule$values), ncol=1)
+weights <- rev(rule$vectors[1,]^2)
+save_fit <- function(mod, prefix) {
+  stopifnot(extract.mirt(mod,"converged"))
+  coefs <- coef(mod, IRTpars=TRUE, simplify=TRUE)$items
+  theta <- fscores(mod, method="MAP")[,1]
+  stopifnot(length(theta)==2000, nrow(coefs)==60)
+  write.csv(data.frame(item_index=1:60, a_mirt=coefs[,"a"], b_mirt=coefs[,"b"]),
+            paste0(prefix, "_items_output.csv"), row.names=FALSE)
+  write.csv(data.frame(theta_mirt=theta), paste0(prefix, "_thetas_output.csv"), row.names=FALSE)
+  cat(prefix, as.character(packageVersion("mirt")), "iterations", extract.mirt(mod,"iterations"),"\n")
 }
-
-mod <- mirt(resp, 1, itemtype = "2PL", verbose = FALSE)
-coefs <- coef(mod, IRTpars = TRUE, simplify = TRUE)$items
-thetas_mirt <- fscores(mod, method = "MAP")[, 1]
-
-out_items <- data.frame(
-  item_index = seq_len(nrow(coefs)),
-  a_mirt = round(coefs[, "a"], 6),
-  b_mirt = round(coefs[, "b"], 6)
-)
-write.csv(out_items, "benchmarks/mirt_items_output.csv", row.names = FALSE)
-write.csv(data.frame(theta_mirt = round(thetas_mirt, 6)), "benchmarks/mirt_thetas_output.csv", row.names = FALSE)
-
-cat("Hoan thanh uoc luong 2PL-IRT bang goi mirt (2000 x 60).\n")
+mod <- mirt(resp, 1, itemtype="2PL", verbose=FALSE, TOL=1e-7, quadpts=21,
+            technical=list(customTheta=nodes, customPriorFun=function(Theta, Etable) weights,
+                           NCYCLES=1000))
+save_fit(mod, "benchmarks/mirt")
+# Also verify against mirt's standard integration grid at the same tolerance.
+standard <- mirt(resp, 1, itemtype="2PL", verbose=FALSE, TOL=1e-7)
+save_fit(standard, "benchmarks/standard")

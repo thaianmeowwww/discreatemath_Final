@@ -1,17 +1,20 @@
 from pathlib import Path
 import unicodedata
-from fpdf import FPDF
+from fpdf import FPDF, XPos, YPos
 
 FONT_CANDIDATES = {
     "regular": [
+        "C:/Windows/Fonts/arial.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     ],
     "bold": [
+        "C:/Windows/Fonts/arialbd.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
     ],
     "mono": [
+        "C:/Windows/Fonts/consola.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ],
@@ -20,7 +23,7 @@ FONT_CANDIDATES = {
 
 def _find_font(kind: str) -> str | None:
     for path in FONT_CANDIDATES.get(kind, []):
-        if Path(path).exists():
+        if Path(path).is_file():
             return path
     return None
 
@@ -65,13 +68,13 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     # 1. TRANG BÁO CÁO THỐNG KÊ & MA TRẬN HOÁN VỊ
     pdf.add_page()
     pdf.set_font(sans, "B", 14)
-    pdf.cell(0, 9, exam_title.upper(), new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.multi_cell(0, 9, exam_title.upper(), new_x="LMARGIN", new_y="NEXT", align="C")
 
     pdf.set_font(sans, "B", 11)
-    pdf.cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.multi_cell(0, 7, fmt(f"MÔN THI: {subject.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
 
     pdf.set_font(sans, "", 10)
-    pdf.cell(
+    pdf.multi_cell(
         0,
         7,
         fmt(f"Số câu hỏi: {num_q} | Số mã đề: {num_codes} | Không gian mất thứ tự: {d_space}"),
@@ -84,10 +87,7 @@ def export_exam_codes_pdf(result: dict) -> bytes:
     pdf.cell(0, 8, fmt("1. THÔNG SỐ THỰC NGHIỆM"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(mono, "", 9.5)
     min_dist = result.get("min_distance", num_q)
-    acr = result.get("acr", 0.0)
     pdf.cell(0, 6, fmt(f"- Khoảng cách Hamming tối thiểu (d_min): {min_dist} / {num_q}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, fmt(f"- Tỷ lệ xung đột kề cận phòng thi (ACR): {acr}% (Chebyshev r=1)"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, fmt("- Kiểm chứng hình thức Lean 4: PASSED (0 sorry)"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
     pdf.set_font(sans, "B", 11)
@@ -97,10 +97,10 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         code_id = fmt(item.get("code_id", "Mã"))
         order_str = str(item.get("order", []))
         ans_key = " - ".join(item.get("answer_key", []))
-        pdf.multi_cell(0, 6, fmt(f"{code_id} | Thứ tự: {order_str}"))
+        pdf.multi_cell(0, 6, fmt(f"{code_id} | Thứ tự: {order_str}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         if ans_key:
             pdf.set_font(mono, "", 9)
-            pdf.multi_cell(0, 6, fmt(f"   Đáp án: {ans_key}"))
+            pdf.multi_cell(0, 6, fmt(f"   Đáp án: {ans_key}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_font(mono, "B", 9.5)
         pdf.ln(1)
 
@@ -112,20 +112,24 @@ def export_exam_codes_pdf(result: dict) -> bytes:
         pdf.add_page()
         code_id = fmt(item.get("code_id", "Mã đề"))
         pdf.set_font(sans, "B", 13)
-        pdf.cell(0, 8, fmt(f"TRƯỜNG ĐẠI HỌC VIỆT NHẬT | {code_id.upper()}"), new_x="LMARGIN", new_y="NEXT", align="C")
+        pdf.multi_cell(0, 8, f"{exam_title.upper()} | {code_id.upper()}", new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.set_font(sans, "", 10)
-        pdf.cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), new_x="LMARGIN", new_y="NEXT", align="C")
+        pdf.multi_cell(0, 6, fmt(f"Môn: {subject} | Số câu: {len(items_list)}"), new_x="LMARGIN", new_y="NEXT", align="C")
         pdf.ln(4)
 
         for q in items_list:
+            if pdf.will_page_break(38):
+                pdf.add_page()
+                pdf.set_font(sans, "B", 10)
+                pdf.cell(0, 8, code_id, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align="R")
             pdf.set_font(sans, "B", 10)
             q_text = fmt(q.get("content", ""))
-            pdf.multi_cell(0, 6, fmt(f"Câu {q.get('newPos', '')}: {q_text}"))
+            pdf.multi_cell(0, 6, fmt(f"Câu {q.get('newPos', '')}: {q_text}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_font(sans, "", 9.5)
             opts = q.get("shuffledOptions", [])
             labels = ["A", "B", "C", "D"]
             for idx, opt in enumerate(opts[:4]):
-                pdf.multi_cell(0, 5.5, fmt(f"   {labels[idx]}. {opt}"))
+                pdf.multi_cell(0, 5.5, fmt(f"   {labels[idx]}. {opt}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.ln(2)
 
     return bytes(pdf.output())

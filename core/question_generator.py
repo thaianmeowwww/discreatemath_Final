@@ -47,6 +47,11 @@ def generate_parameterized_question(n: int) -> Dict:
     }
 
 
+def _unique_choices(answer: int, *distractors: int) -> list[str]:
+    values = dict.fromkeys([answer, *distractors, answer + 1, answer + 2, answer + 3])
+    return [str(v) for v in list(values)[:4]]
+
+
 def generate_kings_coloring_question(radius: int) -> Dict:
     if radius < 1 or radius > 5:
         raise ValueError("Bán kính Chebyshev r phải nằm trong [1, 5].")
@@ -60,7 +65,7 @@ def generate_kings_coloring_question(radius: int) -> Dict:
         "statement": f"Phòng thi dạng lưới kích thước m x n (m, n >= {radius + 1}) cấm hai thí sinh cách nhau theo chuẩn Chebyshev <= {radius} dùng cùng mã đề. Sắc số tối thiểu là bao nhiêu?",
         "answer": str(formula_ans),
         "verified_answer": str(verified_ans),
-        "options": [str(formula_ans), str(radius * radius), str(2 * (radius + 1)), str(4 * radius + 1)],
+        "options": _unique_choices(formula_ans, radius**2, 2*(radius+1), 4*radius+1),
     }
 
 
@@ -79,8 +84,34 @@ def generate_singleton_bound_question(q: int, d: int) -> Dict:
         "statement": f"Theo cận kiểu Singleton (Frankl–Deza), mã hoán vị độ dài {q} có khoảng cách Hamming tối thiểu d = {d} chứa tối đa bao nhiêu mã đề?",
         "answer": str(ans),
         "verified_answer": str(verified),
-        "options": [str(ans), str(math.factorial(q) // max(1, d - 1)), str(math.factorial(q) // math.factorial(d)), str(math.factorial(q))],
+        "options": _unique_choices(ans, math.factorial(q)//(d-1), math.factorial(q)//math.factorial(d), math.factorial(q)),
     }
+
+
+def _template(topic: int, level: int, n: int) -> tuple[str, int]:
+    """Synthetic discrete-math tasks. The four levels vary the operation."""
+    k = level + 2
+    if topic == 0:
+        return f"Có bao nhiêu cách chọn {k} phần tử từ tập có {n} phần tử?", math.comb(n, k)
+    if topic == 1:
+        return (
+            f"Đồ thị đầy đủ có {n} đỉnh. Sau khi xóa {k} đỉnh, đồ thị còn bao nhiêu cạnh?",
+            math.comb(n-k, 2),
+        )
+    if topic == 2:
+        return (
+            f"Có bao nhiêu số nguyên x từ 1 đến {n} thỏa mệnh đề x chia hết cho {k} hoặc {k+1}?",
+            n//k + n//(k+1) - n//(k*(k+1)),
+        )
+    if topic == 3:
+        return (
+            f"Có bao nhiêu đơn ánh từ một tập {k} phần tử vào một tập {n} phần tử?",
+            math.perm(n, k),
+        )
+    return (
+        f"Xét {n} biến Boolean. Có bao nhiêu bộ giá trị mà đúng {k} biến nhận giá trị 1?",
+        math.comb(n, k),
+    )
 
 
 def generate_question_bank(total: int = 3000, seed: int = 42) -> List[Dict]:
@@ -88,32 +119,15 @@ def generate_question_bank(total: int = 3000, seed: int = 42) -> List[Dict]:
     topics = ["Tổ hợp & Hoán vị", "Lý thuyết Đồ thị", "Logic & Chứng minh", "Quan hệ & Hàm", "Đại số Boolean"]
     levels = ["Nhận biết", "Thông hiểu", "Vận dụng", "Vận dụng cao"]
     bank: List[Dict] = []
-    for idx in range(1, total + 1):
-        topic = topics[(idx - 1) % len(topics)]
-        level = levels[((idx - 1) // len(topics)) % len(levels)]
-        if idx % 15 == 0:
-            pq = generate_parameterized_question(3 + (idx % 6))
-            content, options, ans_label = pq["statement"], pq["options"], "A"
-        elif idx % 15 == 5:
-            pq = generate_kings_coloring_question(1 + (idx % 4))
-            content, options, ans_label = pq["statement"], pq["options"], "A"
-        elif idx % 15 == 10:
-            qv = 5 + (idx % 4)
-            dv = min(qv, 3 + (idx % 3))
-            pq = generate_singleton_bound_question(qv, dv)
-            content, options, ans_label = pq["statement"], pq["options"], "A"
-        else:
-            val = rng.randint(10, 99)
-            content = f"[{topic} - {level}] Câu hỏi mẫu số {idx}: Xác định giá trị đặc trưng với tham số k = {val}."
-            options = [f"Giá trị {val}", f"Giá trị {val + 1}", f"Giá trị {val + 2}", f"Giá trị {val - 1}"]
-            ans_label = ["A", "B", "C", "D"][idx % 4]
+    for i in range(total):
+        topic = i % len(topics)
+        level = (i // len(topics)) % len(levels)
+        content, answer = _template(topic, level, 10 + i // (len(topics) * len(levels)))
+        options = [str(answer + delta) for delta in (0, 1, -1, 2)]
+        rng.shuffle(options)
         bank.append({
-            "id": f"Q{idx:04d}",
-            "topic": topic,
-            "level": level,
-            "content": content,
-            "options": options,
-            "answer": ans_label,
+            "id": f"Q{i+1:04d}", "topic": topics[topic], "level": levels[level],
+            "content": content, "options": options, "answer": "ABCD"[options.index(str(answer))],
             "a_param": round(rng.uniform(0.6, 2.0), 3),
             "b_param": round(rng.uniform(-2.0, 2.0), 3),
         })

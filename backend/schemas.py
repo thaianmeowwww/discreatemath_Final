@@ -1,14 +1,29 @@
 from typing import List, Optional, Tuple
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+
+
+class MatrixCell(BaseModel):
+    topic: str = Field(min_length=1)
+    level: str = Field(min_length=1)
+    count: int = Field(ge=1, le=100)
 
 
 class GenerateExamRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    matrix_cells: list[MatrixCell] | None = Field(default=None, min_length=1)
+    subject_name: str = Field(default="Toán Rời Rạc", min_length=1, max_length=120)
+    exam_title: str = Field(default="KỲ THI KẾT THÚC HỌC PHẦN", min_length=1, max_length=160)
     num_questions: int = Field(..., ge=2, le=100, description="Số câu hỏi mỗi đề (2..100)")
     num_codes: int = Field(..., ge=1, le=24, description="Số mã đề cần sinh (1..24)")
     seed: int = Field(default=42, description="Hạt giống ngẫu nhiên tái lập kết quả")
     min_distance: Optional[int] = Field(
         default=None, ge=1, le=100, description="Khoảng cách Hamming tối thiểu d_min giữa các mã đề"
     )
+
+
+class ExamReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    exam_id: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
 class SeatingRequest(BaseModel):
@@ -20,12 +35,24 @@ class SeatingRequest(BaseModel):
 
 
 class QuestionItem(BaseModel):
-    id: str
-    topic: str
-    level: str
-    content: str
-    options: List[str] = Field(default_factory=list)
+    model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
+    id: str = Field(min_length=1, max_length=100)
+    topic: str = Field(min_length=1)
+    level: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=6000)
+    options: list[str] = Field(min_length=2, max_length=4)
     answer: str
+    a_param: float = Field(default=1.0, gt=0)
+    b_param: float = 0.0
+
+    @model_validator(mode="after")
+    def validate_answer(self):
+        self.answer = self.answer.upper()
+        if self.answer not in list("ABCD"[:len(self.options)]):
+            raise ValueError("Đáp án phải chỉ đến một lựa chọn có thật.")
+        if not all(self.options) or len(set(self.options)) != len(self.options):
+            raise ValueError("Lựa chọn trống hoặc trùng nhau.")
+        return self
 
 
 class QuestionsImportRequest(BaseModel):
@@ -35,6 +62,7 @@ class QuestionsImportRequest(BaseModel):
 
 
 class StudentResponseRow(BaseModel):
+    exam_code: str | None = None
     id: str
     r: int = 0
     c: int = 0
@@ -44,7 +72,8 @@ class StudentResponseRow(BaseModel):
 
 
 class AnalyzeIRTRequest(BaseModel):
-    response_matrix: List[List[int]]
+    exam_id: str | None = None
+    response_matrix: List[List[StrictInt]]
     students: Optional[List[StudentResponseRow]] = None
     z_threshold: float = Field(default=3.0, ge=1.0, le=6.0)
 
@@ -57,7 +86,7 @@ class ParallelAssemblyCell(BaseModel):
 
 class ParallelAssemblyRequest(BaseModel):
     num_forms: int = Field(default=2, ge=1, le=8)
-    matrix_cells: List[ParallelAssemblyCell]
-    theta_grid: List[float] = Field(default_factory=lambda: [-2.0, -1.0, 0.0, 1.0, 2.0])
+    matrix_cells: List[ParallelAssemblyCell] = Field(min_length=1)
+    theta_grid: List[float] = Field(min_length=1, default_factory=lambda: [-2.0, -1.0, 0.0, 1.0, 2.0])
     target_tif: Optional[List[float]] = None
     pool_limit: int = Field(default=200, ge=20, le=3000)
