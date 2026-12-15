@@ -308,7 +308,7 @@ export default function App() {
         );
         setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
       } catch (err) {
-        setImportStatus(`Không thể đọc tệp danh sách: ${err.message}`);
+        setImportStatus(`Không thể đọc  danh sách: ${err.message}`);
       }
     };
     reader.readAsText(file);
@@ -326,7 +326,7 @@ export default function App() {
           baseQuestions.length
         );
         if (!parsedScores.length) {
-          setImportStatus(`Chưa tìm thấy dữ liệu điểm hợp lệ trong tệp ${file.name}`);
+          setImportStatus(`Chưa tìm thấy dữ liệu  hợp lệ trong tệp ${file.name}`);
           return;
         }
         setUploadedScores(parsedScores);
