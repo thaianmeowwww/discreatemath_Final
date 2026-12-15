@@ -5,11 +5,29 @@ import { readFileSync } from 'node:fs';
 import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
 import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/examgenCore.js';
-import { parseUploadedExamFile } from '../src/utils/examExporter.js';
+import { parseUploadedExamFile, printTransparencyReportPDF } from '../src/utils/examExporter.js';
 import { DISCRETE_MATH_QUESTIONS } from '../src/data/discreteMathDemoData.js';
 
 const csv = text => new File([text], 'responses.csv', { type: 'text/csv' });
 const fixture = name => readFileSync(new URL('../../data/' + name, import.meta.url), 'utf8').trim();
+
+test('observer export reports the supplied measurements and handles a blocked popup', () => {
+  let markup;
+  const original = globalThis.window;
+  try {
+    globalThis.window = { open: () => ({ document: { open() {}, close() {}, write(html) { markup = html; } } }) };
+    assert.equal(printTransparencyReportPDF({ roomName: 'P01', metrics: [['Tối ưu về số mã dùng', 'Chưa chứng nhận']] }), true);
+    assert.match(markup, /P01/);
+    assert.match(markup, /Chưa chứng nhận/);
+    assert.match(markup, /Chưa có điểm để vẽ phổ điểm/);
+    assert.doesNotMatch(markup, /Cân bằng đều|Đã xác thực/);
+    globalThis.window = { open: () => null };
+    assert.equal(printTransparencyReportPDF(), false);
+  } finally {
+    if (original === undefined) delete globalThis.window;
+    else globalThis.window = original;
+  }
+});
 
 test('sample keys match data/sample_keys.csv and the API grades every row', async () => {
   const keys = fixture('sample_keys.csv').split(/\r?\n/).slice(1);

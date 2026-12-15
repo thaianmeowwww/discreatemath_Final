@@ -1,335 +1,125 @@
-// src/components/ObserverPortal.jsx
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Printer } from 'lucide-react';
 import {
-  ShieldCheck,
-  Printer,
-  CheckCircle2,
-  BarChart3,
-  TrendingUp,
-  Layers,
-} from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  Legend,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Legend,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { permutationCodeBounds } from '../core/examgenCore';
 import { printTransparencyReportPDF } from '../utils/examExporter';
 
+const capacityCurve = permutationCodeBounds(10)
+  .filter(row => row.d === row.q - 1)
+  .map(row => ({ ...row, label: row.q + ' câu' }));
+
+const scoreBins = [
+  ['0–<4', 0, 4], ['4–<5,5', 4, 5.5], ['5,5–<7', 5.5, 7],
+  ['7–<8,5', 7, 8.5], ['8,5–10', 8.5, 10.01],
+];
+
 export default function ObserverPortal({
-  seatingData = {},
-  examData = {},
-  irtData = {},
-  baseQuestions = [],
-  subjectName = 'Toán rời rạc',
-  examTitle = 'KỲ THI KẾT THÚC HỌC PHẦN',
+  seatingData = {}, examData = {}, irtData = {}, roomName,
+  subjectName, examTitle, onOpenExam, onOpenSeating,
 }) {
-  const totalQuestions =
-    examData?.codes?.[0]?.items?.length || baseQuestions.length || 20;
-  const minDiff = examData?.actualMinDist ?? totalQuestions;
-  const conflictRate = seatingData?.acr ?? 0;
+  const [exportError, setExportError] = useState('');
+  const totalQuestions = examData.pending ? 0 : examData.codes?.[0]?.items?.length ?? 0;
+  const hasExam = totalQuestions > 0;
+  const hasPlan = hasExam && !seatingData.error && seatingData.activeCount > 0;
+  const conflictRate = hasPlan && seatingData.totalEdges > 0 ? seatingData.acr : null;
+  const minDiff = !examData.pending && examData.codes?.length > 1 ? examData.actualMinDist : null;
+  const planStatus = !hasExam ? 'Chưa tạo đề' : seatingData.error || (
+    seatingData.unseated > 0 ? 'Thiếu chỗ cho ' + seatingData.unseated + ' thí sinh' : 'Đã có sơ đồ');
+  const optimality = !hasPlan ? '—' : seatingData.isOptimalCertified ? 'Đã chứng nhận' : 'Chưa chứng nhận';
 
-  const scoreDistribution = useMemo(() => {
-    const students = Array.isArray(irtData?.students) ? irtData.students : [];
-    const bins = [
-      { range: '0–4', min: 0, max: 4 },
-      { range: '4–5.5', min: 4, max: 5.5 },
-      { range: '5.5–7', min: 5.5, max: 7 },
-      { range: '7–8.5', min: 7, max: 8.5 },
-      { range: '8.5–10', min: 8.5, max: 10.1 },
-    ];
-    return bins.map((b) => ({
-      range: b.range,
-      count: students.filter(
-        (s) => Number(s.rawScore) >= b.min && Number(s.rawScore) < b.max
-      ).length,
-    }));
-  }, [irtData]);
+  const scores = useMemo(() => (irtData.students ?? [])
+    .map(student => student.rawScore)
+    .filter(score => Number.isFinite(score) && score >= 0 && score <= 10), [irtData.students]);
+  const distribution = scoreBins.map(([range, min, max]) => ({
+    range, count: scores.filter(score => score >= min && score < max).length,
+  }));
+  const avgScore = scores.length ? (scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(2) : null;
 
-  const capacityCurve = useMemo(() => {
-    const raw = permutationCodeBounds(10).filter((r) => r.d === r.q - 1);
-    return raw.map((r) => ({
-      label: `${r.q} câu`,
-      safeFloor: r.gvLower,
-      theoreticalCap: r.singletonUpper,
-    }));
-  }, []);
+  const metrics = [
+    ['Trạng thái xếp chỗ', planStatus],
+    ['Tỷ lệ cặp ghế xung đột cùng mã', conflictRate == null ? '—' : conflictRate + '%'],
+    ['Khoảng cách Hamming nhỏ nhất', minDiff == null ? '—' : minDiff + '/' + totalQuestions + ' câu'],
+    ['Tối ưu về số mã dùng', optimality],
+  ];
 
-  const totalStudents = irtData?.students?.length || 0;
-  const avgScore = useMemo(() => {
-    const list = irtData?.students || [];
-    if (!list.length) return '—';
-    return (
-      list.reduce((s, st) => s + Number(st.rawScore || 0), 0) / list.length
-    ).toFixed(2);
-  }, [irtData]);
-
-  const handleExportPDF = () => {
-    printTransparencyReportPDF({
-      examTitle,
-      subjectName,
-      conflictRate,
-      minDiff,
-      totalQuestions,
-      totalStudents,
-      avgScore,
-      distribution: scoreDistribution,
+  function exportReport() {
+    const exported = printTransparencyReportPDF({
+      examTitle, subjectName, roomName, metrics, totalStudents: scores.length,
+      avgScore, distribution: scores.length ? distribution : [],
     });
-  };
+    setExportError(exported ? '' : 'Trình duyệt đang chặn cửa sổ in. Hãy cho phép cửa sổ bật lên rồi thử lại.');
+  }
 
   return (
-    <div className="space-y-6 leading-relaxed">
-      {/* Header với nền lưới mờ + Dải Ribbon 4 màu chủ đạo */}
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-sm">
-        <div
-          className="p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px)',
-            backgroundSize: '36px 36px',
-          }}
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#FF7A59]/15 text-[#FF7A59] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg sm:text-xl font-bold text-[#0E172E]">
-                Giám sát số liệu
-              </h3>
-            </div>
+    <div className="space-y-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-xl font-bold text-slate-900">Giám sát kỳ thi</h3>
+            <p className="mt-1 text-sm text-slate-600">Sơ đồ đang xem · {roomName}</p>
           </div>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#FF7A59] hover:bg-[#f26846] active:scale-[0.99] text-white text-xs font-semibold shadow-md shadow-[#FF7A59]/25 transition-all cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Xuất báo cáo </span>
+          <button type="button" onClick={exportReport} disabled={!hasExam && !scores.length}
+            className="inline-flex items-center gap-2 rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <Printer className="h-4 w-4" /> Xuất báo cáo
           </button>
         </div>
+        {exportError && <p role="alert" className="mt-3 text-sm text-red-700">{exportError}</p>}
+        {!hasExam && <p className="mt-3 text-sm text-slate-600">Tạo bộ đề để xem chỉ số mã đề và xếp chỗ.</p>}
+        {hasExam && seatingData.error && <p role="status" className="mt-3 text-sm text-amber-900">{seatingData.error}</p>}
+        {(!hasExam || seatingData.error || seatingData.unseated > 0) &&
+          <button type="button" onClick={hasExam ? onOpenSeating : onOpenExam}
+            className="mt-2 text-sm font-semibold text-violet-800 underline">
+            {hasExam ? 'Mở sơ đồ ghế' : 'Chuẩn bị đề thi'}
+          </button>}
+      </section>
 
-        {/* Dải Ribbon trang trí 4 màu đồng bộ với 4 thẻ KPI */}
-        <div className="h-2.5 w-full flex" aria-hidden="true">
-          <div className="h-full w-2/5 bg-[#0E172E]" />
-          <div className="h-full w-1/5 bg-[#16C79A]" />
-          <div className="h-full w-1/5 bg-[#9B7BF7]" />
-          <div className="h-full w-1/5 bg-[#FF7A59]" />
-        </div>
-      </div>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {metrics.map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-slate-200 bg-white p-4">
+            <dt className="text-sm text-slate-600">{label}</dt>
+            <dd className="mt-2 font-semibold text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
-      {/* 4 thẻ KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Xanh Ngọc (#16C79A) */}
-        <div className="rounded-xl p-5 bg-[#16C79A] text-white shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/90">
-              Tỷ lệ trùng mã đề ngồi cạnh nhau
-            </span>
-            <ShieldCheck className="w-4 h-4 text-white/85 shrink-0" />
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-white">
-            {conflictRate}%
-          </div>
-        </div>
-
-        {/* Card 2: Tím Oải Hương (#9B7BF7) */}
-        <div className="rounded-xl p-5 bg-[#9B7BF7] text-white shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/90">
-              Độ khác biệt tối thiểu giữa các mã đề
-            </span>
-            <Layers className="w-4 h-4 text-white/85 shrink-0" />
-          </div>
-          <div className="text-2xl font-extrabold font-mono text-white">
-            {minDiff}/{totalQuestions} câu
-          </div>
-        </div>
-
-        {/* Card 3: Xanh Navy Đậm (#0E172E) */}
-        <div className="rounded-xl p-5 bg-[#0E172E] text-white shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300">
-              Trạng thái xác thực thuật toán
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-[#16C79A] shrink-0" />
-          </div>
-          <div className="text-2xl font-extrabold text-white">
-            Đã xác thực
-          </div>
-        </div>
-
-        {/* Card 4: Cam San Hô (#FF7A59) */}
-        <div className="rounded-xl p-5 bg-[#FF7A59] text-white shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/90">
-              Độ công bằng phân bổ đáp án
-            </span>
-            <BarChart3 className="w-4 h-4 text-white/85 shrink-0" />
-          </div>
-          <div className="text-2xl font-extrabold text-white">
-            Cân bằng tốt
-          </div>
-        </div>
-      </div>
-
-      {/* 2 biểu đồ thống kê */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Biểu đồ 1 */}
-        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#FF7A59]/15 text-[#FF7A59] flex items-center justify-center shrink-0 mt-0.5">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-bold text-sm text-[#0E172E]">
-                Năng lực sinh mã đề an toàn theo độ dài đề thi
-              </h4>
-              <p className="text-xs text-slate-500">
-                Đối chiếu hai cận lý thuyết GV và Singleton theo độ dài đề
-              </p>
-            </div>
-          </div>
-
-          <div className="h-60 pt-1">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
+          <h4 className="font-bold">Cận lý thuyết của bộ mã</h4>
+          <p className="text-sm text-slate-600">Xét khoảng cách yêu cầu bằng số câu trừ một.</p>
+          <div className="mt-4 h-60">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={capacityCurve}
-                margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="hostbiCoral" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF7A59" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#FF7A59" stopOpacity={0.03} />
-                  </linearGradient>
-                  <linearGradient id="hostbiPurple" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#9B7BF7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#9B7BF7" stopOpacity={0.03} />
-                  </linearGradient>
-                  <linearGradient id="hostbiMint" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#16C79A" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#16C79A" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#F1F5F9"
-                />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 8px 20px -4px rgba(14, 23, 46, 0.08)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: 11, paddingTop: '8px' }} />
-                <Area
-                  type="monotone"
-                  dataKey="theoreticalCap"
-                  name="Ngưỡng tối đa lý thuyết"
-                  stroke="#9B7BF7"
-                  strokeWidth={2}
-                  fill="url(#hostbiPurple)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="safeFloor"
-                  name="Mức an toàn tối thiểu"
-                  stroke="#16C79A"
-                  strokeWidth={2}
-                  fill="url(#hostbiMint)"
-                />
+              <AreaChart data={capacityCurve}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip /><Legend />
+                <Area dataKey="singletonUpper" name="Cận trên Singleton" stroke="#7c3aed" fill="#ede9fe" />
+                <Area dataKey="gvLower" name="Cận dưới GV" stroke="#047857" fill="#d1fae5" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
 
-        {/* Biểu đồ 2 */}
-        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#16C79A]/15 text-[#16C79A] flex items-center justify-center shrink-0 mt-0.5">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-sm text-[#0E172E]">
-                  Phổ điểm ({totalStudents} thí sinh)
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Điểm trung bình:{' '}
-                  <strong className="bg-[#FF7A59]/15 text-[#FF7A59] px-2 py-0.5 rounded-full">
-                    {avgScore}
-                  </strong>
-                </p>
-              </div>
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
+          <h4 className="font-bold">Phổ điểm của dữ liệu đã nạp</h4>
+          {scores.length ? <>
+            <p className="text-sm text-slate-600">{scores.length} thí sinh · Trung bình {avgScore}/10</p>
+            <div className="mt-4 h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={distribution}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="range" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Số thí sinh" fill="#7c3aed" maxBarSize={42} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          </div>
-
-          <div className="h-60 pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={scoreDistribution}
-                margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#F1F5F9"
-                />
-                <XAxis
-                  dataKey="range"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F8FAFC', radius: 8 }}
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 8px 20px -4px rgba(14, 23, 46, 0.08)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar
-                  dataKey="count"
-                  name="Số thí sinh"
-                  fill="#FF7A59"
-                  radius={[8, 8, 0, 0]}
-                  maxBarSize={44}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+          </> : <p className="mt-3 text-sm text-slate-600">Chưa có điểm. Mở Dữ liệu → Tải bảng điểm để xem phổ điểm.</p>}
+        </section>
       </div>
     </div>
   );

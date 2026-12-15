@@ -135,6 +135,8 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
   const [openingExam, setOpeningExam] = useState(false);
 
   const [backendOnline, setBackendOnline] = useState(false);
+  const [backendChecking, setBackendChecking] = useState(true);
+  const [backendRetry, setBackendRetry] = useState(0);
   const [demoRoomOverride, setDemoRoomOverride] = useState(null);
 
   useEffect(() => {
@@ -144,6 +146,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       const ok = await checkBackendHealth();
       if (!live) return;
       setBackendOnline(ok);
+      setBackendChecking(false);
       if (!ok) return;
       try {
         const items = await fetchQuestionBank(isDemo ? 'seed' : 'imported');
@@ -153,7 +156,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       }
     })();
     return () => { live = false; };
-  }, [active, isDemo]);
+  }, [active, isDemo, backendRetry]);
 
   const handleLoadDemoPreset = (mode) => {
     setGradeSample(false);
@@ -700,6 +703,15 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       </header>
 
       <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+        {!isDemo && !backendOnline && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <span role="status">{backendChecking ? 'Đang kiểm tra máy chủ…' : 'Chưa kết nối được máy chủ. Hãy khởi động backend hoặc kiểm tra địa chỉ API.'}</span>
+            <button type="button" disabled={backendChecking} onClick={() => {
+              setBackendChecking(true);
+              setBackendRetry(value => value + 1);
+            }} className="rounded-lg border border-amber-300 px-3 py-1 font-semibold disabled:opacity-50">Kiểm tra lại</button>
+          </div>
+        )}
         {typeof activeTab === 'number' && (
           <p role="status" className="mb-4 text-sm text-slate-700 break-words">{importStatus}</p>
         )}
@@ -775,6 +787,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         {activeTab === 3 && (
           <Tab3
             isDemo={isDemo}
+            backendOnline={backendOnline}
             baseQuestions={baseQuestions}
             examData={examData}
             setExamData={commitExam}
@@ -860,13 +873,14 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
           />
         )}
 
-        {activeTab === 'observer' && seatingData.error && <p role="alert">{seatingData.error}</p>}
-        {activeTab === 'observer' && !seatingData.error && (
+        {active && activeTab === 'observer' && (
           <ObserverPortal
             seatingData={seatingData}
             examData={examData}
             irtData={irtData}
-            baseQuestions={baseQuestions}
+            roomName={currentRoom.roomName}
+            onOpenExam={() => navigateToTab(baseQuestions.length ? 3 : 2)}
+            onOpenSeating={() => navigateToTab(4)}
             subjectName={subjectName}
             examTitle={examTitle}
           />

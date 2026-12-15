@@ -548,14 +548,8 @@ export function printProfessionalExamPDF({
 }
 
 function _buildScoreBarSvg(distribution = []) {
-  const data = distribution.length
-    ? distribution
-    : [
-        { range: '0-4', count: 5 },
-        { range: '4-6', count: 22 },
-        { range: '6-8', count: 48 },
-        { range: '8-10', count: 37 },
-      ];
+  if (!distribution.length) return '<p>Chưa có điểm để vẽ phổ điểm.</p>';
+  const data = distribution;
   const maxVal = Math.max(...data.map((d) => d.count), 1);
   const w = 520;
   const h = 150;
@@ -827,22 +821,20 @@ export function printStudentReportPDF({
 }
 
 export function printTransparencyReportPDF({
-  examTitle = 'KỲ THI KẾT THÚC HỌC PHẦN',
-  subjectName = 'Toán rời rạc',
-  conflictRate = 0,
-  minDiff = 20,
-  totalQuestions = 20,
-  totalStudents = 112,
-  avgScore = '6.85',
+  examTitle,
+  subjectName,
+  roomName,
+  metrics = [],
+  totalStudents = 0,
+  avgScore = null,
   distribution = [],
 } = {}) {
   const printWindow = window.open('', '_blank', 'width=920,height=800');
-  if (!printWindow) {
-    alert('Trình duyệt đang chặn cửa sổ bật lên');
-    return;
-  }
+  if (!printWindow) return false;
 
-  const qr = buildQrSvgString(`TRANSPARENCY-${escapeHtml(subjectName)}-${totalStudents}-${conflictRate}`, 64);
+  const rows = [...metrics, ['Số thí sinh có điểm', totalStudents], ['Điểm trung bình', avgScore == null ? '—' : avgScore + '/10']]
+    .map(([label, value]) => '<tr><td>' + escapeHtml(label) + '</td><td>' + escapeHtml(value) + '</td></tr>')
+    .join('');
   const chartSvg = _buildScoreBarSvg(distribution);
 
   printWindow.document.open();
@@ -865,24 +857,18 @@ export function printTransparencyReportPDF({
         <div>
           <div style="font-size:10.5pt;">TRƯỜNG ĐẠI HỌC VIỆT NHẬT — ĐẠI HỌC QUỐC GIA HÀ NỘI</div>
           <h2 style="margin:4px 0 2px;">BÁO CÁO KẾT QUẢ KỲ THI</h2>
-          <div>${escapeHtml(examTitle)} • Học phần: <b>${escapeHtml(subjectName)}</b></div>
+          <div>${escapeHtml(examTitle)} · Học phần: <b>${escapeHtml(subjectName || '—')}</b></div>
+          <p>Sơ đồ đang xem: ${escapeHtml(roomName || '—')}</p>
         </div>
-        ${qr}
       </div>
 
-      <h3>1. Các chỉ số bảo chứng công khai</h3>
+      <h3>1. Chỉ số giám sát</h3>
       <table>
-        <thead><tr><th>Hạng mục kiểm định</th><th>Kết quả ghi nhận</th><th>Đánh giá</th></tr></thead>
-        <tbody>
-          <tr><td>Tỷ lệ trùng mã đề giữa thí sinh ngồi cạnh nhau</td><td style="text-align:center;font-weight:bold;">${conflictRate}%</td><td style="text-align:center;">Đạt chuẩn an toàn</td></tr>
-          <tr><td>Độ khác biệt tối thiểu giữa các mã đề</td><td style="text-align:center;font-weight:bold;">${minDiff}/${totalQuestions} câu</td><td style="text-align:center;">Khác biệt rõ rệt</td></tr>
-          <tr><td>Trạng thái xác thực tính đúng đắn thuật toán</td><td style="text-align:center;font-weight:bold;">Đã xác thực</td><td style="text-align:center;">Không phát hiện lỗi</td></tr>
-          <tr><td>Độ công bằng phân bổ câu hỏi và đáp án</td><td style="text-align:center;font-weight:bold;">Cân bằng đều</td><td style="text-align:center;">Đạt yêu cầu</td></tr>
-          <tr><td>Quy mô thống kê toàn khóa</td><td style="text-align:center;font-weight:bold;">${totalStudents} thí sinh (TB: ${avgScore}/10)</td><td style="text-align:center;">Đã tổng hợp</td></tr>
-        </tbody>
+        <thead><tr><th>Chỉ số</th><th>Kết quả</th></tr></thead>
+        <tbody>${rows}</tbody>
       </table>
 
-      <h3 style="margin-top:16px;">2.Phổ điểm</h3>
+      <h3 style="margin-top:16px;">2. Phổ điểm của dữ liệu đã nạp</h3>
       ${chartSvg}
 
       <div style="display:flex;justify-content:space-between;margin-top:28px;text-align:center;font-size:10.5pt;">
@@ -894,4 +880,5 @@ export function printTransparencyReportPDF({
     </html>
   `);
   printWindow.document.close();
+  return true;
 }

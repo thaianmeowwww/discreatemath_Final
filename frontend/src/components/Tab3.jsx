@@ -56,6 +56,7 @@ const PRESET_MODES = [
 
 export default function Tab3({
   isDemo,
+  backendOnline,
   baseQuestions = [],
   examData = { codes: [], hammingMatrix: [], actualMinDist: 0 },
   setExamData,
@@ -109,7 +110,7 @@ export default function Tab3({
   };
 
   const source = !isDemo || selectedPresetId === 'source';
-  const serverMode = !isDemo || (activeModeKeys.length === 1 && activeModes.abcd && !(source && examData.imported));
+  const serverMode = !isDemo || (backendOnline && activeModeKeys.length === 1 && activeModes.abcd && !(source && examData.imported));
   const applyPreset = (preset) => {
     setSelectedPresetId(preset.id);
     setActiveModes(preset.active);
