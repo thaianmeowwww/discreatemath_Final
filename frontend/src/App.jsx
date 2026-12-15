@@ -356,7 +356,7 @@ export default function App() {
         setIrtData({ students: [], itemStats: [] });
         setImportStatus(`Đã nạp danh sách mới từ tệp ${file.name}`);
       } catch (err) {
-        setImportStatus(`Không thể đọc tệp danh sách: ${err.message}`);
+        setImportStatus(`Không thể đọc  danh sách: ${err.message}`);
       }
     };
     reader.readAsText(file);
@@ -366,6 +366,42 @@ export default function App() {
   const handleUploadScoresFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const parsedScores = parseScoresOrResponsesFile(
+          String(evt.target?.result || ''),
+          baseQuestions.length
+        );
+        if (!parsedScores.length) {
+          setImportStatus(`Chưa tìm thấy dữ liệu  hợp lệ trong tệp ${file.name}`);
+          return;
+        }
+        setUploadedScores(parsedScores);
+
+        const mergedStudents =
+          allStudents === DISCRETE_MATH_STUDENTS && parsedScores.length !== DISCRETE_MATH_STUDENTS.length
+            ? parsedScores.map((rec, idx) => ({
+                studentId: rec.studentId,
+                fullName: rec.fullName || `Học viên ${idx + 1}`,
+                roomId: selectedRoomId,
+                theta: rec.theta,
+              }))
+            : allStudents;
+
+        if (mergedStudents !== allStudents) {
+          setAllStudents(mergedStudents);
+        }
+
+        setIrtData(
+          simulateAndAnalyzeIRT(mergedStudents.length, baseQuestions, mergedStudents, parsedScores)
+        );
+        setImportStatus(`Đã cập nhật dữ liệu điểm từ tệp ${file.name}`);
+      } catch (err) {
+        setImportStatus(`Không thể đọc tệp điểm: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
     e.target.value = '';
     pendingGrade.current?.abort();
     const controller = new AbortController();
