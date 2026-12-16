@@ -1,0 +1,503 @@
+ĐẠI HỌC QUỐC GIA HÀ NỘI
+TRƯỜNG ĐẠI HỌC VIỆT NHẬT
+
+BÁO CÁO BÀI TẬP LỚN
+HỌC PHẦN TOÁN RỜI RẠC
+HỆ THỐNG TẠO VÀ ĐẢM BẢO CHẤT LƯỢNG KHẢO THÍ
+Giảng viên hướng dẫn: TS. Phạm Văn Khánh
+Lớp học phần               : CSE3003_2
+Nhóm thực hiện           : Nhóm 1
+Thành viên/ MSSV      :
+Lê Văn Thái An- 25112001
+Hoàng Việt Anh- 25112007
+Hoàng Phương Đông Hoà- 25112047
+Nguyễn Phương Linh-25112064
+Hà Nội, năm 2026
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Lời nói đầu
+Trong công tác khảo thí, việc xây dựng các mã đề, bố trí phòng thi và chấm bài là những yêu cầu quan trọng. Các công việc này có thể được mô hình hóa bằng những kiến thức của môn toán rời rạc như hoán vị, tổ hợp, khoảng cách Hamming và tô màu đồ thị.
+Trong khuôn khổ học phần, nhóm thực hiện đề tài “Hệ thống tạo và đảm bảo chất lượng khảo thí” nhằm vận dụng các kiến thức đã học vào một bài toán thực tế. Báo cáo trình bày mô hình toán học, các thuật toán tạo mã đề và xếp chỗ, chấm bài, cùng phương pháp kiểm tra và đánh giá kết quả thực nghiệm. Nhóm cũng phân tích những cải tiến, giới hạn của hệ thống và các hướng tiếp tục hoàn thiện.
+Trong quá trình thực hiện, nhóm đã cố gắng kết hợp lập luận toán học với việc xây dựng và kiểm tra chương trình. Tuy vậy, báo cáo có thể vẫn còn thiếu sót về nội dung và cách trình bày. Nhóm mong nhận được góp ý của giảng viên để tiếp tục hoàn thiện đề tài và hiểu sâu hơn cách áp dụng Toán rời rạc vào các bài toán khảo thí.
+Trân trọng cảm ơn.
+
+
+
+
+
+
+
+
+
+Tóm tắt
+Hệ thống hỗ trợ tạo nhiều mã đề từ cùng một bộ câu hỏi, bố trí theo chỗ ngồi và chấm bài. Ba khâu được kết nối với nhau bằng một bản ghi đề chứa thứ tự in, vị trí câu gốc và các phương án giữa các mã đề. Nhờ bản ghi này, đề thi, khóa thi và kết quả phân tích có thể được đối chiếu với nhau một cách dễ dàng.
+Bài toán sinh mã được biểu diễn bằng hoán vị và khoảng cách Hamming. Bài toán bố trí mã được biểu diễn bằng tô màu đồ thị ghế theo khoảng cách Chebyshev. Báo cáo đã chứng minh tính đúng của các phép dựng, phân biệt nghiệm tìm được với nghiệm tối ưu được, và kiểm chứng bằng Lean 4 các bước đơn ánh của cận Singleton.
+Thực nghiệm lưu trong dự án tạo 24 mã × 60 câu từ ngân hàng 3.000 câu, trung vị 8,880 ms; chấm đúng 500/500 phiếu mô phỏng. Các khảo sát còn lại kiểm tra phân phối, so kích thước mã với cận tổ hợp và đối chiếu mô hình 2PL với dữ liệu tham chiếu mirt.
+Ký hiệu sử dụng trong báo cáo
+
+
+
+
+
+
+CHƯƠNG 1: BỐI CẢNH BÀI TOÁN
+ Bối cảnh và tiêu chí nghiệm thu
+ Tiêu chí đầu ra:
+Bảng 1.1. Tiêu chí kiểm tra đầu ra
+Phạm vi dữ liệu
+Báo cáo sử dụng dữ liệu mô phỏng được tạo bằng chương trình trong dự án, cùng bộ CSV mẫu phục vụ thử nghiệm Normal Mode. Các số liệu dưới đây là dữ liệu kiểm thử, không phải kết quả khảo sát trên thí sinh thật.
+Ngân hàng thực nghiệm gồm 3.000 câu hỏi, được tạo với seed 42; trong đó có câu trắc nghiệm và câu tham số hóa. Bộ dữ liệu chấm gồm 1.000 phiếu mẫu, cùng tệp khóa đáp án riêng. Bộ dữ liệu IRT gồm 2.000 thí sinh × 60 câu, kèm tham số độ khó và độ phân biệt đã biết để so sánh với kết quả ước lượng. Ngoài ra, bộ CSV minh họa Normal Mode có 12 câu hỏi thuộc bốn nhóm chủ đề và mức độ, 24 thí sinh chia đều ở hai phòng, bảng điểm tổng và phản hồi đúng/sai cho đề 8 câu.
+Thực nghiệm được tổ chức theo các yêu cầu N1–N4 của đề bài. N1 đo thời gian sinh 24 mã, mỗi mã 60 câu từ ngân hàng 3.000 câu và kiểm tra chấm 500 phiếu đối chứng. N2 lấy 100.000 mẫu cho mỗi cấu hình bộ sinh hoán vị. N3 so sánh số mã tìm được với các cận tổ hợp trên nhiều cặp , với seed 42, tối đa 60 mã và ngân sách 3.000 lần thử. N4 đánh giá sai số ước lượng IRT ở các cỡ mẫu 500, 1.000 và 2.000, rồi đối chiếu với kết quả mirt đã lưu.
+Mục tiêu và câu hỏi nghiên cứu
+Mục tiêu của đề tài là xây dựng và đánh giá quy trình tổ chức thi, từ khâu chọn câu theo ma trận đến tạo đề, xếp các mã đề theo sơ đồ phòng thi và chấm thi. Quy trình được mô hình hóa bằng các kiến thức toán rời rạc đã học, gồm tổ hợp, hoán vị, khoảng cách Hamming và tô màu đồ thị. Mỗi bước có đầu vào, đầu ra và điều kiện đúng để có thể kiểm tra bằng lập luận toán học hoặc đối chiếu kết quả chương trình.
+Đề tài tập trung trả lời ba câu hỏi nghiên cứu:
+Với câu hỏi và khoảng cách tối thiểu  giữa hai mã, có thể xây dựng bao nhiêu mã đề? Số mã tìm được nằm ở đâu so với các cận tổ hợp, và trong trường hợp nào có thể chứng minh số mã là tối ưu?
+Với sơ đồ ghế và quy tắc xác định hai ghế gần nhau, cần tối thiểu bao nhiêu mã đề để các thí sinh ngồi ở những ghế xung đột nhận mã khác nhau? Khi nào phương án xếp mã đạt được số lượng tối thiểu đó
+Khi thứ tự câu hỏi và thứ tự phương án thay đổi giữa các mã, hệ thống cần lưu và sử dụng những ánh xạ nào để chấm đúng theo mã đã phát, rồi quy kết quả về thứ tự câu hỏi gốc?
+Phương pháp thực hiện
+Mô hình hóa các mã đề thi: Biểu diễn mỗi mã đề bằng một hoán vị của câu hỏi gốc. Dùng khoảng cách Hamming để đo mức khác biệt giữa các mã và đồ thị để mô tả quan hệ xung đột giữa các ghế.
+Xây dựng thuật toán: Cài đặt các thuật toán tạo mã, xếp chỗ và chấm bài. Dùng lập luận tổ hợp, bất biến và các cận toán học để giải thích tính đúng cũng như giới hạn của từng phương pháp.
+Kiểm chứng: Đối chiếu đầu ra với các điều kiện cụ thể như khoảng cách tối thiểu giữa các mã, việc hai ghế xung đột phải nhận mã khác nhau và khả năng khôi phục đúng câu gốc khi chấm. Dùng Lean 4 kiểm chứng phép chiếu tiền tố trong chứng minh cận Singleton.
+Thực nghiệm: Chạy các kiểm tra N1–N4 để đo thời gian, khảo sát phân phối của bộ sinh, so sánh số mã tìm được với các cận tổ hợp và đánh giá sai số ước lượng IRT. Kết quả được diễn giải theo dữ liệu mô phỏng, cấu hình và điều kiện dừng đã sử dụng.
+Mô hình toán học
+ Khoảng cách giữa các mã đề
+Gọi I = {1,…,q} là tập chỉ số câu gốc. Mã đề có hoán vị π trên I, với  là câu gốc nằm ở vị trí in j. Câu gốc i có  phương án và một hoán vị phương án riêng . Nếu chỉ đếm cấu hình của các câu và các phương án, số cấu hình bằng  nhân với tích các !.
+     (1)
+Khoảng cách Hamming là số vị trí j có  khác . Với mỗi cặp mã khác nhau, yêu cầu (π,σ) ≥ d. Khoảng cách này đếm thứ tự câu. Thứ tự phương án phục vụ khâu xuất và chấm.
+     (2)
+Mô hình đồ thị và quan hệ xung đột
+Mỗi ghế đang sử dụng được biểu diễn bằng một đỉnh của đồ thị. Với hai ghế ở tọa độ và , khoảng cách giữa chúng được tính theo độ lệch lớn hơn giữa hàng và cột:
+
+Nếu , hai ghế được nối bằng một cạnh và được xem là xung đột. Cách gán mã đề hợp lệ phải bảo đảm hai ghế có cạnh nối nhận hai mã khác nhau. Khi đánh giá phương án, cần theo dõi cả số mã đã dùng và mức cân bằng số thí sinh được xếp vào mỗi mã.
+Mục tiêu và điều kiện đầu ra
+Bộ sinh phải trả về đủ mã đề, mỗi mã gồm đúng câu và mọi cặp mã có khoảng cách Hamming ít nhất . Nếu không tìm được đủ mã trong giới hạn đã đặt, hệ thống phải báo rõ kết quả chưa đạt yêu cầu.
+Thuật toán xếp chỗ phải gán mã cho mọi ghế đang sử dụng và bảo đảm hai ghế xung đột nhận mã khác nhau. Bộ chấm phải xác nhận phiếu thuộc đúng kỳ thi, đối chiếu đáp án theo mã đã phát và đưa kết quả về thứ tự câu gốc. Các điều kiện này được kiểm tra trực tiếp từ mã đề, sơ đồ ghế và kết quả chấm.
+Ví dụ minh họa quy trình tổ chức thi 
+ Các câu hỏi và mã đề
+Trộn , , ,  bằng ba lượt đổi vị trí 4↔2, 3↔1 và 2↔2. Kết quả là , , , . Lấy thứ tự này làm mã 101. Mỗi mã kế tiếp đưa câu đầu xuống cuối.
+Mỗi mã khác các mã còn lại ở cả bốn vị trí. Vì vậy, khoảng cách Hamming giữa mọi cặp mã bằng 4.
+Bố trí phòng thi và tính điểm
+Phòng thi có hai hàng và ba cột. Ghế ở hàng 2, cột 3 bị hỏng. Với bán kính xung đột , hai ghế được xem là xung đột nếu độ lệch hàng và độ lệch cột của chúng đều không quá 1. Phương án xếp mã là:
+ Chấm bài và khôi phục thứ tự gốc
+An ngồi ở hàng 1, cột 2 và nhận mã 102. Khóa theo thứ tự in của mã này là. An chọn , nên trả lời đúng 3 trong 4 câu và đạt  điểm
+Sau khi quy kết quả về thứ tự câu gốc , vectơ đúng sai là . Bước khôi phục này giúp hệ thống thống kê kết quả theo đúng câu hỏi, dù thứ tự câu trên các mã đề khác nhau.
+Ngân hàng câu hỏi và chọn câu theo ma trận
+ Ngân hàng câu hỏi và cách chọn câu hỏi
+Mỗi câu trong ngân hàng có mã định danh, chủ đề, mức độ, nội dung, các phương án và đáp án. Ma trận đề chia câu hỏi thành các nhóm theo chủ đề và mức độ. Bộ sinh chọn ngẫu nhiên, không hoàn lại, đúng số câu được yêu cầu trong từng nhóm.
+Các nhóm trong ma trận không giao nhau, nên ghép các câu đã chọn từ từng nhóm sẽ không làm một câu xuất hiện hai lần trong cùng đề.
+Ví dụ đếm số bộ câu hỏi
+Giả sử ô thứ nhất có 5 câu và ô thứ hai có 4 câu. Nếu mỗi ô chọn 2 câu, số cách chọn bộ câu hỏi là:
+
+Nếu ô thứ hai chỉ có 1 câu, trong khi cần chọn 2 câu, hệ thống phải báo thiếu câu trước khi tạo đề.
+Câu hỏi tham số hóa và kiểm tra đáp án
+Một số câu được tạo từ mẫu có tham số. Khi thay đổi tham số, hệ thống tính lại đáp án và các phương án nhiễu. Chẳng hạn, bài toán đếm số mất thứ tự với bốn phần tử có đáp án . Một phương án nhiễu có thể là , tương ứng với việc nhầm số hoán vị bất kỳ với số hoán vị không có điểm cố định.
+Các kết quả từ mẫu được đối chiếu bằng cách tính độc lập. Số mất thứ tự được kiểm tra bằng truy hồi và công thức bù trừ. Số màu của lưới được so với cách chia lớp dư và số ghế trong khối xung đột lớn nhất. Cận Singleton được kiểm tra bằng phép biến đổi giai thừa. Với câu do người dùng nhập, hệ thống kiểm tra cấu trúc và khóa đáp án; người biên soạn chịu trách nhiệm xác nhận nội dung chuyên môn.
+Chương 2. Thuật toán tạo mã đề và xếp chỗ
+Sinh hoán vị và mất thứ tự
+ Thuật toán Fisher–Yates
+Thuật toán duyệt mảng từ phải sang trái. Tại vị trí , chọn đều một vị trí trong các vị trí từ 0 đến , rồi đổi chỗ hai phần tử. Sau mỗi lượt, phần tử ở vị trí được cố định.
+Mỗi hoán vị kết quả tương ứng với đúng một chuỗi lựa chọn. Vì vậy, mọi hoán vị có xác suất xuất hiện bằng nhau:
+
+Bản cài đặt sao chép mảng đầu vào, chạy trong thời gian và dùng bộ nhớ cho bản sao [2].
+Đếm số mất thứ tự bằng nguyên lý bù trừ
+Gọi là tập các hoán vị giữ nguyên phần tử \(i\). Với một tập gồm vị trí bị giữ nguyên, cócách sắp xếp các phần tử còn lại. Áp dụng nguyên lý bù trừ cho hợp các tập , số mất thứ tự là
+
+Do đó, xác suất một hoán vị ngẫu nhiên không có vị trí nào giữ nguyên là . Khi tăng, xác suất này tiến tới .
+Công thức truy hồi
+Xét phần tử và chọn phần tử mà nó sẽ chuyển đến. Có hai trường hợp. Nếu chuyển về vị trí của , hai phần tử tạo thành một cặp và còn cách sắp xếp. Nếu không, loại  khỏi chu trình tương ứng cho một mất thứ tự trên phần tử. Vì có cách chọn , ta được
+
+Công thức này cho phép tính số mất thứ tự lần lượt theo kích thước, không cần liệt kê toàn bộ  hoán vị.
+Thuật toán sinh mất thứ tự
+ Lấy mẫu loại bỏ
+Phương pháp này sinh một hoán vị đều, kiểm tra xem có phần tử nào giữ nguyên vị trí hay không, rồi loại bỏ kết quả nếu có. Vì mọi hoán vị ban đầu có xác suất bằng nhau, các kết quả được chấp nhận cũng có xác suất bằng nhau.
+Xác suất chấp nhận và số lượt thử kỳ vọng là
+
+Với , có  kết quả hợp lệ trong tổng số hoán vị. Số lượt thử trung bình là . Phương pháp dễ cài đặt, nhưng số lượt thử trong trường hợp xấu không có giới hạn cố định.
+Thuật toán Martínez–Panholzer–Prodinger
+Thuật toán duy trì tập các vị trí chưa xử lý. Khi còn vị trí, thuật toán chọn một đối tác trong khả năng và xét hai nhánh. Nhánh ghép cặp có cách hoàn tất. Nhánh còn lại có cách. Xác suất chọn nhánh được đặt theo số cách hoàn tất tương ứng.
+
+Kết hợp xác suất chọn đối tác với xác suất của nhánh, mỗi mất thứ tự có xác suất . Mã nguồn dùng phép so sánh số nguyên khi chọn nhánh để tránh sai số làm tròn với các số đếm lớn [3].
+Chi phí tính toán
+Thuật toán MPP cần bước số học và lưu giá trị . Chi phí xử lý từng số tăng theo độ dài biểu diễn của số đó.
+Với phương pháp lấy mẫu loại bỏ, số lượt thử kỳ vọng tiến gần khi  lớn, và mỗi lượt cần thời gian. Tuy nhiên, một lần chạy riêng lẻ có thể cần nhiều lượt hơn đáng kể.
+Xây dựng bộ mã và đánh giá khoảng cách
+Phép dịch vòng và tìm kiếm tham lam
+Cho thứ tự gốc. Với độ dịch , mã đề đặt câu  tại vị trí . Hai độ dịch khác nhau tạo ra hai câu khác nhau ở mọi vị trí, nên khoảng cách Hamming giữa hai mã bằng :
+
+Khi cần khoảng cách nhỏ hơn  hoặc cấu hình khác, thuật toán tìm kiếm tham lam sinh các ứng viên rồi chỉ thêm ứng viên cách mọi mã đã chọn ít nhất . Điều kiện này được kiểm tra mỗi lần thêm mã. Nếu hết ngân sách thử trước khi đủ số mã yêu cầu, kết quả chỉ mô tả lần tìm kiếm với cấu hình đó.
+Cận Gilbert–Varshamov
+Gọi  là số hoán vị có khoảng cách Hamming không quá so với một hoán vị cố định. Để cách tâm đúng vị trí, trước hết chọn vị trí, sau đó sắp xếp chúng thành một mất thứ tự. Vì vậy,
+
+Xét một bộ mã cực đại theo phép thêm mã. Các quả cầu bán kính quanh những mã này phải phủ toàn bộ  hoán vị. Nếu còn hoán vị chưa được phủ, có thể thêm hoán vị đó vào bộ mã, trái với tính cực đại. Do đó, số mã thỏa cận dưới sau:
+
+Cận Singleton
+Chiếu mỗi mã lên vị trí đầu. Nếu hai mã có cùng phần chiếu, chúng chỉ có thể khác ở vị trí cuối, trái với yêu cầu khoảng cách tối thiểu . Phép chiếu vì vậy là đơn ánh, nên số mã không vượt số tiền tố có thể có:
+
+Khi , phép dịch vòng tạo được mã và đạt cận trên. Trong trường hợp này, số mã tối ưu được xác định chính xác [4].
+Gán mã đề theo sơ đồ phòng thi
+Phòng có dạng lưới đầy đủ
+Xét phòng có hàng,  cột và bán kính xung đột . Đặt . Có thể gán màu theo phần dư của số hàng và cột khi chia cho . Hai ghế cùng màu cách nhau ít nhất ở một trong hai tọa độ nên không xung đột.
+Một khối gồm tối đa hàng và cột tạo thành một nhóm ghế đôi một xung đột. Phép dựng phía trên cho cận trên về số màu, còn nhóm ghế này cho cận dưới. Khi hai cận bằng nhau, phương án đạt số màu tối thiểu:
+
+Phòng có ghế không sử dụng
+Với phòng có ghế không sử dụng , thuật toán DSATUR chọn ghế chưa tô có nhiều màu khác nhau nhất trong các ghế kề. Nếu nhiều ghế cùng mức ưu tiên, thuật toán dùng số ghế kề và quy tắc tọa độ để phá hòa. Sau đó, thuật toán gán một màu hợp lệ đang được dùng ít nhất.
+Mỗi lần gán, thuật toán loại các màu của những ghế kề đã tô. Vì vậy, hai đầu của mọi cạnh đã xét luôn mang màu khác nhau. Sau khi tô xong, chương trình kiểm tra lại toàn bộ cạnh để xác nhận phương án hợp lệ.
+Cận dưới và độ cân bằng
+Khi có ghế hỏng, xét mọi khối có kích thước tối đa , đếm số ghế còn hoạt động trong từng khối và lấy giá trị lớn nhất . Mọi nhóm ghế đôi một xung đột nằm trong một khối như vậy. Ngược lại, các ghế hoạt động trong cùng khối đôi một xung đột. Vì thế, là kích thước nhóm xung đột lớn nhất và là cận dưới cho số mã cần dùng.
+Nếu DSATUR sử dụng  mã và , phương án đạt số mã tối thiểu. Nếu hai giá trị khác nhau, kết quả xác nhận tính hợp lệ của cách xếp nhưng chưa chứng minh số mã là tối ưu. Độ cân bằng số thí sinh giữa các mã được theo dõi riêng với số mã:
+
+CHƯƠNG 3. CHẤM BÀI VÀ KIỂM CHỨNG TÍNH ĐÚNG
+Tính đúng của quy trình chấm
+ Ánh xạ câu hỏi và ánh xạ phương án
+Khi tạo mã đề, hệ thống có thể thay đổi cả thứ tự câu hỏi lẫn thứ tự phương án. Vì vậy, cần lưu thông tin để chuyển đổi giữa vị trí trên đề in và vị trí trong đề gốc.
+Ví dụ, câu hỏi gốc có các giá trị phương án là , trong đó đáp án đúng là , tương ứng với phương án B. Nếu mã đề in các phương án theo thứ tự , đáp án đúng trên mã này là phương án D. Dùng trực tiếp khóa B của đề gốc để chấm mã đề đã xáo sẽ đánh sai câu trả lời đúng.
+Do đó, hệ thống cần lưu hai ánh xạ:
+Ánh xạ câu hỏi: xác định câu ở mỗi vị trí trên mã đề tương ứng với câu nào trong đề gốc.
+Ánh xạ phương án: xác định vị trí của đáp án đúng sau khi các phương án của câu được xáo trộn.
+Quy trình xử lý phiếu trả lời
+Bảng 3.1. Các bước xử lý phiếu trả lời
+
+Nếu một ô trả lời thuộc cột hợp lệ nhưng để trống, ô đó được tính là câu trả lời sai. Nếu phiếu thiếu cả cột bắt buộc, hệ thống cần báo lỗi định dạng thay vì coi đó là câu bỏ trống. Mã đề có thể trùng nhau giữa hai kỳ thi, vì vậy ID kỳ thi phải được dùng để xác định đúng bộ câu hỏi và khóa chấm.
+Kiểm tra độc lập kết quả chấm
+Để hạn chế việc cùng một lỗi xuất hiện trong cả chương trình chấm và chương trình kiểm tra, kiểm thử có thể tạo đáp án kỳ vọng từ nội dung câu hỏi gốc. Sau đó, chương trình kiểm tra xác định vị trí của phương án đúng trên từng mã đề và đối chiếu với kết quả chấm.
+Cách kiểm tra này xác nhận rằng lựa chọn đúng vẫn được nhận diện chính xác sau khi câu hỏi và phương án bị hoán vị. Nó bổ sung cho kiểm thử chức năng thông thường, nhưng không thay thế việc rà soát nội dung câu hỏi và đáp án trong ngân hàng.
+Kiểm chứng hình thức và độ phức tạp
+Phạm vi kiểm chứng bằng Lean 4
+Tệp lean_proofs/PermutationCode.lean mô hình hóa các mã đề dưới dạng hoán vị trên Fin q. Định lý singleton_prefix_injective chứng minh rằng phép chiếu lên tọa độ đầu là đơn ánh trên một bộ mã có khoảng cách Hamming tối thiểu ít nhất . Đây là bước cốt lõi trong lập luận đếm của cận Singleton.
+Tệp Lean cũng có các bổ đề hỗ trợ về số vị trí khác nhau giữa hai mã: nếu hai mã có cùng tiền tố thì số vị trí khác nhau trên tiền tố bằng 0; khi thêm một tọa độ, số vị trí khác nhau tăng nhiều nhất 1.
+Phiên bản mã được báo cáo đã biên dịch thành công bằng lake build, và CI có bước kiểm tra tệp Lean. Phạm vi chứng minh này tập trung vào lập luận toán học về cận Singleton. Nó không chứng minh toàn bộ ứng dụng, chẳng hạn việc đọc dữ liệu, lưu khóa, xử lý phiếu hay giao tiếp giữa giao diện và máy chủ. Các phần đó được kiểm tra bằng kiểm thử phần mềm.
+Độ phức tạp của các thành phần chính
+Bảng 3.2. Độ phức tạp thời gian và bộ nhớ
+Trong bảng, là số câu; là số mã; là số ứng viên được xét; lần lượt là số hàng và số cột ghế; là số đỉnh và số cạnh của đồ thị ghế; là ngưỡng khoảng cách ghế; là số thí sinh; là số câu trong bài thi; là số vòng lặp EM; và là số điểm tích phân.
+Các độ phức tạp trên mô tả chi phí theo kích thước đầu vào và cách cài đặt được giả định. Với đồ thị ghế dạng lưới và quy tắc kề theo khoảng cách Chebyshev, hệ thống đếm số ghế trong các khối để tìm clique lớn nhất. Kích thước clique cung cấp cận dưới cho số mã cần dùng, còn DSATUR thực hiện phép tô màu để gán mã cho các ghế sao cho những ghế kề nhau nhận mã khác nhau.
+CHƯƠNG 4. PHÂN TÍCH CHẤT LƯỢNG CÂU HỎI
+Các chỉ số thống kê cổ điển
+Tỷ lệ trả lời đúng
+Tỷ lệ trả lời đúng của câu được tính bằng số thí sinh trả lời đúng câu đó chia cho số phiếu hợp lệ trong tập dữ liệu phân tích. Chỉ số này cho biết mức độ dễ hoặc khó quan sát được của câu trong nhóm thí sinh đang xét.
+Tỷ lệ đúng cao không tự động đồng nghĩa với câu hỏi kém chất lượng. Chẳng hạn, câu hỏi nhận biết kiến thức cơ bản có thể được thiết kế để phần lớn thí sinh trả lời đúng. Vì vậy, cần xem chỉ số này cùng mục tiêu đánh giá và các thông tin khác về câu hỏi.
+Chỉ số phân biệt nhóm điểm
+Chỉ số  được xác định bằng hiệu giữa tỷ lệ trả lời đúng của nhóm điểm cao và tỷ lệ trả lời đúng của nhóm điểm thấp:
+
+Trong đó, và lần lượt là tỷ lệ trả lời đúng ở hai nhóm được chọn theo quy tắc phân nhóm của nghiên cứu. Giá trị dương cho thấy nhóm điểm cao trả lời đúng câu hỏi nhiều hơn nhóm điểm thấp. Giá trị này là dấu hiệu hỗ trợ rà soát, không nên được dùng riêng lẻ để kết luận chất lượng câu hỏi.
+Mô hình đáp ứng câu hỏi 2PL
+Xác suất trả lời đúng
+Trong mô hình hai tham số logistic (2PL), xác suất thí sinh có năng lực  trả lời đúng câu được biểu diễn bởi:
+
+Ở đây,  là tham số độ phân biệt và là tham số độ khó của câu hỏi. Khi , xác suất trả lời đúng bằng 0.5 . Đường cong xác suất thay đổi nhanh hay chậm quanh điểm này phụ thuộc vào .
+Thông tin của câu hỏi và đề thi
+Thông tin của câu tại mức năng lực được tính bằng:
+
+ mô tả mức độ câu hỏi cung cấp thông tin về thí sinh ở năng lực ; là tổng thông tin của toàn đề tại mức năng lực đó. Các đại lượng này giúp xem đề đo lường chính xác hơn ở vùng năng lực nào.
+Điều kiện tồn tại ước lượng hợp lý cực đại
+Với các tham số câu hỏi cố định, gọilà kết quả trả lời câu  : 1 nếu đúng và 0 nếu sai. Đạo hàm bậc nhất của log hợp lý theo năng lực là:
+
+Đạo hàm bậc hai là:
+
+Với và  hữu hạn, log hợp lý lõm nghiêm ngặt. Nếu thí sinh có ít nhất một câu đúng và ít nhất một câu sai, đạo hàm bậc nhất tiến tới giá trị dương khi  và giá trị âm khi . Do đó, log hợp lý đạt cực đại tại một giá trị năng lực hữu hạn duy nhất.
+Ngược lại, nếu thí sinh trả lời đúng tất cả câu hoặc sai tất cả câu, đạo hàm không đổi dấu trên miền hữu hạn. Khi đó, ước lượng hợp lý cực đại (MLE) không có nghiệm hữu hạn. Đây là trường hợp cần được báo rõ trong kết quả ước lượng.
+Ước lượng tham số
+Ước lượng MML–EM
+Phương pháp hợp lý biên (MML) kết hợp thuật toán kỳ vọng–cực đại (EM) để ước lượng các tham số câu hỏi. Trong cài đặt dùng lưới năng lực, bước E tính trọng số hậu nghiệm của các nút lưới dựa trên dữ liệu trả lời. Bước M dùng các trọng số đó để cập nhật tham số câu hỏi. Hai bước được lặp lại cho đến khi đạt điều kiện dừng.
+Ước lượng MAP và điều kiện dữ liệu
+Ước lượng hợp lý cực đại hậu nghiệm (MAP) bổ sung phân phối tiên nghiệm cho các tham số hoặc năng lực. Tiên nghiệm giúp hạn chế các ước lượng tiến ra vô hạn trong trường hợp mẫu phản hồi toàn đúng hoặc toàn sai. Tuy nhiên, kết quả MAP phụ thuộc vào lựa chọn tiên nghiệm và cần được diễn giải cùng giả thiết mô hình.
+Hệ thống cần ghi nhận trạng thái hội tụ, điều kiện dữ liệu và các trường hợp không thể ước lượng theo MLE hữu hạn. Việc báo rõ các điều kiện này giúp người đọc phân biệt kết quả ước lượng ổn định với kết quả cần thận trọng khi sử dụng [5].
+CHƯƠNG 5. THIẾT KẾ PHẦN MỀM VÀ KIỂM THỬ
+Kiến trúc phần mềm
+Bảng 5.1. Các lớp của hệ thống
+ Các chế độ của phần mềm
+Demo Mode dùng đề thi, danh sách thí sinh và kết quả mô phỏng để trình diễn quy trình. 
+Normal Mode cho phép nhập câu hỏi và danh sách thi, cấu hình ma trận chủ đề–mức độ, tạo mã đề và mở lại đề đã lưu theo ID. 
+Lưu trữ và xuất dữ liệu
+Lưu trữ và truy xuất dữ liệu đề thi: Hệ thống lưu trữ đầy đủ thông tin đề theo ID (bao gồm khóa chấm theo mã đề, seed sinh đề, thứ tự câu in và vị trí câu gốc), cho phép mở lại đề đã lưu bất cứ lúc nào thông qua ID.
+Xuất tệp đề thi và đáp án tách biệt: Tệp PDF đề thi dành cho thí sinh và tệp PDF đáp án được xuất thành hai tài liệu riêng biệt.
+Đồng bộ dữ liệu chấm điểm: Tệp CSV dùng cho việc chấm bài tích hợp sẵn trường exam_id để định danh và đối chiếu chính xác với kỳ thi tương ứng.
+Phạm vi triển khai
+Hỗ trợ triển khai linh hoạt: Hệ thống cung cấp đầy đủ tài liệu hướng dẫn chạy trực tiếp trên môi trường cục bộ kèm theo cấu hình đóng gói Docker.
+Phạm vi xác nhận kết quả: Các số liệu và kết quả ghi nhận trong báo cáo chỉ mang tính chất xác nhận cho những phiên chạy thử nghiệm đã thực hiện.
+Điều kiện vận hành thực tế: Trước khi đưa vào kỳ thi chính thức, đơn vị khảo thí cần hoàn thiện và xác nhận các quy trình về phân quyền, sao lưu dữ liệu, kiểm thử thiết bị quét và quản lý thông tin thí sinh.
+Kiểm thử hệ thống
+Kết quả kiểm thử tự động
+Trong lần chạy được ghi nhận, có 48/48 kiểm thử Python và 11/11 kiểm thử tích hợp giao diện–API đạt. Phép đo độ phủ ghi nhận 296/332 nhánh của lõi thuật toán (89,16%) và 662/703 câu lệnh (94,17%). Các tỷ lệ này mô tả những phần mã được thực thi trong bộ kiểm thử; độ phủ cao không đồng nghĩa với việc đã chứng minh chương trình không có lỗi.
+Kiểm thử đột biến
+Kiểm thử đột biến tạo các thay đổi có chủ đích trong mã, rồi kiểm tra xem bộ kiểm thử có phát hiện được sai lệch hay không. Trong thử nghiệm chọn lọc trên mô-đun hoán vị, chín kiểm thử liên quan đều đạt trên bản gốc. Bộ kiểm thử phát hiện 3 trong 5 đột biến: sai công thức truy hồi, sai miền chọn phần tử của Fisher–Yates và bỏ nhánh ghép cặp của thuật toán MPP.
+Bảng 5.2. Kết quả kiểm thử đột biến chọn lọc
+Tỷ lệ 60% chỉ áp dụng cho năm đột biến đã chọn. Hai đột biến còn sống cho thấy bộ kiểm thử cần kiểm tra trực tiếp hơn các điều kiện khoảng cách tối thiểu và tính đối xứng.
+CHƯƠNG 6. THỰC NGHIỆM VÀ ĐÁNH GIÁ
+N1: Sinh đề, chấm phiếu và hiệu năng
+Thực nghiệm gồm 30 lượt đo sau khi làm nóng. Mỗi lượt dùng ngân hàng 3.000 câu để tạo 24 mã, mỗi mã gồm 60 câu theo ma trận. Phần chấm đối chứng sử dụng 500 phiếu mô phỏng có cả câu đúng và sai; kết quả được so sánh với khóa chấm lập độc lập.
+Bảng 6.1. Kết quả thực nghiệm sinh đề và chấm phiếu
+Kết quả được ghi trong benchmarks/EXPERIMENT_SUMMARY.md. Thời gian đo phản ánh môi trường chạy và dữ liệu mô phỏng của thực nghiệm này; kết quả thực tế có thể thay đổi theo phần cứng và tải hệ thống.
+ Tối ưu tính ma trận khoảng cách Hamming
+Hồ sơ cProfile xác định phép tính ma trận khoảng cách là thành phần tốn thời gian trong benchmark chuyên biệt. Bản tối ưu tính một nửa ma trận rồi phản chiếu kết quả, thay vì tính cả hai nửa. Với 50 lần tính trong mỗi mẫu và 30 mẫu đo, thời gian trung vị giảm từ 321,678 ms xuống 157,867 ms, tương ứng khoảng 2,04 lần nhanh hơn. Tỷ lệ này cần được hiểu trong điều kiện benchmark đã nêu, đặc biệt khi độ phân tán giữa các lần chạy còn đáng kể.
+N2: Kiểm định tính đều của bộ sinh
+Mỗi cấu hình được lấy 100.000 mẫu. Kiểm định Pearson so sánh tần suất quan sát với tần suất kỳ vọng dưới giả thiết phân phối đều. Với Fisher–Yates tại , 40.320 trạng thái được gộp thành các nhóm gồm ba trạng thái liền nhau theo thứ tự liệt kê để tần suất kỳ vọng mỗi nhóm lớn hơn 5. Với MPP tại , chỉ có một kết quả hợp lệ nên không thực hiện kiểm định.
+
+Bảng 6.2. Giá trị của kiểm định tính đều
+Trong các cấu hình được kiểm định, mọi giá trị đều lớn hơn 0,05. Vì vậy, ở mức ý nghĩa 5%, dữ liệu chưa cung cấp bằng chứng để bác bỏ giả thiết phân phối đều. Kiểm định thống kê hỗ trợ phát hiện sai lệch trong cài đặt; tính đều về mặt thuật toán vẫn cần dựa vào lập luận hoặc chứng minh tương ứng.
+N3: Kích thước bộ mã tìm được
+Mỗi cấu hình dùng seed 42, giới hạn tối đa 60 mã và ngân sách 3.000 lượt thử. Kết quả được so sánh với cận dưới Gilbert–Varshamov (GV) và cận trên Singleton.
+Bảng 6.3. Số mã tìm được và các cận
+Với , chương trình tìm được 14 mã. Đây là một nghiệm cụ thể, nên số mã tối ưu ít nhất là 14; cận Singleton cho biết số đó không vượt quá 30. Khoảng cách giữa cận trên và nghiệm tìm được là:
+
+tức cận trên lớn hơn nghiệm tìm được khoảng 114,29%. Vì vậy, kết quả này chưa chứng minh 14 là tối ưu. Với các cấu hình , phép dựng Latin đạt đúng cận Singleton, nên số mã tìm được là tối ưu theo các cận đang xét. Ngân sách tìm kiếm ứng viên và độ rộng của cận trên giới hạn kết luận ở những cấu hình còn lại.
+ N4: Ước lượng 2PL và đối chiếu với mirt
+Dữ liệu gồm 2.000 thí sinh và 60 câu, được sinh từ các tham số 2PL đã biết. Các cỡ mẫu 500, 1.000 và 2.000 được dùng để tính sai số căn phương bình phương trung bình (RMSE):
+
+Bảng 6.4. Sai số ước lượng mô hình 2PL
+Trong ba cấu hình đã lưu, RMSE của ,  và  giảm khi cỡ mẫu tăng. Trên toàn bộ dữ liệu, thời gian chạy EM qua 30 lượt có trung vị 0,1363 giây và IQR 0,0169 giây. Các nhận xét này chỉ áp dụng cho dữ liệu mô phỏng theo mô hình 2PL được sử dụng trong thực nghiệm.
+Đối chiếu trên cùng dữ liệu: Kết quả Python được so sánh với đầu ra R mirt đã lưu, dùng ước lượng MAP và dung sai . Sai lệch tuyệt đối lớn nhất nhỏ hơn 0,001 cho cả ba nhóm tham số trên hai lưới tính toán. Đây là đối chiếu khả năng tái lập với tệp tham chiếu sẵn có; có thể sinh lại tệp khi môi trường R và gói mirt được cài đặt [6].
+ Lắp ráp đề song song
+Biến nhị phân biểu diễn việc câu được chọn vào đề . Các ràng buộc bảo đảm mỗi đề đáp ứng ma trận nội dung và mỗi câu được sử dụng không quá một lần giữa các đề. Mục tiêu là giảm độ lệch lớn nhất giữa tổng thông tin của đề và mức thông tin mục tiêu trên lưới năng lực:
+
+Hướng mở rộng này sử dụng bộ giải HiGHS. Trong benchmark đã lưu, độ lệch TIF lớn nhất là 0,174843 ở một cấu hình thử [7].
+Rà soát khả năng sao chép bài
+Từ đồ thị ghế, hệ thống chọn các cặp thí sinh ngồi gần nhau để rà soát. Trước khi so sánh, câu trả lời được quy về thứ tự câu gốc. Chỉ số Wollack chuẩn hóa số đáp án trùng quan sát được theo kỳ vọng và phương sai của số đáp án trùng dưới mô hình IRT:
+
+Trong bản cài đặt, khi nguồn chọn sai, xác suất được phân đều cho các phương án nhiễu. Giá trị  được gộp theo hai hướng và hiệu chỉnh cho nhiều cặp. Trên 1.000 phòng mô phỏng, tỷ lệ báo động giả theo cặp là 0,000255; tỷ lệ phòng có ít nhất một cảnh báo giả là 0,014. Khoảng Wilson 95% cho tỷ lệ ở cấp phòng là . Kết quả hỗ trợ sử dụng cảnh báo thống kê như đầu mối rà soát; bản thân cảnh báo không đủ để kết luận có hành vi gian lận [8].
+CHƯƠNG 7. CẢI TIẾN VÀ THẢO LUẬN
+Cơ sở lựa chọn cải tiến
+Bảng 7.1. Các cải tiến và phương pháp kiểm tra
+Tận dụng tính đối xứng của ma trận khoảng cách
+Cho k mã, mỗi mã dài q. Ma trận khoảng cách Hamming có ô, nhưng khoảng cách từ một mã đến chính nó bằng 0, và khoảng cách giữa hai mã không phụ thuộc thứ tự so sánh. Vì vậy, chỉ cần tính các cặp i<j, rồi ghi cùng kết quả vào hai ô đối xứng.
+Tính chất này theo trực tiếp từ định nghĩa: tại từng vị trí, điều kiện mã i khác mã j tương đương với điều kiện mã j khác mã i. Do đó, ma trận tính bằng cách phản chiếu phải bằng ma trận tính đầy đủ.
+Bảng 7.2. Số phép tính trước và sau cải tiến
+Với k=24, số cặp cần tính giảm khoảng 52,08%, nhưng bậc thời gian tiệm cận vẫn là . Hai phiên bản được kiểm tra trên 24 mã dài 60 câu với seed 42 và cho ma trận giống nhau.
+Benchmark chuyên biệt gồm 30 mẫu, mỗi mẫu tính ma trận 50 lần. Ở lần đo được ghi nhận với Python 3.14.3, trung vị giảm từ 392,415 ms xuống 218,750 ms, tương đương khoảng 1,79 lần. IQR lần lượt là 49,115 ms và 34,211 ms. Đây là thời gian tính 50 ma trận, không phải thời gian tạo một kỳ thi; kết quả có thể khác giữa các môi trường.
+Bảng 7.3. Kết quả đo thời gian tính ma trận khoảng cách
+Dựng mã bằng phép dịch vòng
+Khi yêu cầu hai mã khác nhau tại mọi vị trí, có thể tạo mã bằng cách dịch vòng một hoán vị gốc. Với q câu, phép dựng tạo được q mã. Hai phép dịch khác nhau đưa hai câu gốc khác nhau vào cùng một vị trí, nên khoảng cách Hamming giữa chúng bằng q.
+Cận Singleton cho biết khi , một bộ mã có nhiều nhất mã. Phép dựng tạo đúng q mã nên đạt cận này và tối ưu về số lượng. Nếu chỉ cần mã, chọn mã trong bộ dựng vẫn giữ khoảng cách q.
+Bảo đảm trên chỉ áp dụng cho trường hợp . Với yêu cầu khác, hệ thống dùng tìm kiếm tham lam và kiểm tra từng ứng viên. Nếu quá trình tìm kiếm hết ngân sách thử, điều đó chỉ cho biết chưa tìm đủ mã trong lần chạy ấy; không chứng minh rằng bài toán không có nghiệm.
+Tìm clique lớn nhất bằng cách đếm ghế trong khối
+Xét đồ thị ghế trong đó hai ghế kề nhau nếu chênh lệch hàng và chênh lệch cột của chúng đều không vượt quá . Với một clique bất kỳ, lấy hàng nhỏ nhất và cột nhỏ nhất làm góc khối. Mọi ghế trong clique nằm trong khối rộng tối đa hàng và cột. Ngược lại, mọi ghế hoạt động trong một khối như vậy đều đôi một kề nhau. Vì thế, kích thước clique lớn nhất bằng số ghế hoạt động lớn nhất trong các khối tương ứng.
+Với phòng , cách đếm trực tiếp có độ phức tạp . Ghế hỏng được biểu diễn bằng 0 và ghế hoạt động bằng 1, nên phương pháp vẫn áp dụng được khi phòng có vị trí khuyết. Chẳng hạn, trong phòng có một ghế hỏng, khối  chứa nhiều nhất 4 ghế hoạt động. Do đó cần ít nhất 4 mã. Nếu DSATUR tô được đồ thị bằng 4 mã thì số mã dùng là tối thiểu.
+Lập luận này dựa trên quan hệ kề của lưới Chebyshev. Nếu thay đổi quy tắc xung đột giữa các ghế, cần chứng minh lại trước khi dùng phương pháp đếm khối.
+Thảo luận kết quả thực nghiệm
+N1 xác nhận quy trình tạo đề và chấm đúng trên 500 phiếu mô phỏng. Vì dữ liệu đầu vào là CSV, kết quả chưa đánh giá lỗi nhận dạng phiếu từ ảnh. Thời gian đo mô tả cấu hình thử nghiệm; khả năng phục vụ nhiều phòng đồng thời cần được đánh giá bằng thử nghiệm tải riêng.
+N2 cho thấy các mẫu trong những cấu hình đã kiểm tra chưa cung cấp bằng chứng bác bỏ giả thiết phân phối đều ở mức ý nghĩa 5%. Đây là kết quả kiểm định trên mẫu hữu hạn; tính đúng của bộ sinh cần được lập luận từ thuật toán. Các trường hợp gộp trạng thái khi và chỉ có một kết quả khi cần được giữ rõ khi diễn giải bảng.
+N3 cho thấy mức độ chặt của các cận phụ thuộc cấu hình. Khi , phép dịch vòng đạt cận Singleton. Với , tìm được 14 mã, nâng cận dưới lên 14 nhưng vẫn còn cách cận trên 30. Khoảng cách giữa hai cận không phải tỷ lệ lỗi, mà cho biết còn thiếu thông tin để kết luận tối ưu.
+N4 kiểm tra khả năng khôi phục tham số trên dữ liệu mô phỏng từ mô hình 2PL. RMSE giảm ở ba cỡ mẫu đã thử. Dữ liệu thực có thể khác về chất lượng câu hỏi, phân bố năng lực và mức độ phù hợp mô hình. Đối chiếu với mirt cho thấy hai kết quả gần nhau trên dữ liệu tham chiếu; việc tái tạo phép đối chiếu cần môi trường R có cài gói tương ứng.
+Hạn chế và ảnh hưởng đến kết luận
+Hướng hoàn thiện
+Bảng 7.5. Công việc ưu tiên và tiêu chí đánh giá
+CHƯƠNG 8. KẾT LUẬN VÀ KIẾN NGHỊ
+Hệ thống mô hình hóa quy trình khảo thí bằng ba cấu trúc chính: hoán vị biểu diễn thứ tự câu hỏi, đồ thị biểu diễn xung đột giữa các ghế, và bản ghi đề bảo toàn khóa để chấm rồi quy kết quả về thứ tự gốc. Các ví dụ trong báo cáo cho phép kiểm tra từng bước biến đổi.
+Các kết quả có bảo đảm rõ nhất gồm phép dựng dịch vòng khi \(d=q\), cận clique cho lưới ghế theo quy tắc đã nêu và phép chứng minh đơn ánh của phép chiếu tiền tố trong Lean. Các kết quả tìm kiếm tham lam và xếp chỗ có ghế khuyết cần được diễn giải cùng cận dưới, cận trên và điều kiện dừng.
+Thực nghiệm xác nhận quy trình trên dữ liệu mô phỏng, nhưng chưa thay thế đánh giá với dữ liệu thi thực tế hoặc nhận dạng phiếu từ ảnh. Các bước tiếp theo là bổ sung kiểm thử cho những đột biến còn sống, đo qua nhiều seed và thẩm định quy trình vận hành trước khi triển khai thực tế.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+TÀI LIỆU THAM KHẢO
+Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation of item parameters: Application of an EM algorithm. Psychometrika, 46, 443–459.
+Chalmers, R. P. (2012). mirt: A multidimensional item response theory package for the R environment. Journal of Statistical Software, 48(6), 1–29. https://doi.org/10.18637/jss.v048.i06
+Deza, M., & Frankl, P. (1977). On the maximum number of permutations with given maximal or minimal distance. Journal of Combinatorial Theory, Series A, 22(3), 352–360.
+Durstenfeld, R. (1964). Algorithm 235: Random permutation. Communications of the ACM, 7(7), 420. https://doi.org/10.1145/364520.364540
+Martínez, C., Panholzer, A., & Prodinger, H. (2008). Generating random derangements. In Proceedings of the 2008 Workshop on Analytic Algorithmics and Combinatorics (ANALCO) (pp. 234–240). Society for Industrial and Applied Mathematics. https://doi.org/10.1137/1.9781611972887.23
+Trường Đại học Việt Nhật, Đại học Quốc gia Hà Nội. (không ghi năm). Đề tài 17: Bộ đề bài tập lớn học phần Toán rời rạc [Tài liệu học tập].
+van der Linden, W. J. (2005). Linear models for optimal test design. Springer.
+Wollack, J. A. (1997). A nominal response model approach to detect answer copying. Applied Psychological Measurement, 21(4), 307–320. https://doi.org/10.1177/01466216970214004
+
+
+
+
+
+
+PHỤ LỤC A. PHÂN CÔNG NHIỆM VỤ
+Bảng A.1. Phân công thành viên
+A.2. Tệp và sản phẩm bàn giao
+Kho mã nguồn và commit hoặc tag dùng để nộp: [Điền thông tin].
+Bản chạy hoặc địa chỉ demo: [Điền cách truy cập].
+Video trình diễn, thời lượng không quá 5 phút: [Điền liên kết].
+Tệp slide: [Điền tên phiên bản sử dụng].
+PHỤ LỤC B. MINH HỌA CÁC THUẬT TOÁN
+B.1. Xáo trộn bốn câu bằng Fisher–Yates
+Xét bốn câu , đặt tại các vị trí từ 1 đến 4. Mỗi lượt đổi chỗ chỉ chọn trong phần chưa được cố định. Bảng C.1 ghi lại trạng thái sau từng lượt.
+Bảng B.1. Các lượt của thuật toán Fisher–Yates
+Ở lượt 1, câu tại vị trí 4 được đổi với câu tại vị trí 2. Vị trí 4 sau đó được cố định, nên lượt 2 chỉ chọn trong ba vị trí đầu. Ở lượt 3, vị trí được chọn trùng với vị trí đang xét nên thứ tự không thay đổi.
+Có  chuỗi lựa chọn. Với Fisher–Yates, mỗi chuỗi lựa chọn có xác suất như nhau và xác định một hoán vị, nên xác suất thu được một hoán vị cụ thể là:
+
+B.2. Tạo bốn mã và kiểm tra khoảng cách
+Lấy thứ tự sau khi xáo ở mục B.1 làm mã 101. Để tạo mã tiếp theo, chuyển câu đầu xuống cuối. Khoảng cách giữa hai mã được tính bằng số vị trí có câu khác nhau.
+Bảng B.2. Bộ mã tạo bằng phép dịch vòng
+Mỗi cặp mã khác nhau ở cả bốn vị trí, nên khoảng cách Hamming nhỏ nhất của bộ mã bằng 4. Cận Singleton cho tối đa 4 mã trong trường hợp này. Vì bộ mã có đúng 4 mã nên đạt cận trên:
+
+B.3. Xếp ghế và xác định nhóm ghế xung đột
+Xét phòng thi có hai hàng, ba cột; ghế ở hàng 2, cột 3 bị hỏng. Hai ghế xung đột nếu chênh lệch hàng và chênh lệch cột đều không vượt quá 1. DSATUR chọn ghế dựa trên số màu khác nhau đã xuất hiện ở các ghế kề; khi hòa, thuật toán dùng bậc của đỉnh và quy tắc tọa độ để quyết định.
+Bảng B.3. Một phương án gán mã cho các ghế
+Bốn ghế ở hai cột đầu đôi một xung đột, nên cần ít nhất bốn mã. Hai ghế được gán mã 103 nằm cách nhau hai cột, vì vậy không xung đột. Phương án trên dùng bốn mã và thỏa ràng buộc, nên đạt số mã tối thiểu. Đây là một phương án hợp lệ minh họa; thứ tự DSATUR xử lý ghế có thể thay đổi theo quy tắc phá hòa.
+Bảng B.4. Đếm ghế hoạt động trong các khối
+B.4. Chấm phiếu theo thứ tự in
+An nhận mã đề 102. Khóa theo thứ tự in là D, D, C, A; An chọn D, D, C và để trống câu cuối. Bảng C.5 đối chiếu từng câu trên đề in với câu gốc.
+Bảng B.5. Đối chiếu phiếu trả lời của mã 102
+Nếu mỗi câu có điểm bằng nhau, tổng điểm theo thang 10 là:
+
+Sau khi đưa kết quả về thứ tự câu gốc , vectơ đúng–sai là. Việc quy về cùng thứ tự giúp thống kê kết quả của một câu nhất quán giữa các mã đề.
+
+Ký hiệu | Diễn giải
+q, k, d | Số câu, số mã và khoảng cách tối thiểu
+D(q), dₕ | Số mất thứ tự và khoảng cách Hamming
+ρ, G, χ(G) | Bán kính lân cận, đồ thị ghế và sắc số
+a, b, θ | Độ phân biệt, độ khó và năng lực
+Khâu | Câu hỏi cần trả lời khi nghiệm thu
+Ngân hàng câu hỏi | Mỗi ô chủ đề × mức độ có đủ chỉ tiêu?
+Sinh mã | Mỗi mã có đủ câu và mọi cặp đạt khoảng cách yêu cầu?
+Xếp phòng | Hai ghế có xung đột có nhận mã khác nhau?
+Chấm bài | Phiếu có thuộc đúng kỳ thi và được so với khóa in?
+Phân tích | Các tham số và biểu đồ có đủ dữ liệu để diễn giải?
+Mã | Ô 1 | Ô 2 | Ô 3 | Ô 4
+101 | Q₃ | Q₄ | Q₁ | Q₂
+102 | Q₄ | Q₁ | Q₂ | Q₃
+103 | Q₁ | Q₂ | Q₃ | Q₄
+104 | Q₂ | Q₃ | Q₄ | Q₁
+Hàng | Cột 1 | Cột 2 | Cột 3
+1 | 104 | 102 | 103
+2 | 103 | 101 | Ghế hỏng
+Bước | Thao tác | Dữ liệu kiểm tra hoặc phục hồi
+1 | Xác nhận kỳ thi | ID kỳ thi trên phiếu phải khớp với kỳ thi được chọn.
+2 | Xác định mã đề | Tra đúng mã đề để lấy thứ tự câu, thứ tự phương án và khóa tương ứng.
+3 | Chấm theo thứ tự in | Kiểm tra phiếu có đủ cấu trúc cột; so lựa chọn của thí sinh với khóa của mã đề.
+4 | Phục hồi thứ tự gốc | Dùng ánh xạ đã lưu để đưa kết quả chấm về thứ tự câu hỏi ban đầu.
+Thành phần | Độ phức tạp thời gian | Độ phức tạp bộ nhớ
+Fisher–Yates trên phần tử |  | nếu tạo bản sao
+Sinh mã Latin, mỗi mã dài  |  | để lưu kết quả
+Tìm kiếm tham lam và tính khoảng cách giữa các mã |  | 
+Dựng đồ thị ghế |  | 
+DSATUR với cách cài đặt quét màu đang có |  | 
+IRT EM với tích phân số |  | 
+Lớp | Trách nhiệm | Thư mục
+Lõi thuật toán | Sinh hoán vị, tạo mã, tô màu đồ thị, ước lượng IRT và rà soát dữ liệu | core/
+Dịch vụ | Cung cấp REST API, kiểm tra đầu vào, lưu SQLite và xuất PDF | backend/
+Giao diện | Nhập dữ liệu, tạo đề, xếp chỗ, tải tệp và xem kết quả | frontend/
+Chỉ số | Kết quả
+Kiểm thử đạt trên bản gốc | 9/9
+Đột biến bị phát hiện | 3/5 (60%)
+Trường hợp cần bổ sung | Kiểm tra min_distance với mọi cặp; kiểm tra tính đối xứng trong nhánh tham lam
+Chỉ số | Kết quả
+Ngân hàng câu hỏi | 3.000 câu
+Số đề tạo | 24 mã × 60 câu
+Thời gian sinh đề | Trung vị 8,880 ms; IQR 0,880 ms; tối đa 17,475 ms
+Phiếu chấm đối chứng | 500/500 chính xác
+ | Fisher–Yates | MPP
+2 | 0,175910 | —
+3 | 0,679151 | 0,175910
+4 | 0,728452 | 0,709654
+5 | 0,275455 | 0,803533
+6 | 0,634834 | 0,491447
+7 | 0,581248 | 0,469113
+8 | 0,140867 | 0,619651
+ |  | Cận GV | Số mã tìm được | Cận Singleton
+5 | 4 | 4 | 10 | 20
+5 | 5 | 2 | 5 | 5
+6 | 4 | 13 | 37 | 120
+6 | 5 | 4 | 14 | 30
+6 | 6 | 2 | 6 | 6
+8 | 6 | 13 | 51 | 336
+8 | 8 | 2 | 8 | 8
+10 | 8 | 13 | 52 | 720
+10 | 10 | 2 | 10 | 10
+12 | 10 | 13 | 57 | 1.320
+12 | 12 | 2 | 12 | 12
+Cỡ mẫu | RMSE  | RMSE  | RMSE  | Số vòng EM
+ | 0,1647533 | 0,1925936 | 0,3023959 | 111
+ | 0,0957690 | 0,1152509 | 0,2856091 | 158
+ | 0,0778923 | 0,0835875 | 0,2808177 | 146
+Thành phần | Phương án ban đầu | Cải tiến và bằng chứng
+Ma trận khoảng cách | Tính cả hai chiều của mỗi cặp mã | Chỉ tính một nửa ma trận; dựa trên tính đối xứng và đối chiếu kết quả
+Mã có khoảng cách | Sinh ngẫu nhiên rồi loại ứng viên | Dùng phép dịch vòng tạo trực tiếp q mã; đạt cận Singleton
+Clique của đồ thị ghế | Tìm kiếm trên các tập đỉnh | Đếm số ghế trong khối; chứng minh cho lưới Chebyshev
+Đánh giá kết quả | Chỉ báo số mã hoặc số màu | Đối chiếu nghiệm với cận và nêu rõ điều kiện dừng
+Đại lượng | Tính đầy đủ | Khai thác đối xứng
+Số cặp mã được tính | cặp có thứ tự | cặp
+Số cặp với k=24 | 576 | 276
+Số phép so sánh với q=60 | 34.560 | 16.560
+Bậc thời gian |  | 
+Bộ nhớ lưu ma trận kết quả |  | 
+Phương án | Trung vị (ms) | IQR (ms)
+Tính đầy đủ | 392,415 | 49,115
+Tính một nửa rồi phản chiếu | 218,750 | 34,211
+Nhóm | Hạn chế | Ảnh hưởng hoặc cách xử lý
+Dữ liệu | Thực nghiệm dùng dữ liệu tổng hợp | Giới hạn kết luận trong phạm vi mô phỏng
+Tìm kiếm mã | Thuật toán tham lam phụ thuộc seed và ngân sách | Báo số mã tìm được cùng các cận
+Xếp chỗ | DSATUR có thể không dùng số màu tối thiểu | Chỉ kết luận tối ưu khi số màu đạt cận clique
+Phân tích câu hỏi | Ước lượng 2PL cần đủ dữ liệu và giả thiết phù hợp | Báo điều kiện dữ liệu và trạng thái hội tụ
+Rà soát bài trùng | Phép kiểm định có thể phát cảnh báo nhầm | Dùng cảnh báo làm căn cứ rà soát, không kết luận vi phạm
+Chấm bài | CSV không đánh giá nhận dạng phiếu từ ảnh | Phân biệt kiểm tra khóa chấm với kiểm tra máy quét
+Kiểm thử | Hai đột biến trong tập thử chưa bị phát hiện | Bổ sung ca kiểm thử theo các lỗi đã nhận diện
+Vận hành | Chưa có kết quả thử tải nhiều người dùng và phân quyền đầy đủ | Cần kiểm tra trước khi triển khai cho kỳ thi thật
+Ưu tiên | Công việc | Tiêu chí
+1 | Cố định dữ liệu, seed và phiên bản phần mềm dùng trong báo cáo | Chạy lại cùng cấu hình cho kết quả tái lập
+2 | Bổ sung kiểm thử cho hai đột biến còn sống | Các kiểm thử tương ứng thất bại khi lỗi được cài vào
+3 | Đo tìm kiếm tham lam qua nhiều seed | Báo phân bố số mã, thời gian và khoảng cách tới cận
+4 | Thẩm định ngân hàng câu hỏi với giảng viên | Kiểm tra nội dung, đáp án, phương án nhiễu và ma trận
+5 | Đánh giá trên dữ liệu phản hồi được phép sử dụng | Kiểm tra hội tụ, độ phù hợp mô hình và khả năng giải thích
+6 | Kiểm tra nhiều phiên làm việc đồng thời | Đảm bảo đề, khóa và tệp xuất gắn đúng kỳ thi
+Họ tên và MSSV | Phần việc thực tế | Mức độ đóng góp
+[Thành viên 1] | [Điền đóng góp] | [Ký]
+[Thành viên 2] | [Điền đóng góp] | [Ký]
+[Thành viên 3] | [Điền đóng góp] | [Ký]
+[Thành viên 4, nếu có] | [Điền đóng góp] | [Ký]
+Lượt | Vị trí đang xét | Vị trí được chọn | Thứ tự câu sau khi đổi
+Ban đầu | — | — | 
+1 | 4 | 2 | 
+2 | 3 | 1 | 
+3 | 2 | 2 | 
+Mã | Vị trí 1 | Vị trí 2 | Vị trí 3 | Vị trí 4
+101 |  |  |  | 
+102 |  |  |  | 
+103 |  |  |  | 
+104 |  |  |  | 
+Hàng | Cột 1 | Cột 2 | Cột 3
+1 | 104 | 102 | 103
+2 | 103 | 101 | Ghế hỏng
+Khối được xét | Số ghế hoạt động | Ý nghĩa
+Hai hàng, cột 1–2 | 4 | Tạo clique kích thước 4
+Hai hàng, cột 2–3 | 3 | Một ghế trong khối bị hỏng
+Giá trị lớn nhất | 4 | Cận dưới cho số mã cần dùng
+Vị trí in | Câu gốc | Đáp án đúng | An chọn | Điểm câu
+1 |  | D | D | 1
+2 |  | D | D | 1
+3 |  | C | C | 1
+4 |  | A | Trống | 0
