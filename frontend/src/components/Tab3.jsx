@@ -33,14 +33,22 @@ const PRESET_MODES = [
   },
   {
     id: 'thpt',
-    label: 'Trắc nghiệm + Đúng/Sai + Trả lời ngắn',
+    duration: 90,
+    label: 'Tốt nghiệp THPT · Toán',
     isDiscrete: false,
     active: { abcd: true, tf4: true, short: true, essay: false },
     counts: { abcd: 12, tf4: 4, short: 6, essay: 0 },
   },
   {
+    id: 'physics',
+    duration: 50,
+    label: 'Tốt nghiệp THPT · Vật lí',
+    active: { abcd: true, tf4: true, short: true, essay: false },
+    counts: { abcd: 18, tf4: 4, short: 6, essay: 0 },
+  },
+  {
     id: 'tn_tl',
-    label: 'Trắc nghiệm + Tự luận',
+    label: 'Kết thúc học phần · Đề hỗn hợp',
     isDiscrete: false,
     active: { abcd: true, tf4: false, short: false, essay: true },
     counts: { abcd: 10, tf4: 0, short: 0, essay: 2 },
@@ -115,6 +123,7 @@ export default function Tab3({
     setSelectedPresetId(preset.id);
     setActiveModes(preset.active);
     setModeCounts(preset.counts);
+    if (preset.duration) setDurationMinutes(preset.duration);
     setMinDistance(preset.counts.abcd || 1);
     setDirty(true);
     setError('');
@@ -208,6 +217,25 @@ export default function Tab3({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 leading-relaxed">
+      <details className="col-span-full min-w-0 rounded-2xl border border-violet-100 bg-white p-4 sm:p-5">
+        <summary className="cursor-pointer py-2 font-semibold text-violet-950">Tham khảo cấu trúc đề theo kỳ thi</summary>
+        <div className="mt-3 grid gap-3 text-sm text-slate-700 md:grid-cols-3">
+          <section className="rounded-xl bg-violet-50 p-3">
+            <h4 className="font-semibold text-slate-900">Tốt nghiệp THPT</h4>
+            <p className="mt-1">Theo bộ đề tham khảo 2025. Toán có 12 câu chọn đáp án, 4 câu đúng/sai, 6 câu trả lời ngắn. Vật lí có 18, 4 và 6. Các ý đúng/sai đi cùng câu. Ngữ văn chia đọc hiểu và viết. Tiếng Anh có 40 câu, gồm các nhóm dùng chung đoạn văn.</p>
+          </section>
+          <section className="rounded-xl bg-sky-50 p-3">
+            <h4 className="font-semibold text-slate-900">IELTS Academic</h4>
+            <p className="mt-1">Listening và Reading mỗi kỹ năng 40 câu. Writing có 2 bài, Speaking có 3 phần. Các câu dùng chung bài đọc hoặc bản nghe cần giữ liên kết với ngữ liệu. Writing và Speaking cần chấm theo tiêu chí riêng.</p>
+            <a className="mt-2 inline-block text-violet-800 underline" href="https://ielts.org/take-a-test/test-types/ielts-academic-test">Cấu trúc từ IELTS</a>
+          </section>
+          <section className="rounded-xl bg-teal-50 p-3">
+            <h4 className="font-semibold text-slate-900">Kết thúc học phần</h4>
+            <p className="mt-1">Chọn số câu theo đề cương học phần. Đề hỗn hợp mô phỏng 10 câu trắc nghiệm và 2 câu tự luận. Phần tự luận có thể dùng thang điểm và hướng dẫn chấm riêng.</p>
+          </section>
+        </div>
+        <p className="mt-3 text-xs text-slate-600">Các mẫu chọn nhanh dùng dữ liệu trình diễn. Các cấu trúc có ngữ liệu chung hoặc chấm theo tiêu chí là tài liệu tham khảo.</p>
+      </details>
       <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">

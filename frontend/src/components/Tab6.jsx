@@ -104,6 +104,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
   const [itemFilter, setItemFilter] = useState('all');
   const [percentileGroup, setPercentileGroup] = useState('top10');
   const [selectedSession, setSelectedSession] = useState('all');
+  const [binWidth, setBinWidth] = useState(1);
+  const [referenceTheta, setReferenceTheta] = useState(0);
 
   const { itemStats, students: allStudents } = irtData;
 
@@ -142,14 +144,19 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       pct: desc.n ? Number(((t.count / desc.n) * 100).toFixed(1)) : 0,
     }));
 
-    const scoreBins = Array.from({ length: 10 }, (_, idx) => {
-      const low = idx;
-      const high = idx + 1;
-      const count = rawScores.filter((sc) =>
-        idx === 9 ? sc >= low && sc <= high : sc >= low && sc < high
-      ).length;
-      return { range: `${low}–${high}`, count };
+    const scoreBins = Array.from({ length: 10 / binWidth }, (_, idx) => {
+      const low = idx * binWidth;
+      const high = low + binWidth;
+      return { low, high, range: `${low}–${high}`, count: 0 };
     });
+    for (const score of rawScores) {
+      if (score >= 0 && score <= 10) scoreBins[Math.min(scoreBins.length - 1, Math.floor(score / binWidth))].count++;
+    }
+    const ability = students.map((student) => student.theta).filter(Number.isFinite);
+    const abilitySummary = calcScoreSummary(ability);
+    const abilityBins = ['< −2', '−2 đến < −1', '−1 đến < 0', '0 đến < 1', '1 đến < 2', '≥ 2']
+      .map(label => ({ label, count: 0 }));
+    for (const theta of ability) abilityBins[Math.max(0, Math.min(5, Math.floor(theta) + 3))].count++;
 
     // Thống kê liên phòng
     const roomMap = new Map();
@@ -229,6 +236,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       desc,
       tierData,
       scoreBins,
+      abilitySummary,
+      abilityBins,
       roomRows,
       sessionRows,
       evaluatedItems,
@@ -237,17 +246,18 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       estimatedCount,
       goodCount: estimatedCount - reviewCount,
     };
-  }, [students, allStudents, itemStats]);
+  }, [students, allStudents, itemStats, binWidth]);
 
   const percentileData = useMemo(() => {
     const sorted = [...students].sort(
       (a, b) => Number(b.rawScore) - Number(a.rawScore) || Number(b.theta) - Number(a.theta)
     );
     const total = sorted.length;
+    const firstRankByScore = new Map(sorted.map((st, i) => [st.rawScore, i]).reverse());
     const ranked = sorted.map((st, idx) => ({
       ...st,
       rank: idx + 1,
-      percentile: total ? Math.max(1, Math.round(((total - idx) / total) * 100)) : 0,
+      percentile: total ? Math.max(1, Math.round(((total - firstRankByScore.get(st.rawScore)) / total) * 100)) : 0,
     }));
 
     const cut10 = Math.max(1, Math.ceil(total * 0.1));
@@ -290,13 +300,21 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
     });
 
     const activeBand = bands.find((b) => b.key === percentileGroup) || bands[0];
-    return { bands, activeBand };
+    const ascending = sorted.map(st => Number(st.rawScore)).reverse();
+    const cuts = [10, 25, 50, 75, 90].map(p => ({ p, score: quantileSorted(ascending, p / 100) }));
+    return { bands, activeBand, cuts };
   }, [students, percentileGroup]);
 
   const curveData = useMemo(() => {
     if (!selectedStat || !irtData?.buildICCAndTIF) return [];
     return irtData.buildICCAndTIF(Number(selectedStat.aParam), Number(selectedStat.bParam), 0);
   }, [irtData, selectedStat]);
+
+  const calibratedItems = itemStats.filter(item => Number.isFinite(item.aParam) && item.aParam > 0 && Number.isFinite(item.bParam));
+  const testInformation = calibratedItems.reduce((sum, item) => {
+    const probability = 1 / (1 + Math.exp(-item.aParam * (referenceTheta - item.bParam)));
+    return sum + item.aParam ** 2 * probability * (1 - probability);
+  }, 0);
 
   const filteredItems = useMemo(() => {
     return stats.evaluatedItems.filter((item) => {
@@ -374,7 +392,12 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <BarChart3 aria-hidden="true" className="size-4 text-violet-700" /> Phổ điểm
             </h4>
-            <p className="mt-1 text-xs text-slate-600">Số thí sinh ở từng khoảng điểm trên thang 10</p>
+            <label className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              Bước chia phổ điểm
+              <select className="min-h-11 rounded-lg border border-slate-200 px-2" value={binWidth} onChange={event => setBinWidth(Number(event.target.value))}>
+                <option value={0.5}>0,5 điểm</option><option value={1}>1 điểm</option><option value={2}>2 điểm</option>
+              </select>
+            </label>
             <div className="mt-2 h-44 min-w-0 sm:h-56" aria-label="Biểu đồ phổ điểm">
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart data={stats.scoreBins} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
@@ -444,8 +467,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50"><tr><th className="p-2">Khoảng điểm</th><th className="p-2">Số thí sinh</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {stats.scoreBins.map((bin, idx) => (
-                    <tr key={bin.range}><td className="p-2">{idx === 9 ? '9–10' : `${idx} đến dưới ${idx + 1}`}</td><td className="p-2 tabular-nums">{bin.count}</td></tr>
+                  {stats.scoreBins.map((bin) => (
+                    <tr key={bin.range}><td className="p-2">{bin.high === 10 ? `${bin.low}–10 (gồm 10)` : `${bin.low} đến dưới ${bin.high}`}</td><td className="p-2 tabular-nums">{bin.count}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -773,6 +796,25 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       </div>
       </StatisticsDetails>
 
+      <StatisticsDetails title="Đánh giá năng lực theo IRT 2PL">
+        <div className="space-y-4 p-4 sm:p-6">
+          {stats.abilitySummary.n ? <>
+            <p className="text-sm text-slate-700">{stats.abilitySummary.n}/{stats.desc.n} thí sinh có θ. Trung vị θ {formatScore.format(stats.abilitySummary.median)}. Khoảng giữa 50% từ {formatScore.format(stats.abilitySummary.q1)} đến {formatScore.format(stats.abilitySummary.q3)}.</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {stats.abilityBins.map(bin => <div key={bin.label} className="rounded-xl bg-violet-50 p-3 text-sm"><p>θ {bin.label}</p><strong className="tabular-nums">{bin.count} thí sinh</strong></div>)}
+            </div>
+          </> : <p className="text-sm text-slate-600">{irtData.irtReason || 'Chưa có ước lượng năng lực θ cho nhóm đang xem.'}</p>}
+          {calibratedItems.length > 0 && <div className="rounded-xl bg-slate-50 p-3">
+            <label className="block text-sm font-medium">Mức năng lực để xem độ chính xác · θ = {formatScore.format(referenceTheta)}
+              <input type="range" className="block min-h-11 w-full accent-violet-700" min={-3} max={3} step={0.1}
+                value={referenceTheta} onChange={event => setReferenceTheta(Number(event.target.value))} />
+            </label>
+            <p className="text-sm text-slate-700">Thông tin từ {calibratedItems.length} câu có tham số là <strong>{formatScore.format(testInformation)}</strong>. Sai số chuẩn xấp xỉ <strong>{testInformation > 0 ? formatScore.format(1 / Math.sqrt(testInformation)) : '—'}</strong>.</p>
+          </div>}
+          <p className="text-sm text-slate-600">θ nằm trên thang của mô hình đang dùng. Chỉ so giữa các nhóm khi dùng chung hiệu chuẩn. Trong 2PL, a là độ phân biệt, b là mức θ tương ứng xác suất đúng 50%. Đường thông tin đề ở mục chi tiết từng câu cho biết đề đo chính xác hơn ở vùng θ nào.</p>
+        </div>
+      </StatisticsDetails>
+
       {/* KHỐI 5: BẢNG TỐP PHÂN VỊ THÍ SINH */}
       <StatisticsDetails title="Xếp hạng và phân vị thí sinh">
         <div className="min-w-0 space-y-4 p-4 sm:p-6">
@@ -782,6 +824,11 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             <span>Vị trí của thí sinh trong nhóm điểm</span>
           </h4>
         </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {percentileData.cuts.map(cut => <div key={cut.p} className="rounded-xl bg-violet-50 p-3 text-sm">P{cut.p}<strong className="block tabular-nums">{formatScore.format(cut.score)}</strong></div>)}
+        </div>
+        <p className="text-xs text-slate-600">Các mốc điểm được nội suy từ dãy điểm của đợt đang xem. Cột P trong bảng cho biết tỉ lệ phần trăm thí sinh đạt điểm thấp hơn hoặc bằng điểm đó, làm tròn đến số nguyên.</p>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {percentileData.bands.map((b) => {
