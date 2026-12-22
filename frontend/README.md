@@ -20,11 +20,11 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in ra trong terminal. Mặc định giao diện gọi API tại `http://127.0.0.1:8000`. Nếu API ở địa chỉ khác, đặt `VITE_API_URL` trước khi chạy Vite, ví dụ:
+Mở địa chỉ Vite in ra trong terminal. Mặc định giao diện gọi `/api` cùng địa chỉ web. Vite chuyển tiếp yêu cầu đến `http://127.0.0.1:8000`. Có thể đổi đích chuyển tiếp bằng biến môi trường `EXAMGEN_API_PROXY_TARGET`. Khi triển khai giao diện và API ở hai địa chỉ khác nhau, cấu hình `VITE_API_URL` trước khi build, ví dụ:
 
 ```powershell
-$env:VITE_API_URL = 'http://localhost:8000'
-npm run dev
+$env:VITE_API_URL = 'https://api.example.org'
+npm run build
 ```
 
 Có thể chạy cả hai dịch vụ bằng `docker compose up --build` từ thư mục gốc; giao diện ở cổng `5173`, API ở cổng `8000`.

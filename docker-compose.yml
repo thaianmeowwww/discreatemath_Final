@@ -14,4 +14,4 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - EXAMGEN_API_PROXY_TARGET=http://backend:8000

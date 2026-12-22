@@ -26,7 +26,9 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in trong terminal, thường là [http://localhost:5173](http://localhost:5173). Giao diện mặc định gọi API ở cổng 8000. Nếu dùng địa chỉ khác, đặt `VITE_API_URL` trước khi chạy Vite. Xem các endpoint trong [Swagger UI](http://127.0.0.1:8000/docs).
+Mở địa chỉ Vite in trong terminal, thường là [http://localhost:5173](http://localhost:5173). Vite mặc định chuyển tiếp `/api` đến cổng 8000 trên máy chạy dự án. Nếu triển khai giao diện và API ở hai địa chỉ riêng, đặt `VITE_API_URL` trước khi build. Xem các endpoint trong [Swagger UI](http://127.0.0.1:8000/docs).
+
+Để mở web từ điện thoại hoặc máy tính bảng trên cùng Wi-Fi, chạy giao diện bằng `npm run dev -- --host 0.0.0.0` và mở địa chỉ **Network** Vite in ra. FastAPI vẫn có thể chạy ở `127.0.0.1:8000` vì Vite chuyển tiếp yêu cầu. Với bản triển khai, phục vụ `/api` cùng tên miền hoặc cấu hình `VITE_API_URL` đến API mà thiết bị truy cập được.
 
 Có thể chạy cả hai dịch vụ bằng `docker compose up --build`. Backend lưu ngân hàng nhập và đề đã sinh trong `var/examgen.sqlite3`. Đặt `EXAMGEN_DB` để dùng tệp khác. Khi chạy Docker, gắn ổ lưu trữ vào `/app/var` nếu cần giữ dữ liệu qua các lần tạo lại container.
 
@@ -46,12 +48,12 @@ Khi máy chủ API hoạt động, nút tạo hai đề gọi bộ giải HiGHS.
 
 Chạy **cả hai terminal**, kiểm tra [trạng thái API](http://127.0.0.1:8000/api/v1/health), rồi chọn **Nhập dữ liệu (Normal Mode)** trên thanh đầu trang. Giữ API chạy để nhập dữ liệu, tạo đề, tải PDF và chấm bài. Nếu đã mở web trước khi bật API, dùng nút thử kết nối lại khi thông báo xuất hiện.
 
-Có thể chạy thử bằng [bộ CSV và hướng dẫn nhập mẫu](deliverables/Du_lieu_mau_Normal/HUONG_DAN.md).
+Dữ liệu mô phỏng để kiểm tra dự án nằm trong thư mục [data/](data).
 
-1. Mở **Câu hỏi**, nhập `01_cau_hoi.csv`. Chọn 2 câu mỗi ô trong 4 ô chủ đề × mức độ để có đề 8 câu.
-2. Mở **Tạo mã đề**, tạo **4 mã** với số vị trí khác nhau tối thiểu là **8**. Có thể tải riêng PDF phát thi và PDF đáp án. Lưu ID kỳ thi nếu cần mở lại đề đã lưu.
-3. Ở **Tổng quan**, nhập `02_thi_sinh.csv` rồi mở **Sơ đồ chỗ ngồi**. Bộ mẫu có 24 thí sinh chia đều vào hai phòng. Có thể dùng lưới **3 × 4** và bán kính **1** cho mỗi phòng. Bán kính 1 tính cả ghế chéo cách tối đa một hàng và một cột. Cấu hình mỗi phòng được giữ khi chuyển phòng trong phiên làm việc.
-4. Trong **Thống kê**, nhập `03_diem_tong.csv` để xem điểm đã có, hoặc nhập `04_phan_hoi_8_cau.csv` sau khi đã tạo đề 8 câu để phân tích đúng/sai theo câu gốc. Mở **Giám sát kỳ thi** để xem tổng hợp và in báo cáo.
+1. Mở **Câu hỏi** và nhập ngân hàng CSV. Có thể dùng [ngân hàng mô phỏng](data/questions_3000.csv). Ví dụ, chọn 2 câu trong mỗi ô của 4 ô chủ đề × mức độ để có đề 8 câu.
+2. Mở **Tạo mã đề**. Với đề 8 câu, thử tạo **4 mã** với khoảng cách Hamming tối thiểu là **8**. Tải riêng PDF phát thi và PDF đáp án. Giữ ID kỳ thi để tra lại bộ đề.
+3. Ở **Tổng quan**, nhập danh sách thí sinh rồi mở **Sơ đồ chỗ ngồi**. Ví dụ, dùng lưới **3 × 4** cho phòng 12 thí sinh. Bán kính 1 xét cả các ghế kề chéo. Cấu hình từng phòng được giữ khi chuyển phòng trong phiên làm việc.
+4. Tải bảng điểm tổng để xem phổ điểm. Nhập phiếu theo mẫu CSV của kỳ thi để xem thêm tỉ lệ đúng từng câu. Trong **Thống kê**, mở từng mục chi tiết khi cần. Mở **Giám sát kỳ thi** để xem tổng hợp và in báo cáo.
 
 Khi muốn **chấm từ đáp án A–D**, tải mẫu CSV từ chính kỳ thi đang chấm. Giữ cột `exam_id`, điền SBD, mã đề và đáp án theo **thứ tự in trên mã đã phát**. Câu bỏ trống được tính sai. Hệ thống từ chối phiếu có ID kỳ thi không khớp và đưa kết quả về thứ tự câu gốc trước khi thống kê.
 
@@ -99,4 +101,3 @@ npm test
 | [lean_proofs/](lean_proofs) | Mô hình và chứng minh Lean 4 |
 | [data/](data), [scripts/](scripts), [benchmarks/](benchmarks) | Dữ liệu mô phỏng, lệnh tái lập và kết quả |
 | [tests/](tests), [CI](.github/workflows/ci.yml) | Kiểm thử lõi và kiểm tra tự động |
-| [deliverables/](deliverables) | Tài liệu đồ án và bộ CSV nhập mẫu |

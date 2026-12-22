@@ -508,6 +508,22 @@ export function largestSeatClique(rows, cols, brokenSet, radius) {
   return maxClique;
 }
 
+// Xét các tọa độ trong bán kính, theo thứ tự hàng/cột như khi duyệt toàn bộ ghế.
+function buildSeatAdjacency(rows, cols, radius, activeNodes) {
+  const adjacency = Object.fromEntries(activeNodes.map(({ key }) => [key, []]));
+  for (const { r, c, key } of activeNodes) {
+    for (let row = Math.max(0, r - radius); row <= Math.min(rows - 1, r + radius); row++) {
+      for (let col = Math.max(0, c - radius); col <= Math.min(cols - 1, c + radius); col++) {
+        const neighbor = `${row}-${col}`;
+        if (neighbor !== key && Object.hasOwn(adjacency, neighbor)) {
+          adjacency[key].push(neighbor);
+        }
+      }
+    }
+  }
+  return adjacency;
+}
+
 export function solveKingGraphSeating(
   rows = 5,
   cols = 8,
@@ -528,16 +544,7 @@ export function solveKingGraphSeating(
     }
   }
 
-  const adj = {};
-  activeNodes.forEach((u) => {
-    adj[u.key] = [];
-    activeNodes.forEach((v) => {
-      if (u.key !== v.key) {
-        const chebDist = Math.max(Math.abs(u.r - v.r), Math.abs(u.c - v.c));
-        if (chebDist <= radius) adj[u.key].push(v.key);
-      }
-    });
-  });
+  const adj = buildSeatAdjacency(rows, cols, radius, activeNodes);
 
   const side = radius + 1;
   const paletteSize = numCodes ?? side ** 2;
@@ -669,20 +676,8 @@ export function compareSeatingStrategies(rows = 5, cols = 8, broken = new Set(),
     }
   }
 
-  const adj = {};
-  let totalEdges = 0;
-  activeNodes.forEach((u) => {
-    adj[u.key] = [];
-    activeNodes.forEach((v) => {
-      if (u.key !== v.key) {
-        const d = Math.max(Math.abs(u.r - v.r), Math.abs(u.c - v.c));
-        if (d <= radius) {
-          adj[u.key].push(v.key);
-          if (u.key < v.key) totalEdges++;
-        }
-      }
-    });
-  });
+  const adj = buildSeatAdjacency(rows, cols, radius, activeNodes);
+  const totalEdges = Object.values(adj).reduce((sum, neighbors) => sum + neighbors.length, 0) / 2;
 
   const computeMetrics = (colors) => {
     let conflicts = 0;

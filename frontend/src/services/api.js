@@ -1,9 +1,10 @@
+import { reviewOffline } from '../core/reviewDemo.js';
 import { parseScoresOrResponsesFile, summarizeResults } from '../core/assessmentCore.js';
 import { encodeCsv } from '../utils/csv.js';
 import { runLocalMppExperiment } from '../core/mppExperiment.js';
 import { assembleParallelExamsDemo, assemblyThetaGrid } from '../core/parallelAssemblyDemo.js';
 
-const API_BASE = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const API_BASE = (import.meta.env?.VITE_API_URL ?? (typeof window === 'undefined' ? 'http://127.0.0.1:8000' : '')).replace(/\/$/, '');
 
 class ApiConnectionError extends Error {}
 
@@ -71,7 +72,14 @@ export async function runPermutationUniformityExperiment({ samples = 9000, seed 
   }
 }
 
-export const analyzeWollackCollusion = payload => request('collusion/wollack', payload);
+export const analyzeWollackCollusion = async (payload, demo = false) => {
+  try {
+    return await request('collusion/wollack', payload, demo ? {signal: AbortSignal.timeout(3500)} : {});
+  } catch (err) {
+    if (demo && err instanceof ApiConnectionError) return reviewOffline(payload);
+    throw err;
+  }
+};
 
 export async function generateExam(payload, signal) {
   const data = await request('exams/generate', payload, { signal });

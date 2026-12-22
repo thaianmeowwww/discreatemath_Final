@@ -23,6 +23,7 @@ import {
   Info,
   Building2,
   Layers,
+  ChevronDown,
 } from 'lucide-react';
 import { simulateAndAnalyzeIRT } from '../core/assessmentCore';
 
@@ -81,6 +82,22 @@ const evaluateItemQuality = (a, b) => {
       : 'bg-slate-100 text-slate-700 border-slate-200',
   };
 };
+
+const formatScore = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function StatisticsDetails({ title, children }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <details className="group min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm"
+      onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-violet-600 sm:px-6 [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-violet-700 group-open:rotate-180" />
+      </summary>
+      {expanded && <div className="min-w-0 border-t border-slate-100">{children}</div>}
+    </details>
+  );
+}
 
 export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }) {
   const [selectedQIdx, setSelectedQIdx] = useState(0);
@@ -182,22 +199,29 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
         };
       });
 
-    // Thống kê theo câu hỏi (cập nhật theo tập thí sinh đang lọc)
+    // Tỉ lệ theo đúng các phiếu có phản hồi cho câu gốc trong đợt đang xem.
     const evaluatedItems = itemStats.map((st, originalIdx) => {
-      const hasResp = students.some((s) => Array.isArray(s.responses) && s.responses[originalIdx] !== undefined);
-      const correctHits = hasResp
-        ? students.reduce((acc, s) => acc + (s.responses?.[originalIdx] ? 1 : 0), 0)
-        : Math.round(Number(st.pDifficulty || 0) * desc.n);
-      const pRate = desc.n > 0 ? correctHits / desc.n : Number(st.pDifficulty || 0);
+      let correctHits = 0;
+      let totalAttempts = 0;
+      for (const student of students) {
+        const response = student.responses?.[originalIdx];
+        if (response !== 0 && response !== 1 && typeof response !== 'boolean') continue;
+        totalAttempts++;
+        if (response) correctHits++;
+      }
       return {
         ...st,
         originalIdx,
         correctHits,
-        totalAttempts: desc.n,
-        pPct: Number((pRate * 100).toFixed(1)),
+        totalAttempts,
+        pPct: totalAttempts ? Number((100 * correctHits / totalAttempts).toFixed(1)) : null,
         eval: evaluateItemQuality(st.aParam, st.bParam),
       };
     });
+    const lowestItems = evaluatedItems
+      .filter((item) => item.totalAttempts > 0)
+      .sort((a, b) => a.correctHits / a.totalAttempts - b.correctHits / b.totalAttempts || a.originalIdx - b.originalIdx)
+      .slice(0, 3);
     const reviewCount = evaluatedItems.filter((i) => i.eval.needsReview).length;
     const estimatedCount = evaluatedItems.filter((i) => i.eval.hasEstimate).length;
 
@@ -208,6 +232,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
       roomRows,
       sessionRows,
       evaluatedItems,
+      lowestItems,
       reviewCount,
       estimatedCount,
       goodCount: estimatedCount - reviewCount,
@@ -299,9 +324,9 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
   }
 
   return (
-    <div className="space-y-6 leading-relaxed">
+    <div className="min-w-0 space-y-4 leading-relaxed sm:space-y-6">
       {/* KHỐI 1: TỔNG QUAN ĐIỂM SỐ */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
+      <section className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
@@ -314,9 +339,10 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label="Lọc thống kê theo đợt thi"
               value={selectedSession}
               onChange={(e) => setSelectedSession(e.target.value)}
-              className="px-3 py-2 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800"
+              className="min-h-11 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-medium text-slate-800 sm:text-sm"
             >
               {sessionOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -328,7 +354,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             {isDemo && <button
               type="button"
               onClick={() => handleRunSimulation(2000)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
+              className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold cursor-pointer transition"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Mô phỏng 2.000 lượt</span>
@@ -336,17 +362,53 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Số thí sinh (N)</div>
-            <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">{stats.desc.n}</div>
+        <div className="grid min-w-0 gap-3 lg:grid-cols-3">
+          <div className="rounded-2xl bg-violet-50 p-4">
+            <h4 className="text-sm font-semibold text-violet-950">Điểm trung bình</h4>
+            <p className="mt-1 text-4xl font-bold tabular-nums text-violet-900">
+              {formatScore.format(stats.desc.mean)} <span className="text-base font-medium">/ 10</span>
+            </p>
+            <p className="mt-1 text-sm text-violet-900">{stats.desc.n.toLocaleString('vi-VN')} thí sinh</p>
           </div>
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="text-slate-500">Điểm trung bình</div>
-            <div className="text-lg font-bold font-mono text-violet-700 mt-0.5">
-              {stats.desc.mean.toFixed(2)}
+          <div className="min-w-0 rounded-2xl border border-slate-200 p-4 lg:col-span-2 lg:row-span-2">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <BarChart3 aria-hidden="true" className="size-4 text-violet-700" /> Phổ điểm
+            </h4>
+            <p className="mt-1 text-xs text-slate-600">Số thí sinh ở từng khoảng điểm trên thang 10</p>
+            <div className="mt-2 h-44 min-w-0 sm:h-56" aria-label="Biểu đồ phổ điểm">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <BarChart data={stats.scoreBins} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="range" tick={{ fontSize: 10 }} minTickGap={2} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10 }} allowDecimals={false} width={34} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Số thí sinh" fill="#6D28D9" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
+          <div className="min-w-0 rounded-2xl border border-slate-200 p-4">
+            <h4 className="text-sm font-semibold text-slate-900">Câu có tỉ lệ đúng thấp nhất</h4>
+            {stats.lowestItems.length ? (
+              <ul className="mt-2 divide-y divide-slate-100">
+                {stats.lowestItems.map((item) => (
+                  <li key={item.originalIdx} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span className="min-w-0 break-words font-medium">Câu {item.originalIdx + 1}</span>
+                    <span className="shrink-0 text-right tabular-nums">
+                      <strong className="text-amber-800">{item.pPct.toLocaleString('vi-VN')}%</strong>
+                      <span className="ml-1 text-xs text-slate-600">({item.correctHits}/{item.totalAttempts})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-2 text-sm text-slate-600">Cần phiếu trả lời theo từng câu để tính tỉ lệ đúng.</p>}
+          </div>
+        </div>
+      </section>
+
+      <StatisticsDetails title="Chỉ số và bảng phổ điểm">
+        <div className="min-w-0 space-y-4 p-4 sm:p-6">
+          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
             <div className="text-slate-500">Điểm ở giữa (trung vị)</div>
             <div className="text-lg font-bold font-mono text-teal-700 mt-0.5">
@@ -377,25 +439,17 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           Trung vị là điểm ở giữa khi xếp điểm theo thứ tự. Độ lệch chuẩn càng lớn thì điểm càng phân tán. IQR là khoảng cách giữa mốc 25% và mốc 75% của dãy điểm.
         </p>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div>
-            <h4 className="font-bold text-xs text-slate-900 mb-2 flex items-center gap-1.5">
-              <BarChart3 className="w-4 h-4 text-violet-600" />
-              <span>Số thí sinh theo khoảng điểm</span>
-            </h4>
-            <div className="h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.scoreBins}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                  <XAxis dataKey="range" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="count" name="Số thí sinh" fill="#7C3AED" radius={[5, 5, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <div className="overflow-x-auto rounded-xl border border-slate-200" role="region" tabIndex={0} aria-label="Bảng phổ điểm theo khoảng">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50"><tr><th className="p-2">Khoảng điểm</th><th className="p-2">Số thí sinh</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {stats.scoreBins.map((bin, idx) => (
+                    <tr key={bin.range}><td className="p-2">{idx === 9 ? '9–10' : `${idx} đến dưới ${idx + 1}`}</td><td className="p-2 tabular-nums">{bin.count}</td></tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-
           <div>
             <h4 className="font-bold text-xs text-slate-900 mb-2">Phân loại học lực (%)</h4>
             <div className="h-52">
@@ -416,9 +470,11 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </div>
         </div>
       </div>
+      </StatisticsDetails>
 
       {/* KHỐI 2: THỐNG KÊ LIÊN PHÒNG */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+      <StatisticsDetails title="So sánh theo phòng thi">
+        <div className="min-w-0 space-y-4 p-4 sm:p-6">
         <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
           <Building2 className="w-4 h-4 text-violet-600" />
           <span>Thống kê ({stats.roomRows.length} phòng thi)</span>
@@ -469,9 +525,11 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </div>
         </div>
       </div>
+      </StatisticsDetails>
 
       {/* KHỐI 3: THỐNG KÊ THEO ĐỢT */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+      <StatisticsDetails title="So sánh theo đợt thi">
+        <div className="min-w-0 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Layers className="w-4 h-4 text-teal-600" />
@@ -540,9 +598,11 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </div>
         </div>
       </div>
+      </StatisticsDetails>
 
       {/* KHỐI 4: THỐNG KÊ THEO CÂU HỎI (CTT & 2PL-IRT CƠ BẢN) */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+      <StatisticsDetails title="Chi tiết từng câu hỏi và IRT">
+        <div className="min-w-0 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -558,7 +618,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
             </p>
           </div>
 
-          <div className="inline-flex rounded-full bg-slate-100 p-0.5 text-xs font-medium">
+          <div className="flex flex-wrap rounded-xl bg-slate-100 p-1 text-xs font-medium">
             {[
               { key: 'all', label: `Tất cả (${itemStats.length})` },
               { key: 'good', label: `Qua sàng lọc (${stats.goodCount})` },
@@ -568,7 +628,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                 key={tab.key}
                 type="button"
                 onClick={() => setItemFilter(tab.key)}
-                className={`px-3 py-1 rounded-full cursor-pointer transition ${
+                className={`min-h-10 px-3 py-1 rounded-lg cursor-pointer transition ${
                   itemFilter === tab.key
                     ? 'bg-white text-slate-900 shadow-2xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
@@ -598,7 +658,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-7 max-h-72 overflow-y-auto rounded-xl border border-slate-200/80">
+          <div className="lg:col-span-7 min-w-0 max-h-72 overflow-auto rounded-xl border border-slate-200/80">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10">
                 <tr>
@@ -615,18 +675,20 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
                 {filteredItems.map((st) => (
                   <tr
                     key={st.id}
-                    onClick={() => setSelectedQIdx(st.originalIdx)}
                     className={`cursor-pointer transition ${
                       selectedQIdx === st.originalIdx
                         ? 'bg-violet-50/80 text-violet-950'
                         : 'hover:bg-slate-50'
                     }`}
                   >
-                    <td className="py-2 px-3 font-mono font-semibold">{st.id}</td>
-                    <td className="py-2 px-3 font-mono text-slate-600">
-                      {st.correctHits}/{st.totalAttempts}
+                    <td className="px-3 font-mono font-semibold">
+                      <button type="button" className="min-h-11 text-violet-800 underline underline-offset-2"
+                        aria-pressed={selectedQIdx === st.originalIdx} onClick={() => setSelectedQIdx(st.originalIdx)}>{st.id}</button>
                     </td>
-                    <td className="py-2 px-3 font-mono">{st.pPct}%</td>
+                    <td className="py-2 px-3 font-mono text-slate-600">
+                      {st.totalAttempts ? `${st.correctHits}/${st.totalAttempts}` : '—'}
+                    </td>
+                    <td className="py-2 px-3 font-mono">{st.pPct === null ? '—' : `${st.pPct}%`}</td>
                     <td className="py-2 px-3 font-mono font-semibold text-violet-700">
                       {st.dDiscrimination !== undefined ? Number(st.dDiscrimination).toFixed(2) : '—'}
                     </td>
@@ -709,9 +771,11 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </div> : <p className="lg:col-span-5 text-sm text-slate-600">{irtData.irtReason || 'Chưa đủ dữ liệu để vẽ biểu đồ theo năng lực.'}</p>}
         </div>
       </div>
+      </StatisticsDetails>
 
       {/* KHỐI 5: BẢNG TỐP PHÂN VỊ THÍ SINH */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+      <StatisticsDetails title="Xếp hạng và phân vị thí sinh">
+        <div className="min-w-0 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
             <Award className="w-4 h-4 text-violet-600" />
@@ -743,7 +807,7 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           })}
         </div>
 
-        <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200/80">
+        <div className="min-w-0 max-h-72 overflow-auto rounded-xl border border-slate-200/80">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0">
               <tr>
@@ -786,6 +850,8 @@ export default function Tab6({ isDemo, baseQuestions = [], irtData, setIrtData }
           </table>
         </div>
       </div>
+      </StatisticsDetails>
+
     </div>
   );
 }

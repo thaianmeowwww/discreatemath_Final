@@ -109,6 +109,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
   const navigateToTab = (tabId) => {
     setActiveTab(tabId);
+    window.scrollTo(0, 0);
     const owner = ROLE_WORKSPACES.find((r) => r.tabs.some((t) => t.id === tabId));
     if (owner) setActiveRole(owner.id);
   };
@@ -117,7 +118,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     setActiveRole(roleId);
     const ws = ROLE_WORKSPACES.find((r) => r.id === roleId);
     if (ws && ws.tabs.length > 0) {
-      setActiveTab(ws.tabs[0].id);
+      navigateToTab(ws.tabs[0].id);
     }
   };
 
@@ -478,8 +479,8 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
   return (
     <div style={SOFT_FONT_STYLE} className="assessment-shell min-h-screen text-slate-900 flex flex-col">
-      <header className="bg-white/95 backdrop-blur border-b border-violet-100 shadow-sm sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4">
+      <header className="bg-white/95 backdrop-blur border-b border-violet-100 shadow-sm relative lg:sticky lg:top-0 z-30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4">
           {/* HÀNG 1: Thương hiệu — 4 Phân hệ — Chọn phòng & Menu Dữ liệu gọn nhẹ */}
           <div className="min-h-14 flex items-center justify-between gap-2 py-2 sm:gap-3">
             <button
@@ -490,13 +491,14 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             >
               <img src={assessmentLogo} alt="" width="32" height="32" className="shrink-0" />
               <h1 className="text-xs leading-tight sm:text-sm font-extrabold tracking-tight text-slate-900">
-                Hệ thống tạo và kiểm soát chất lượng khảo thí
+                <span className="sm:hidden text-sm">ExamGen</span>
+                <span className="hidden sm:inline">Hệ thống tạo và kiểm soát chất lượng khảo thí</span>
               </h1>
             </button>
 
             <div
               className="hidden lg:flex items-center gap-1 bg-violet-50 p-1 rounded-xl"
-              role="tablist"
+              role="group"
               aria-label="Chuyển đổi phân hệ người dùng"
             >
               {ROLE_WORKSPACES.map((role) => {
@@ -506,6 +508,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                   <button
                     key={role.id}
                     type="button"
+                    aria-pressed={isRoleActive}
                     onClick={() => handleSelectRole(role.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                       isRoleActive
@@ -525,7 +528,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                 aria-label="Chọn phòng thi"
                 value={selectedRoomId}
                 onChange={(e) => handleSelectRoom(e.target.value)}
-                className="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold border border-transparent focus:border-violet-400 focus:outline-none cursor-pointer"
+                className="min-h-11 max-w-28 sm:max-w-48 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold border border-transparent focus:border-violet-400 focus:outline-none cursor-pointer"
               >
                 {roomList.map((r) => (
                   <option key={r.roomId} value={r.roomId}>
@@ -538,8 +541,9 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                 <button
                   type="button"
                   aria-label="Dữ liệu"
+                  aria-expanded={dataMenuOpen}
                   onClick={() => setDataMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-950 hover:bg-indigo-800 text-white text-xs font-semibold transition cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-950 hover:bg-indigo-800 text-white text-xs font-semibold transition cursor-pointer"
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Dữ liệu</span>
@@ -639,18 +643,18 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-            <div role="group" aria-label="Chế độ sử dụng" className="inline-flex rounded-xl border border-violet-100 bg-violet-50 p-1 text-xs sm:text-sm">
-              {[['demo', 'Trình diễn (Demo Mode)'], ['normal', 'Nhập dữ liệu (Normal Mode)']].map(([mode, label]) => {
+            <div role="group" aria-label="Chế độ sử dụng" className="grid w-full grid-cols-2 rounded-xl border border-violet-100 bg-violet-50 p-1 text-xs sm:inline-flex sm:w-auto sm:text-sm">
+              {[['demo', 'Trình diễn'], ['normal', 'Nhập dữ liệu']].map(([mode, label]) => {
                 const selected = isDemo === (mode === 'demo');
                 return <button key={mode} type="button" aria-pressed={selected} onClick={() => switchMode(mode)}
-                  className={`rounded-lg px-2.5 py-1.5 font-semibold cursor-pointer ${selected ? (mode === 'demo' ? 'bg-violet-700 text-white shadow-sm' : 'bg-teal-800 text-white shadow-sm') : 'text-slate-600 hover:bg-white'}`}>{label}</button>;
+                  className={`min-h-11 rounded-lg px-2.5 py-1.5 font-semibold cursor-pointer ${selected ? (mode === 'demo' ? 'bg-violet-700 text-white shadow-sm' : 'bg-teal-800 text-white shadow-sm') : 'text-slate-600 hover:bg-white'}`}>{label}</button>;
               })}
             </div>
             <span className="text-xs text-slate-600">{isDemo ? 'Dữ liệu mô phỏng · Thuyết trình' : 'Dữ liệu kỳ thi của bạn'}</span>
           </div>
 
           {/* Thanh vai trò gọn cho màn hình nhỏ */}
-          <div className="flex lg:hidden overflow-x-auto gap-1 pb-2">
+          <div role="group" aria-label="Chuyển đổi phân hệ người dùng" className="grid grid-cols-2 sm:grid-cols-4 lg:hidden gap-1.5 pb-2">
             {ROLE_WORKSPACES.map((role) => {
               const RIcon = role.icon;
               const isRoleActive = activeRole === role.id;
@@ -658,8 +662,9 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                 <button
                   key={role.id}
                   type="button"
+                  aria-pressed={isRoleActive}
                   onClick={() => handleSelectRole(role.id)}
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex min-h-11 items-center justify-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     isRoleActive
                       ? 'bg-indigo-950 text-white'
                       : 'bg-slate-100 text-slate-600'
@@ -674,7 +679,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
           {/* HÀNG 2: Các mục con của phân hệ đang chọn (chỉ hiện khi có từ 2 mục trở lên) */}
           {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs?.length || 0) > 1 && (
-            <nav className="flex overflow-x-auto gap-1.5 py-2 border-t border-violet-100">
+            <nav aria-label="Chức năng trong phân hệ" className="flex flex-wrap gap-1.5 py-2 border-t border-violet-100">
               {(ROLE_WORKSPACES.find((r) => r.id === activeRole)?.tabs || []).map((t) => {
                 const IconComp = t.icon;
                 const isActive = activeTab === t.id;
@@ -682,8 +687,9 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                   <button
                     key={t.id}
                     type="button"
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => navigateToTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    className={`inline-flex min-h-11 lg:min-h-8 items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                       isActive
                         ? 'bg-violet-100 text-violet-900 font-semibold'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -699,7 +705,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         </div>
       </header>
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+      <main className="max-w-7xl w-full min-w-0 mx-auto px-3 py-4 sm:px-4 sm:py-6 flex-1">
         {!isDemo && !backendOnline && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <span role="status">{backendChecking ? 'Đang kiểm tra máy chủ…' : 'Chưa kết nối được máy chủ. Hãy bật máy chủ theo README rồi bấm thử kết nối lại.'}</span>
@@ -804,6 +810,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
         {activeTab === 4 && (
           <Tab4
+            key={currentRoom.roomId}
             rows={rows}
             setRows={rows => updateRoom({ rows })}
             cols={cols}
@@ -846,6 +853,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
 
         {activeTab === 7 && (
           <Tab7
+            isDemo={isDemo}
             seatingData={seatingData}
             irtData={irtData}
           />

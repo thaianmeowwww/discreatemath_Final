@@ -32,6 +32,10 @@ export default function Tab4({
   onProceedBenchmark,
 }) {
   const [hoveredSeat, setHoveredSeat] = useState(null);
+  const [seatSelection, setSelectedSeat] = useState(null);
+  const [selectedRow, selectedCol] = seatSelection?.split('-').map(Number) ?? [];
+  const selectedSeat = selectedRow < rows && selectedCol < cols ? seatSelection : null;
+  const inspectedSeat = hoveredSeat ?? selectedSeat;
 
   const brokenSet = broken instanceof Set ? broken : new Set(broken || []);
   const suspectedSet = suspectedIds instanceof Set ? suspectedIds : new Set(suspectedIds || []);
@@ -48,8 +52,8 @@ export default function Tab4({
   };
 
   const isNeighborChebyshev = (r, c) => {
-    if (!hoveredSeat) return false;
-    const [hr, hc] = hoveredSeat.split('-').map(Number);
+    if (!inspectedSeat || brokenSet.has(inspectedSeat)) return false;
+    const [hr, hc] = inspectedSeat.split('-').map(Number);
     if (hr === r && hc === c) return false;
     return Math.max(Math.abs(hr - r), Math.abs(hc - c)) <= radius;
   };
@@ -73,7 +77,7 @@ export default function Tab4({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 leading-relaxed">
-      <div className="lg:col-span-8 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
+      <div className="lg:col-span-8 min-w-0 bg-white rounded-2xl p-3 sm:p-6 border border-slate-200/80 shadow-2xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
@@ -83,7 +87,7 @@ export default function Tab4({
               Sơ đồ chỗ ngồi: {roomName} ({roster.length} thí sinh · {seatingData.activeCount} ghế)
             </h3>
             <p className="text-xs text-slate-500">
-              Di chuột vào ghế để soi vùng lân cận r = {radius}. Nhấn vào ghế để đánh dấu ghế trống.
+              Chọn một ghế để xem các ghế lân cận. Vuốt ngang nếu sơ đồ rộng hơn màn hình.
             </p>
           </div>
 
@@ -93,15 +97,23 @@ export default function Tab4({
           </div>
         </div>
 
-        <div className="w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
+        <div className="w-full max-w-64 mx-auto py-1.5 rounded-full bg-slate-900 text-white text-center text-[11px] font-semibold">
           BẢNG PHÒNG THI
         </div>
         {seatingData.error && <p role="alert" className="text-sm text-red-700">{seatingData.error}</p>}
         {seatingData.local && <p className="text-xs">Đang tính sơ đồ cục bộ trên trình duyệt.</p>}
         {seatingData.unseated > 0 && <p role="alert" className="text-amber-800">Còn {seatingData.unseated} thí sinh chưa có ghế.</p>}
 
-        <div className="overflow-x-auto py-2 relative">
-          {hoveredSeat && (
+        {selectedSeat && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 px-3 py-2 text-sm">
+            <span aria-live="polite">Ghế đang chọn ({selectedSeat.split('-').map(v => Number(v) + 1).join(', ')})</span>
+            <button type="button" className="min-h-11 rounded-lg bg-white px-3 text-violet-900 font-semibold" onClick={() => toggleBroken(selectedSeat)}>
+              {brokenSet.has(selectedSeat) ? 'Đưa ghế vào sử dụng' : 'Đánh dấu ghế không sử dụng'}
+            </button>
+          </div>
+        )}
+        <div className="overflow-x-auto py-2 relative" role="region" tabIndex={0} aria-label="Sơ đồ chỗ ngồi, có thể cuộn ngang">
+          {inspectedSeat && (
             <div className="mb-2 flex items-center justify-center gap-2 text-[11px] text-teal-700">
               <svg width="24" height="14" viewBox="0 0 24 14" className="inline-block">
                 <line x1="2" y1="7" x2="22" y2="7" stroke="#0d9488" strokeWidth="2" strokeDasharray="3 2" />
@@ -112,8 +124,8 @@ export default function Tab4({
             </div>
           )}
           <div className="relative mx-auto w-fit">
-            {hoveredSeat && (() => {
-              const [hr, hc] = hoveredSeat.split('-').map(Number);
+            {inspectedSeat && !brokenSet.has(inspectedSeat) && (() => {
+              const [hr, hc] = inspectedSeat.split('-').map(Number);
               const rays = [];
               for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
@@ -157,7 +169,7 @@ export default function Tab4({
                 const isBroken = brokenSet.has(key);
                 const codeNum = colorsMap[key] || 1;
                 const styleClass = CODE_PALETTE[(codeNum - 1) % CODE_PALETTE.length];
-                const isHovered = hoveredSeat === key;
+                const isHovered = inspectedSeat === key;
                 const isChebyshev = isNeighborChebyshev(r, c);
                 const student = rosterMap[key];
                 const isSuspected = Boolean(student && suspectedSet.has(student.studentId));
@@ -167,7 +179,9 @@ export default function Tab4({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => toggleBroken(key)}
+                      aria-label={`Ghế hàng ${r + 1}, cột ${c + 1}, không sử dụng`}
+                      aria-pressed={selectedSeat === key}
+                      onClick={() => setSelectedSeat(key)}
                       style={{ backgroundImage: "repeating-linear-gradient(135deg, #f8fafc, #f8fafc 6px, #e2e8f0 6px, #e2e8f0 12px)" }}
                       className="h-16 rounded-xl border border-dashed border-slate-300 text-slate-500 flex flex-col items-center justify-center text-[10px] font-medium cursor-pointer hover:border-slate-400 transition"
                     >
@@ -181,9 +195,11 @@ export default function Tab4({
                   <button
                     key={key}
                     type="button"
-                    onMouseEnter={() => setHoveredSeat(key)}
-                    onMouseLeave={() => setHoveredSeat(null)}
-                    onClick={() => toggleBroken(key)}
+                    onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredSeat(key); }}
+                    onPointerLeave={() => setHoveredSeat(null)}
+                    onClick={() => setSelectedSeat(key)}
+                    aria-label={`Ghế hàng ${r + 1}, cột ${c + 1}${student ? ", " + student.fullName : ""}${seatingData.error ? "" : ", mã " + (100 + codeNum)}`}
+                    aria-pressed={selectedSeat === key}
                     className={`h-16 px-1.5 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer relative ${styleClass} ${
                       isSuspected
                         ? 'ring-2 ring-rose-500 border-rose-500 bg-rose-50/90 text-rose-950 z-10'
@@ -191,7 +207,7 @@ export default function Tab4({
                         ? 'scale-105 ring-2 ring-violet-600 shadow-md z-10'
                         : isChebyshev
                         ? 'ring-2 ring-teal-500 scale-[1.02]'
-                        : hoveredSeat
+                        : inspectedSeat
                         ? 'opacity-65'
                         : ''
                     }`}
@@ -237,7 +253,7 @@ export default function Tab4({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2 [&>button]:min-h-11">
             <button
               type="button"
               disabled={incomplete || !roster.length}
@@ -280,8 +296,8 @@ export default function Tab4({
         </div>
       </div>
 
-      <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
-        <div className="flex items-center justify-between">
+      <div className="lg:col-span-4 min-w-0 bg-white rounded-2xl p-3 sm:p-6 border border-slate-200/80 shadow-2xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-sm text-slate-900">Xếp chỗ tự động</h3>
           <button
             type="button"

@@ -160,37 +160,41 @@ export default function StudentPortal({
     <div className="space-y-5 leading-relaxed">
       {/* Thanh tra cứu & chuyển chức năng con */}
       <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <form onSubmit={handleQuickLookup} className="relative">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2.5 lg:w-auto">
+          <form onSubmit={handleQuickLookup} className="relative w-full sm:w-auto">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
+              aria-label="Tìm theo số báo danh hoặc tên"
               placeholder="Nhập SBD hoặc tên..."
-              className="pl-9 pr-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-violet-500 focus:outline-none w-44"
+              className="pl-9 pr-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-800 focus:bg-white focus:border-violet-500 focus:outline-none min-h-11 w-full sm:w-52"
             />
           </form>
 
-          <select
-            value={student.studentId}
-            onChange={(e) => {
-              setSelectedId(e.target.value);
-              setSubmitted(false);
-              setAnswers({});
-              setTimeLeft(15 * 60);
-            }}
-            className="px-3.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800"
-          >
-            {roster.map((s) => (
-              <option key={s.studentId} value={s.studentId}>
-                {s.studentId} — {s.fullName} ({s.codeName})
-              </option>
-            ))}
-          </select>
+          <div className="w-full min-w-0 overflow-hidden rounded-xl focus-within:ring-2 focus-within:ring-violet-500 sm:w-80 sm:max-w-full">
+            <select
+              aria-label="Chọn sinh viên"
+              value={student.studentId}
+              onChange={(e) => {
+                setSelectedId(e.target.value);
+                setSubmitted(false);
+                setAnswers({});
+                setTimeLeft(15 * 60);
+              }}
+              className="block w-full min-w-0 min-h-11 px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm font-medium text-slate-800"
+            >
+              {roster.map((s) => (
+                <option key={s.studentId} value={s.studentId}>
+                  {s.studentId} — {s.fullName} ({s.codeName})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {isDemo && <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-full">
+        {isDemo && <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl sm:w-auto">
           {[
             { id: 'card', label: 'Thẻ dự thi', icon: IdCard },
             { id: 'mock', label: 'Thi thử trực tuyến', icon: PlayCircle },
@@ -203,7 +207,7 @@ export default function StudentPortal({
                 key={t.id}
                 type="button"
                 onClick={() => setSubView(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                   active
                     ? 'bg-violet-600 text-white shadow-2xs font-semibold'
                     : 'text-slate-600 hover:bg-white hover:text-slate-900'
@@ -220,7 +224,7 @@ export default function StudentPortal({
       {/* 1. THẺ DỰ THI & ĐỊNH VỊ GHẾ NGỒI */}
       {subView === 'card' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+          <div className="lg:col-span-5 min-w-0 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[11px] font-semibold">
@@ -269,7 +273,7 @@ export default function StudentPortal({
             </button>}
           </div>
 
-          <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+          <div className="lg:col-span-7 min-w-0 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -285,7 +289,7 @@ export default function StudentPortal({
               </span>
             </div>
 
-            <div className="overflow-x-auto py-1">
+            <div className="overflow-x-auto py-1" role="region" tabIndex={0} aria-label="Sơ đồ ghế dự thi, có thể cuộn ngang">
               <div
                 className="grid gap-2 mx-auto w-fit"
                 style={{ gridTemplateColumns: `repeat(${cols}, minmax(74px, 1fr))` }}
