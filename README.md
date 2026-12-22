@@ -1,8 +1,28 @@
-# Hệ thống tạo và kiểm soát chất lượng khảo thí
+# ExamGen · Hệ thống tạo và kiểm soát chất lượng khảo thí
 
 Đây là đồ án Toán rời rạc **Đề tài 17** về tổ chức thi trắc nghiệm. Hệ thống chọn câu theo ma trận đề, tạo mã bằng hoán vị, xếp mã theo sơ đồ ghế và chấm CSV theo khóa của đúng kỳ thi.
 
 [![Kiểm thử tự động](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
+
+**Dành cho giảng viên chấm đồ án** · [Ca kiểm chứng 4 câu, 4 mã](#ca-kiểm-chứng-4-câu-4-mã) · [Cách chạy](#chạy-trên-máy-cá-nhân) · [Kết quả thực nghiệm](benchmarks/EXPERIMENT_SUMMARY.md)
+
+| Phân hệ | Chức năng có thể thử |
+| --- | --- |
+| Giảng viên | Nhập câu hỏi, lập ma trận, sinh mã, tải PDF, mở lại đề và chấm CSV. |
+| Sinh viên | Tra cứu phòng, ghế và mã đề. Chế độ Trình diễn có bài làm thử. |
+| Khảo thí | Chọn kích thước phòng và bán kính, đánh dấu ghế hỏng, kiểm tra và xuất sơ đồ. |
+| Giám sát | Xem tổng hợp kỳ thi và thử các phép kiểm chứng thuật toán. |
+
+## Ca kiểm chứng 4 câu, 4 mã
+
+Chạy [cả API và giao diện](#chạy-trên-máy-cá-nhân), rồi chọn **Nhập dữ liệu**. Hai tệp đều là dữ liệu mô phỏng: [4 câu hỏi](data/demo_4_cau.csv) và [4 thí sinh](data/demo_4_thi_sinh.csv).
+
+1. **Tạo mã đề.** Vào **Giảng viên → Câu hỏi → Tải đề lên** và chọn tệp 4 câu. Ở ma trận, chọn 2 câu **Nhận biết** và 2 câu **Thông hiểu** trong chủ đề **Kiểm chứng 4 mã**, rồi bấm **Dùng bộ câu hỏi này**. Đặt **Số mã đề = 4**, **Số câu khác tối thiểu = 4** và bấm **Tạo và tráo mã đề**. Ma trận Hamming phải có đường chéo bằng 0 và cả sáu cặp mã khác nhau đều bằng 4.
+2. **Mở lại đề.** Bấm **Sao chép ID** ở màn hình tạo mã. Tải lại trang rồi vào **Nhập dữ liệu → Tổng quan**. Mục **ID kỳ thi đã lưu** điền sẵn ID gần nhất trên trình duyệt này. Bấm **Mở đề đã lưu** và đối chiếu 4 mã cùng ma trận Hamming. Có thể dán ID đầy đủ từ tệp PDF hoặc mẫu CSV khi dùng trình duyệt khác.
+3. **Xếp 4 ghế và tra cứu.** Ở **Giảng viên → Tổng quan**, dùng **Tải danh sách thí sinh** để nạp tệp 4 thí sinh. Mở **Khảo thí → Sơ đồ chỗ ngồi**, chọn phòng **P01**, đặt **2 hàng, 2 cột, bán kính 1**. Mỗi ghế kề ba ghế còn lại, gồm cả đường chéo. Kết quả phải dùng 4 mã, có **0% trùng mã liền kề** và hiển thị **Đã chứng nhận** ở dòng tối ưu về số mã. Mở **Sinh viên** và đối chiếu phòng, ghế, mã của **DEMO01**.
+4. **Chấm một phiếu.** Tải **PDF đáp án** và **mẫu CSV chấm bài**. Giữ dòng của DEMO01 và các cột `exam_id`, `student_id`, `exam_code`. Điền đúng `q1` đến `q3` theo khóa của mã đã cấp cho DEMO01, để trống `q4`. Nhập phiếu bằng **Giảng viên → Tổng quan → Tải bảng điểm**. Kết quả kỳ vọng là **3/4 câu**, tương đương **7,5/10**. Thử sửa một ký tự trong `exam_id` rồi nhập lại để thấy hệ thống từ chối phiếu sai kỳ thi.
+
+Kiểm thử tự động sử dụng hai tệp CSV này và đối chiếu mã đề mở lại, ma trận Hamming, sơ đồ 2 × 2, phiếu 3/4 và lỗi sai ID. Xem [kiểm thử tích hợp](frontend/tests/api.test.mjs).
 
 ## Chạy trên máy cá nhân
 
@@ -51,7 +71,7 @@ Chạy **cả hai terminal**, kiểm tra [trạng thái API](http://127.0.0.1:80
 Dữ liệu mô phỏng để kiểm tra dự án nằm trong thư mục [data/](data).
 
 1. Mở **Câu hỏi** và nhập ngân hàng CSV. Có thể dùng [ngân hàng mô phỏng](data/questions_3000.csv). Ví dụ, chọn 2 câu trong mỗi ô của 4 ô chủ đề × mức độ để có đề 8 câu.
-2. Mở **Tạo mã đề**. Với đề 8 câu, thử tạo **4 mã** với khoảng cách Hamming tối thiểu là **8**. Tải riêng PDF phát thi và PDF đáp án. Giữ ID kỳ thi để tra lại bộ đề.
+2. Mở **Tạo mã đề**. Với đề 8 câu, thử tạo **4 mã** với khoảng cách Hamming tối thiểu là **8**. Tải riêng PDF phát thi và PDF đáp án. Dùng **Sao chép ID** để lưu mã tra cứu. Khi quay lại, mở đề từ **Tổng quan**. Trình duyệt ghi nhớ ID gần nhất. Danh sách thí sinh, thiết lập ghế và bảng điểm cần nhập lại sau khi tải lại trang.
 3. Ở **Tổng quan**, nhập danh sách thí sinh rồi mở **Sơ đồ chỗ ngồi**. Ví dụ, dùng lưới **3 × 4** cho phòng 12 thí sinh. Bán kính 1 xét cả các ghế kề chéo. Cấu hình từng phòng được giữ khi chuyển phòng trong phiên làm việc.
 4. Tải bảng điểm tổng để xem phổ điểm. Nhập phiếu theo mẫu CSV của kỳ thi để xem thêm tỉ lệ đúng từng câu. Trong **Thống kê**, mở từng mục chi tiết khi cần. Mở **Giám sát kỳ thi** để xem tổng hợp và in báo cáo.
 

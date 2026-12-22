@@ -33,6 +33,17 @@ const SOFT_FONT_STYLE = {
     '"Be Vietnam Pro", "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
+const LAST_EXAM_KEY = 'examgen:last-saved-exam';
+
+function readLastExamId() {
+  try {
+    const id = window.localStorage.getItem(LAST_EXAM_KEY);
+    return /^[a-f0-9]{64}$/.test(id || '') ? id : '';
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
   const [mode, setMode] = useState('demo');
   const [openedNormal, setOpenedNormal] = useState(false);
@@ -133,7 +144,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
   const pendingGrade = useRef(null);
   const [gradeSample, setGradeSample] = useState(false);
   const [importStatus, setImportStatus] = useState();
-  const [savedExamId, setSavedExamId] = useState('');
+  const [savedExamId, setSavedExamId] = useState(() => isDemo ? '' : readLastExamId());
   const [openingExam, setOpeningExam] = useState(false);
 
   const [backendOnline, setBackendOnline] = useState(false);
@@ -309,14 +320,31 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     setNumCodes(result.codes.length);
     setBaseQuestions(result.questions);
     setIrtData({ students: [], itemStats: [] });
+    if (!isDemo && result.examId) {
+      setSavedExamId(result.examId);
+      try {
+        window.localStorage.setItem(LAST_EXAM_KEY, result.examId);
+      } catch {
+        // The full ID is still available on the exam screen.
+      }
+    }
     setImportStatus(result.examId ? 'Đã lưu đề ' + result.examId.slice(0, 8) + ' · Có thể chấm CSV theo mã đề' : 'Đề cục bộ · Nhập kết quả 0/1 theo thứ tự câu gốc');
   };
 
   const handleOpenSavedExam = async (event) => {
     event.preventDefault();
+    const id = savedExamId.trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(id)) {
+      setImportStatus('Nhập đầy đủ 64 ký tự của ID kỳ thi.');
+      return;
+    }
     setOpeningExam(true);
     try {
-      const exam = await fetchExam(savedExamId.trim());
+      if (!examData.pending && examData.examId === id) {
+        navigateToTab(3);
+        return;
+      }
+      const exam = await fetchExam(id);
       setSubjectName(exam.subjectName);
       setExamTitle(exam.examTitle);
       setExamDate(exam.examDate || '');
@@ -765,14 +793,19 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
                 </div>
               </li>
             </ol>
-            <form onSubmit={handleOpenSavedExam} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-4">
-              <label className="grid gap-1 text-sm">ID kỳ thi trên đề hoặc mẫu CSV
-                <input required pattern="[a-f0-9]{64}" maxLength="64" value={savedExamId}
-                  onChange={e => setSavedExamId(e.target.value.trim())} className="rounded-lg border border-slate-200 px-3 py-2 font-mono" />
-              </label>
-              <button type="submit" disabled={openingExam} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">
-                {openingExam ? 'Đang mở…' : 'Mở đề đã lưu'}
-              </button>
+            <form onSubmit={handleOpenSavedExam} className="space-y-2 border-t border-slate-100 pt-4">
+              <label htmlFor="saved-exam-id" className="block text-sm font-semibold">ID kỳ thi đã lưu</label>
+              <p id="saved-exam-help" className="text-sm text-slate-600">
+                Trình duyệt điền sẵn ID lần mở hoặc tạo đề gần nhất. Bạn cũng có thể dán ID từ PDF hoặc mẫu CSV.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <input id="saved-exam-id" required value={savedExamId} spellCheck={false} autoCapitalize="off"
+                  aria-describedby="saved-exam-help" disabled={openingExam}
+                  onChange={e => setSavedExamId(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm" />
+                <button type="submit" disabled={openingExam || !backendOnline} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">
+                  {openingExam ? 'Đang mở…' : 'Mở đề đã lưu'}
+                </button>
+              </div>
             </form>
           </section>
         )}

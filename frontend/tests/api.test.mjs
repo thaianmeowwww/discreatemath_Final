@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generateExam, fetchExam, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion, runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../src/services/api.js';
+import { generateExam, fetchExam, importQuestions, analyzeFile, fetchOptimizedSeating, assembleParallelExamsBackend, analyzeWollackCollusion, runParallelAssemblyDemo, runPermutationUniformityExperiment } from '../src/services/api.js';
 import { sampleKeys } from '../src/data/sampleKeys.js';
 import { solveKingGraphSeating, generateExamCodes, parseScoresOrResponsesFile, parseStudentListFile } from '../src/core/assessmentCore.js';
 import { parseUploadedExamFile, printTransparencyReportPDF } from '../src/utils/examExporter.js';
@@ -108,6 +108,44 @@ test('normal imports preserve quoted fields and require roster IDs', () => {
   const [question] = parseUploadedExamFile('bank.csv', 'CauHoi,A,B,C,D,DapAn,ChuDe\n"Số 1, hay 2?\nChọn 1.",1,2,,,A,Tổ hợp');
   assert.equal(question.content, 'Số 1, hay 2?\nChọn 1.');
   assert.deepEqual(question.options, ['1', '2']);
+});
+
+test('teacher demo verifies four codes, a 2 × 2 room and a 3/4 paper', async () => {
+  const topic = 'Kiểm chứng 4 mã (kiểm thử tự động)';
+  const questions = parseUploadedExamFile('demo_4_cau.csv', fixture('demo_4_cau.csv'))
+    .map((question, index) => ({ ...question, topic, id: 'TEST-TEACHER-DEMO-' + (index + 1) }));
+  const roster = parseStudentListFile(fixture('demo_4_thi_sinh.csv'), 'P01', true);
+  await importQuestions(questions);
+  const exam = await generateExam({
+    exam_title: 'Kiểm chứng 4 mã', bank_scope: 'imported', seed: 42,
+    matrix_cells: [
+      { topic, level: 'Nhận biết', count: 2 },
+      { topic, level: 'Thông hiểu', count: 2 },
+    ],
+    num_questions: 4, num_codes: 4, min_distance: 4,
+  });
+  assert.equal(exam.questions.length, 4);
+  assert.deepEqual(exam.hammingMatrix, [[0, 4, 4, 4], [4, 0, 4, 4], [4, 4, 0, 4], [4, 4, 4, 0]]);
+  const reopened = await fetchExam(exam.examId);
+  assert.deepEqual(reopened.codes, exam.codes);
+
+  const plan = await fetchOptimizedSeating(2, 2, new Set(), 4, 1);
+  assert.equal(plan.lower_bound_clique, 4);
+  assert.equal(plan.acr_percent, 0);
+  assert.equal(plan.is_certified_optimal, true);
+  const seating = solveKingGraphSeating(2, 2, 1, new Set(), roster, 4, plan);
+  assert.equal(seating.roster.length, 4);
+  assert.equal(new Set(seating.roster.map(student => student.codeName)).size, 4);
+
+  const student = seating.roster.find(s => s.studentId === 'DEMO01');
+  const code = reopened.codes.find(form => form.codeId === student.codeName);
+  const header = 'exam_id,student_id,exam_code,q1,q2,q3,q4';
+  const paper = id => csv(header + '\n' + [id, student.studentId, code.codeId, ...code.answerKey.slice(0, 3), ''].join(','));
+  const graded = await analyzeFile(paper(exam.examId), reopened, reopened.questions, roster);
+  assert.equal(graded.students[0].correctCount, 3);
+  assert.equal(graded.students[0].rawScore, 7.5);
+  assert.equal(graded.students[0].responses[code.order[3] - 1], 0);
+  await assert.rejects(analyzeFile(paper('0'.repeat(64)), reopened, reopened.questions, roster), /exam_id/);
 });
 
 test('seating honors all four codes and rejects a palette of three', async () => {

@@ -1,0 +1,5 @@
+topic,level,content,opt_a,opt_b,opt_c,opt_d,answer
+Kiểm chứng 4 mã,Nhận biết,Có bao nhiêu hoán vị của ba phần tử phân biệt?,3,6,9,27,B
+Kiểm chứng 4 mã,Nhận biết,Đồ thị đầy đủ K4 có bao nhiêu cạnh?,4,8,12,6,D
+Kiểm chứng 4 mã,Thông hiểu,"Khoảng cách Hamming giữa (1 2 3 4) và (2 3 4 1) là bao nhiêu?",4,3,2,1,A
+Kiểm chứng 4 mã,Thông hiểu,"Có bao nhiêu cách chọn 2 phần tử từ 4 phần tử, không xét thứ tự?",4,8,6,12,C

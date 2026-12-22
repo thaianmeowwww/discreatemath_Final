@@ -331,6 +331,7 @@ export default function Tab4({
             </div>
             <input
               type="range"
+              aria-label="Số hàng ghế"
               min="1"
               max="30"
               value={rows}
@@ -346,6 +347,7 @@ export default function Tab4({
             </div>
             <input
               type="range"
+              aria-label="Số cột ghế"
               min="1"
               max="30"
               value={cols}

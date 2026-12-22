@@ -1,5 +1,5 @@
 // src/components/Tab3.jsx
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { generateExam, downloadExamPDF, downloadGradingTemplate } from '../services/api';
 import { DISCRETE_MATH_QUESTIONS } from '../data/discreteMathDemoData';
 import { THPT_MATH_2026_META, THPT_MATH_2026_QUESTIONS } from '../data/thptMath2026DemoData';
@@ -106,9 +106,21 @@ export default function Tab3({
   const [selectedPreviewCode, setSelectedPreviewCode] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState(examData.durationMinutes ?? 90);
   const [execTime, setExecTime] = useState('—');
+  const [copyFeedback, setCopyFeedback] = useState(null);
+  const examIdInput = useId();
 
   const codesList = Array.isArray(examData?.codes) ? examData.codes : [];
   const hammingMatrix = Array.isArray(examData?.hammingMatrix) ? examData.hammingMatrix : [];
+
+  const copyExamId = async () => {
+    const id = examData.examId;
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopyFeedback({ id, message: 'Đã sao chép ID kỳ thi.' });
+    } catch {
+      setCopyFeedback({ id, message: 'Hãy chọn và sao chép ID trong ô bên cạnh.' });
+    }
+  };
 
   const activeModeKeys = QUESTION_MODES.filter((m) => activeModes[m.key]).map((m) => m.key);
   const totalSelectedQuestions = QUESTION_MODES.reduce(
@@ -462,6 +474,22 @@ export default function Tab3({
             <span>In {previewCode?.codeId || 'Mã 101'}</span>
           </button>
         </div>
+
+        {examData.examId && (
+          <div className="space-y-2">
+            <label htmlFor={examIdInput} className="block text-sm font-semibold text-slate-700">ID kỳ thi hiện tại</label>
+            <div className="flex flex-wrap gap-2">
+              <input id={examIdInput} readOnly value={examData.examId}
+                onFocus={event => event.target.select()}
+                className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-700" />
+              <button type="button" onClick={copyExamId}
+                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-violet-800">
+                Sao chép ID
+              </button>
+            </div>
+            <p role="status" className="text-sm text-slate-600">{copyFeedback?.id === examData.examId ? copyFeedback.message : ''}</p>
+          </div>
+        )}
 
         {examData.examId && (
           <button type="button" disabled={dirty || busy} onClick={() => downloadGradingTemplate(examData, seatingData?.roster)}
