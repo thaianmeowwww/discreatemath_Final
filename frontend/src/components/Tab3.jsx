@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { generateExam, downloadExamPDF, downloadGradingTemplate } from '../services/api';
 import { DISCRETE_MATH_QUESTIONS } from '../data/discreteMathDemoData';
+import { THPT_MATH_2026_META, THPT_MATH_2026_QUESTIONS } from '../data/thptMath2026DemoData';
 import {
   Shuffle,
   Printer,
@@ -24,6 +25,15 @@ import MathText from './MathText';
 import QrBadge from './QrBadge';
 
 const PRESET_MODES = [
+  {
+    id: 'thpt_2026_math',
+    duration: 90,
+    label: 'Toán · cấu trúc tốt nghiệp 2026',
+    subjectName: THPT_MATH_2026_META.subjectName,
+    examTitle: THPT_MATH_2026_META.examTitle,
+    active: { abcd: true, tf4: true, short: true, essay: false },
+    counts: { abcd: 12, tf4: 4, short: 6, essay: 0 },
+  },
   {
     id: 'discrete_math',
     label: 'Toán rời rạc đủ 4 dạng',
@@ -124,6 +134,8 @@ export default function Tab3({
     setActiveModes(preset.active);
     setModeCounts(preset.counts);
     if (preset.duration) setDurationMinutes(preset.duration);
+    if (preset.subjectName) setSubjectName(preset.subjectName);
+    if (preset.examTitle) setExamTitle(preset.examTitle);
     setMinDistance(preset.counts.abcd || 1);
     setDirty(true);
     setError('');
@@ -153,7 +165,10 @@ export default function Tab3({
           exam_date: examDate || undefined, duration_minutes: durationMinutes,
         }, controller.signal);
       } else {
-        const questions = source ? baseQuestions : buildCustomModeExam(DISCRETE_MATH_QUESTIONS, activeModes, modeCounts);
+        const questionBank = selectedPresetId === 'thpt_2026_math'
+          ? THPT_MATH_2026_QUESTIONS
+          : DISCRETE_MATH_QUESTIONS;
+        const questions = source ? baseQuestions : buildCustomModeExam(questionBank, activeModes, modeCounts);
         if (questions.length !== q) throw Error('Không đủ câu hỏi cho cấu trúc đã chọn.');
         result = generateExamCodes(questions, draftCodes, minDistance, algoMode);
         if (result.error) throw Error(result.error);
@@ -175,7 +190,9 @@ export default function Tab3({
   const q = previewCode?.items?.length || baseQuestions.length || totalSelectedQuestions;
 
   const effectiveSubject =
-    selectedPresetId === 'discrete_math'
+    selectedPresetId === 'thpt_2026_math'
+      ? THPT_MATH_2026_META.subjectName
+      : selectedPresetId === 'discrete_math'
       ? 'Toán rời rạc'
       : subjectName || 'Môn học hiện hành';
 
@@ -270,6 +287,10 @@ export default function Tab3({
             );
           })}
         </div>}
+
+        {isDemo && selectedPresetId === 'thpt_2026_math' && <p className="-mt-2 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs leading-relaxed text-sky-900">
+          Bộ luyện tập gồm 12 câu trắc nghiệm, 4 câu đúng/sai (giữ 4 ý trong mỗi câu) và 6 câu trả lời ngắn, thời gian 90 phút. Câu hỏi được biên soạn theo cấu trúc trong đề Toán 2026 bạn cung cấp, không phải đề thi chính thức.
+        </p>}
 
         <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-700">

@@ -27,7 +27,11 @@ async function request(path, data, { signal = AbortSignal.timeout(90000), pdf = 
   if (!res.ok) {
     const { detail } = await res.json().catch(() => ({}));
     const message = Array.isArray(detail) ? detail.map(e => e.msg).join(', ') : detail;
-    throw Error(message || 'Máy chủ trả lỗi HTTP ' + res.status);
+    if (message) throw Error(message);
+    const route = '/api/v1/' + path.split('?')[0];
+    throw Error(res.status === 404
+      ? `HTTP 404: không tìm thấy API ${route}. Kiểm tra địa chỉ backend và mã kỳ thi đã lưu.`
+      : `Máy chủ trả lỗi HTTP ${res.status} tại ${route}.`);
   }
   return pdf ? res.blob() : res.json();
 }
@@ -87,8 +91,15 @@ export async function generateExam(payload, signal) {
 }
 
 export async function fetchExam(examId) {
-  const data = await request('exams/' + encodeURIComponent(examId));
-  return toExam(data);
+  try {
+    const data = await request('exams/' + encodeURIComponent(examId));
+    return toExam(data);
+  } catch (error) {
+    if (/không tìm thấy kỳ thi/i.test(error.message)) {
+      throw Error('Mã kỳ thi này chưa có trong cơ sở dữ liệu của backend đang kết nối (HTTP 404). Hãy tạo và lưu đề trên đúng máy chủ rồi nhập lại mã.');
+    }
+    throw error;
+  }
 }
 
 function toExam(data, payload = {}) {
