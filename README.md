@@ -1,4 +1,4 @@
-#Hệ thống tạo và kiểm soát chất lượng khảo thí
+# Hệ thống tạo và kiểm soát chất lượng khảo thí
 
 [![Kiểm thử tự động](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
 
