@@ -1,30 +1,28 @@
-# ExamGen · Hệ thống tạo và kiểm soát chất lượng khảo thí
-
-Đây là đồ án Toán rời rạc **Đề tài 17** về tổ chức thi trắc nghiệm. Hệ thống chọn câu theo ma trận đề, tạo mã bằng hoán vị, xếp mã theo sơ đồ ghế và chấm CSV theo khóa của đúng kỳ thi.
+#Hệ thống tạo và kiểm soát chất lượng khảo thí
 
 [![Kiểm thử tự động](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml/badge.svg)](https://github.com/thaianmeowwww/discreatemath_Final/actions/workflows/ci.yml)
 
-**Dành cho giảng viên chấm đồ án** · [Ca kiểm chứng 4 câu, 4 mã](#ca-kiểm-chứng-4-câu-4-mã) · [Cách chạy](#chạy-trên-máy-cá-nhân) · [Kết quả thực nghiệm](benchmarks/EXPERIMENT_SUMMARY.md)
+**Dành cho giảng viên chấm thi** · [Trường hợp kiểm chứng 4 câu, 4 mã](#ca-kiểm-chứng-4-câu-4-mã) · [Cách chạy](#chạy-trên-máy-cá-nhân) · [Kết quả thực nghiệm](benchmarks/EXPERIMENT_SUMMARY.md)
 
 | Phân hệ | Chức năng có thể thử |
 | --- | --- |
 | Giảng viên | Nhập câu hỏi, lập ma trận, sinh mã, tải PDF, mở lại đề và chấm CSV. |
-| Sinh viên | Tra cứu phòng, ghế và mã đề. Chế độ Trình diễn có bài làm thử. |
-| Khảo thí | Chọn kích thước phòng và bán kính, đánh dấu ghế hỏng, kiểm tra và xuất sơ đồ. |
+| Sinh viên | Tra cứu phòng, ghế và mã đề. |
+| Khảo thí | Chọn kích thước phòng, đánh dấu ghế hỏng, kiểm tra và xuất sơ đồ. |
 | Giám sát | Xem tổng hợp kỳ thi và thử các phép kiểm chứng thuật toán. |
 
-## Ca kiểm chứng 4 câu, 4 mã
+## Trường hợp thử nghiệm
 
 Chạy [cả API và giao diện](#chạy-trên-máy-cá-nhân), rồi chọn **Nhập dữ liệu**. Hai tệp đều là dữ liệu mô phỏng: [4 câu hỏi](data/demo_4_cau.csv) và [4 thí sinh](data/demo_4_thi_sinh.csv).
 
 1. **Tạo mã đề.** Vào **Giảng viên → Câu hỏi → Tải đề lên** và chọn tệp 4 câu. Ở ma trận, chọn 2 câu **Nhận biết** và 2 câu **Thông hiểu** trong chủ đề **Kiểm chứng 4 mã**, rồi bấm **Dùng bộ câu hỏi này**. Đặt **Số mã đề = 4**, **Số câu khác tối thiểu = 4** và bấm **Tạo và tráo mã đề**. Ma trận Hamming phải có đường chéo bằng 0 và cả sáu cặp mã khác nhau đều bằng 4.
 2. **Mở lại đề.** Bấm **Sao chép ID** ở màn hình tạo mã. Tải lại trang rồi vào **Nhập dữ liệu → Tổng quan**. Mục **ID kỳ thi đã lưu** điền sẵn ID gần nhất trên trình duyệt này. Bấm **Mở đề đã lưu** và đối chiếu 4 mã cùng ma trận Hamming. Có thể dán ID đầy đủ từ tệp PDF hoặc mẫu CSV khi dùng trình duyệt khác.
-3. **Xếp 4 ghế và tra cứu.** Ở **Giảng viên → Tổng quan**, dùng **Tải danh sách thí sinh** để nạp tệp 4 thí sinh. Mở **Khảo thí → Sơ đồ chỗ ngồi**, chọn phòng **P01**, đặt **2 hàng, 2 cột, bán kính 1**. Mỗi ghế kề ba ghế còn lại, gồm cả đường chéo. Kết quả phải dùng 4 mã, có **0% trùng mã liền kề** và hiển thị **Đã chứng nhận** ở dòng tối ưu về số mã. Mở **Sinh viên** và đối chiếu phòng, ghế, mã của **DEMO01**.
+3. **Xếp ghế và tra cứu.** Ở **Giảng viên → Tổng quan**, dùng **Tải danh sách thí sinh** để nạp tệp 4 thí sinh. Mở **Khảo thí → Sơ đồ chỗ ngồi**, chọn phòng **P01**, đặt **2 hàng, 2 cột, bán kính 1**. Mỗi ghế kề ba ghế còn lại, gồm cả đường chéo. Kết quả phải dùng 4 mã, có **0% trùng mã liền kề** và hiển thị **Đã chứng nhận** ở dòng tối ưu về số mã. Mở **Sinh viên** và đối chiếu phòng, ghế, mã của **DEMO01**.
 4. **Chấm một phiếu.** Tải **PDF đáp án** và **mẫu CSV chấm bài**. Giữ dòng của DEMO01 và các cột `exam_id`, `student_id`, `exam_code`. Điền đúng `q1` đến `q3` theo khóa của mã đã cấp cho DEMO01, để trống `q4`. Nhập phiếu bằng **Giảng viên → Tổng quan → Tải bảng điểm**. Kết quả kỳ vọng là **3/4 câu**, tương đương **7,5/10**. Thử sửa một ký tự trong `exam_id` rồi nhập lại để thấy hệ thống từ chối phiếu sai kỳ thi.
 
 Kiểm thử tự động sử dụng hai tệp CSV này và đối chiếu mã đề mở lại, ma trận Hamming, sơ đồ 2 × 2, phiếu 3/4 và lỗi sai ID. Xem [kiểm thử tích hợp](frontend/tests/api.test.mjs).
 
-## Chạy trên máy cá nhân
+## Cách chạy trên thiết bị cá nhân
 
 Cần **Python 3.11 trở lên**, **Node.js 24** và **npm**. Mở hai terminal từ thư mục gốc của dự án.
 
@@ -54,7 +52,7 @@ Có thể chạy cả hai dịch vụ bằng `docker compose up --build`. Backen
 
 ## Chọn chế độ
 
-### Trình diễn (Demo Mode)
+### Trình diễn
 
 Chỉ cần chạy **Terminal 2** và mở địa chỉ Vite. Giao diện mở sẵn chế độ **Trình diễn (Demo Mode)** với câu hỏi và thí sinh mô phỏng.
 
@@ -64,7 +62,7 @@ Chỉ cần chạy **Terminal 2** và mở địa chỉ Vite. Giao diện mở s
 
 Khi máy chủ API hoạt động, nút tạo hai đề gọi bộ giải HiGHS. Khi mất kết nối, trình duyệt xét đủ 216 cách chia 12 câu mẫu thành hai đề, mỗi đề 6 câu theo đúng số câu của từng nhóm. Kiểm định tần suất xáo câu cũng có thể chạy trong trình duyệt.
 
-### Nhập dữ liệu (Normal Mode)
+### Nhập dữ liệu
 
 Chạy **cả hai terminal**, kiểm tra [trạng thái API](http://127.0.0.1:8000/api/v1/health), rồi chọn **Nhập dữ liệu (Normal Mode)** trên thanh đầu trang. Giữ API chạy để nhập dữ liệu, tạo đề, tải PDF và chấm bài. Nếu đã mở web trước khi bật API, dùng nút thử kết nối lại khi thông báo xuất hiện.
 
