@@ -241,8 +241,8 @@ const USER_SCENARIOS = [
       'Xếp chỗ ngồi theo từng phòng, đánh dấu bàn không sử dụng và xuất danh sách phòng thi',
       'Xem nhanh câu nào nhiều người làm sai để sửa bài trên lớp',
     ],
-    cta: 'Soạn và tráo đề ngay',
-    tabId: 3,
+    cta: 'Chọn câu hỏi cho đề',
+    tabId: 2,
   },
   {
     role: 'Sinh viên',
@@ -411,7 +411,7 @@ export default function Tab1({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-200 hover:bg-teal-100 text-teal-950 text-sm font-semibold shadow-sm transition cursor-pointer"
               >
                 <Shuffle className="w-4 h-4" />
-                <span>Bắt đầu tạo mã đề</span>
+                <span>Thiết lập đề mẫu</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

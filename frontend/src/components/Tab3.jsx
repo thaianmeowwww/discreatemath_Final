@@ -23,6 +23,7 @@ import {
 import { printProfessionalExamPDF, printOmrSheetPDF } from '../utils/examExporter';
 import MathText from './MathText';
 import QrBadge from './QrBadge';
+import ExamWorkflow from './ExamWorkflow';
 
 const PRESET_MODES = [
   {
@@ -89,6 +90,7 @@ export default function Tab3({
   roomConfig,
   irtData,
   onProceedSeating,
+  onNavigateQuestions,
 }) {
   const [draftCodes, setDraftCodes] = useState(numCodes);
   const [selectedPresetId, setSelectedPresetId] = useState(examData.preset ?? (examData.imported || examData.matrixCells ? 'source' : 'discrete_math'));
@@ -207,6 +209,7 @@ export default function Tab3({
       : selectedPresetId === 'discrete_math'
       ? 'Toán rời rạc'
       : subjectName || 'Môn học hiện hành';
+  const workflowStage = !examData.pending && codesList.length ? 3 : 2;
 
   const handlePrintAllCodesPDF = async (document = 'papers') => {
     if (examData.examId) {
@@ -245,7 +248,9 @@ export default function Tab3({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 leading-relaxed">
+    <div className="space-y-5 leading-relaxed">
+      <ExamWorkflow isDemo={isDemo} stage={workflowStage} questionCount={baseQuestions.length} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <details className="col-span-full min-w-0 rounded-2xl border border-violet-100 bg-white p-4 sm:p-5">
         <summary className="cursor-pointer py-2 font-semibold text-violet-950">Tham khảo cấu trúc đề theo kỳ thi</summary>
         <div className="mt-3 grid gap-3 text-sm text-slate-700 md:grid-cols-3">
@@ -268,14 +273,18 @@ export default function Tab3({
       <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 text-xs font-medium">
-            Tạo &amp; tráo mã đề
+            Bước 2 · Tạo mã đề
           </span>
           <h3 className="text-base font-bold text-slate-900 mt-1.5">
-            Chọn cấu trúc đề và số mã đề
+            Chọn cấu trúc, số mã và khoảng cách
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            {isDemo ? 'Chọn nhanh mẫu có sẵn hoặc tự tích chọn từng dạng câu hỏi.' : 'Bộ câu hỏi lấy từ ma trận đã chọn trong ngân hàng.'}
+            {isDemo ? 'Chọn một mẫu có sẵn, hoặc chỉnh số câu theo từng dạng. Mã chỉ được tạo sau khi bấm nút bên dưới.' : 'Dùng đúng các câu đã chọn ở bước 1. Điều chỉnh số mã rồi tạo mã đề.'}
           </p>
+          {onNavigateQuestions && <button type="button" onClick={onNavigateQuestions}
+            className="mt-2 text-xs font-semibold text-violet-800 underline decoration-violet-300 underline-offset-2">
+            Quay lại bước 1 · Chọn câu hỏi
+          </button>}
         </div>
 
         {isDemo && <div className="flex flex-wrap gap-1.5">
@@ -443,11 +452,15 @@ export default function Tab3({
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold transition cursor-pointer"
         >
           <Shuffle className="w-4 h-4" />
-          <span>{busy ? 'Đang sinh đề…' : 'Tạo và tráo mã đề'}</span>
+            <span>{busy ? 'Đang sinh đề…' : `Tạo ${draftCodes} mã đề`}</span>
         </button>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {dirty && <p className="text-xs text-amber-800">Cấu hình chưa được áp dụng. Bản xem trước vẫn là bộ mã trước đó.</p>}
 
+        <div className="border-t border-slate-100 pt-3">
+          <h4 className="text-sm font-bold text-slate-900">Bước 3 · Kiểm tra và xuất đề</h4>
+          <p className="mt-1 text-xs text-slate-600">Tạo mã xong, xem ma trận khoảng cách bên dưới rồi tải PDF phát thi và PDF đáp án.</p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             type="button"
@@ -700,6 +713,7 @@ export default function Tab3({
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

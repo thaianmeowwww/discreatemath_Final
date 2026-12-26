@@ -391,9 +391,11 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
     setExamTitle(DISCRETE_MATH_EXAM_META.examTitle);
     setBaseQuestions(DISCRETE_MATH_QUESTIONS);
     setNumCodes(6);
-    setExamData(
-      generateExamCodes(DISCRETE_MATH_QUESTIONS, 6, 8, 'latin')
-    );
+    setExamData({
+      codes: [], hammingMatrix: [], actualMinDist: 0,
+      questions: DISCRETE_MATH_QUESTIONS, preset: 'discrete_math',
+      pending: true, targetD: 8, algoMode: 'latin',
+    });
     setIrtData(
       simulateAndAnalyzeIRT(
         allStudents.length,
@@ -838,6 +840,7 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
             roomConfig={roomConfig}
             irtData={irtData}
             onProceedSeating={() => navigateToTab(4)}
+            onNavigateQuestions={() => navigateToTab(2)}
           />
         )}
 
