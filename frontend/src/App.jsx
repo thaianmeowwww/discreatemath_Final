@@ -739,15 +739,19 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       <main className="max-w-7xl w-full min-w-0 mx-auto px-3 py-4 sm:px-4 sm:py-6 flex-1">
         {!isDemo && <ExamJourney
           activeTab={activeTab}
-          onNavigate={(step) => navigateToTab(step === 1 ? 2 : step === 2 ? (allStudents.length ? 4 : 1) : step === 3 ? 'student' : (irtData.students.length ? 6 : 1))}
+          onNavigate={navigateToTab}
           examReady={!examData.pending && examData.codes?.length > 0}
-          seatingReady={!seatingData.error && seatingData.roster?.length > 0}
+          seatingReady={!seatingData.error && roomStudents.length > 0 && seatingData.roster?.length === roomStudents.length && seatingData.unseated === 0}
           gradesReady={irtData.students.length > 0}
           questionCount={baseQuestions.length}
+          bankQuestionCount={questionBank.length}
           codeCount={examData.codes?.length || 0}
-          rosterCount={allStudents.length}
+          roomStudentCount={roomStudents.length}
           studentCount={seatingData.roster?.length || 0}
           gradeCount={irtData.students.length}
+          roomName={currentRoom.roomName}
+          seatingError={seatingData.error}
+          unseatedCount={seatingData.unseated || 0}
         />}
         {!isDemo && !backendOnline && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
