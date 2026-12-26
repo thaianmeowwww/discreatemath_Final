@@ -24,12 +24,14 @@ import {
 import MathText from './MathText';
 import QrBadge from './QrBadge';
 import { printStudentReportPDF } from '../utils/examExporter';
+import { buildStudentMockQuestions, countAnsweredMockUnits, normalizeShortAnswer, scoreStudentMock } from '../core/studentAssessment';
 
 export default function StudentPortal({
   isDemo = true,
   seatingData = {},
   examData = {},
   baseQuestions = [],
+  durationMinutes = 15,
   rows = 4,
   cols = 6,
   broken = new Set(),
@@ -37,12 +39,13 @@ export default function StudentPortal({
   subjectName = 'Toán rời rạc',
 }) {
   const roster = seatingData.roster;
+  const examDurationSeconds = Math.max(60, (Number(durationMinutes) || 15) * 60);
   const [selectedId, setSelectedId] = useState(() => roster[0].studentId);
   const [searchInput, setSearchInput] = useState('');
   const [subView, setSubView] = useState('card'); // card | mock | profile
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(15 * 60);
+  const [timeLeft, setTimeLeft] = useState(examDurationSeconds);
 
   const student = roster.find(s => s.studentId === selectedId) || roster[0];
 
@@ -52,43 +55,9 @@ export default function StudentPortal({
     return codes[student.codeNum - 1];
   }, [examData, student]);
 
-  const mockQuestions = useMemo(() => {
-    if (!isDemo) return [];
-    const topicById = new Map((baseQuestions || []).map((q) => [q.id, q.topic || 'Chuyên đề chung']));
-    if (assignedCodeObj?.items?.length) {
-      const abcdOnly = assignedCodeObj.items.filter((it) => (it.mode || 'abcd') === 'abcd');
-      const pool = abcdOnly.length >= 4 ? abcdOnly : assignedCodeObj.items;
-      return pool.slice(0, 10).map((it, idx) => ({
-        id: it.id || `Q${idx + 1}`,
-        topic: topicById.get(it.id) || 'Toán rời rạc',
-        content: it.content,
-        options:
-          Array.isArray(it.shuffledOptions) && it.shuffledOptions.length >= 2
-            ? it.shuffledOptions
-            : ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'],
-        correctLetter: String(it.correctAnswer || 'A').charAt(0).toUpperCase(),
-        explanation: `Đáp án đúng là ${String(it.correctAnswer || 'A').charAt(0).toUpperCase()} — dựa trên bộ khóa đáp án của ${assignedCodeObj.codeId}.`,
-      }));
-    }
-    return [
-      {
-        id: 'Q1',
-        topic: 'Logic & Tập hợp',
-        content: 'Cho tập $A = \\{1, 2, 3\\}$. Số tập con của $A$ là bao nhiêu?',
-        options: ['6', '8', '9', '3'],
-        correctLetter: 'B',
-        explanation: 'Một tập hợp có $n$ phần tử luôn có $2^n = 2^3 = 8$ tập con.',
-      },
-      {
-        id: 'Q2',
-        topic: 'Lý thuyết Đồ thị',
-        content: 'Một cây có $10$ đỉnh luôn có đúng bao nhiêu cạnh?',
-        options: ['8', '9', '10', '11'],
-        correctLetter: 'B',
-        explanation: 'Mọi cây có $n$ đỉnh đều có đúng $n - 1 = 9$ cạnh.',
-      },
-    ];
-  }, [isDemo, assignedCodeObj, baseQuestions]);
+  const mockQuestions = useMemo(() => buildStudentMockQuestions({
+    isDemo, assignedCode: assignedCodeObj, baseQuestions,
+  }), [isDemo, assignedCodeObj, baseQuestions]);
 
   useEffect(() => {
     if (subView !== 'mock' || submitted) return;
@@ -98,42 +67,8 @@ export default function StudentPortal({
     return () => clearInterval(timer);
   }, [subView, submitted]);
 
-  const scoreInfo = useMemo(() => {
-    let correct = 0;
-    const topicMap = {};
-    const letters = ['A', 'B', 'C', 'D'];
-    mockQuestions.forEach((q, idx) => {
-      const tp = q.topic || 'Chuyên đề chung';
-      if (!topicMap[tp]) topicMap[tp] = { topic: tp, total: 0, right: 0 };
-      topicMap[tp].total += 1;
-      const chosenLetter = answers[idx] !== undefined ? letters[answers[idx]] : null;
-      if (chosenLetter && chosenLetter === q.correctLetter) {
-        correct += 1;
-        topicMap[tp].right += 1;
-      }
-    });
-    const total = mockQuestions.length || 1;
-    const ratio = correct / total;
-    const score10 = Number((ratio * 10).toFixed(2));
-    const masteryIndex = Number(((ratio - 0.5) * 4).toFixed(2));
-    const level =
-      score10 >= 8.5
-        ? 'Rất vững kiến thức'
-        : score10 >= 7.0
-        ? 'Nắm khá tốt'
-        : score10 >= 5.0
-        ? 'Đạt yêu cầu cơ bản'
-        : 'Cần ôn tập bổ sung';
-
-    const topicChart = Object.values(topicMap).map((t) => ({
-      topic: t.topic,
-      pct: Math.round((t.right / Math.max(1, t.total)) * 100),
-      right: t.right,
-      total: t.total,
-    }));
-
-    return { correct, total, score10, masteryIndex, level, topicChart };
-  }, [answers, mockQuestions]);
+  const scoreInfo = useMemo(() => scoreStudentMock(mockQuestions, answers), [answers, mockQuestions]);
+  const answeredUnits = countAnsweredMockUnits(mockQuestions, answers);
 
   const handleQuickLookup = (e) => {
     e.preventDefault();
@@ -148,7 +83,7 @@ export default function StudentPortal({
       setSelectedId(found.studentId);
       setSubmitted(false);
       setAnswers({});
-      setTimeLeft(15 * 60);
+      setTimeLeft(examDurationSeconds);
     }
   };
 
@@ -365,7 +300,7 @@ export default function StudentPortal({
                   onClick={() => {
                     setSubmitted(false);
                     setAnswers({});
-                    setTimeLeft(15 * 60);
+                    setTimeLeft(examDurationSeconds);
                   }}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer"
                 >
@@ -376,59 +311,80 @@ export default function StudentPortal({
             </div>
           </div>
 
+          <p className="-mt-2 text-xs text-slate-500">Bản thi thử dùng điểm mô phỏng, chia đều trên từng câu trắc nghiệm, từng ý đúng/sai và từng câu trả lời ngắn. Kết quả không thay thế thang điểm chính thức.</p>
           <div className="space-y-4">
             {mockQuestions.map((q, idx) => {
               const letters = ['A', 'B', 'C', 'D'];
+              const chosen = answers[idx];
               return (
-                <div
-                  key={`${q.id}-${idx}`}
-                  className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 space-y-3"
-                >
+                <div key={`${q.id}-${idx}`} className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 space-y-3">
                   <div className="flex items-start justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-900">
                     <div>
                       <span className="text-violet-700 mr-1.5">Câu {idx + 1}:</span>
                       <MathText text={q.content} />
                     </div>
-                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-medium text-slate-500">
-                      {q.topic}
-                    </span>
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-medium text-slate-500">{q.topic}</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {q.mode === 'abcd' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {q.options.slice(0, 4).map((opt, oIdx) => {
                       const letter = letters[oIdx];
-                      const chosen = answers[idx] === oIdx;
-                      const isRight = submitted && letter === q.correctLetter;
-                      const isWrongChosen = submitted && chosen && letter !== q.correctLetter;
-
-                      return (
-                        <button
-                          key={oIdx}
-                          type="button"
-                          disabled={submitted}
-                          onClick={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
-                          className={`text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${
-                            isRight
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold'
-                              : isWrongChosen
-                              ? 'bg-rose-50 border-rose-400 text-rose-900'
-                              : chosen
-                              ? 'bg-violet-50 border-violet-500 text-violet-950 font-semibold'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-violet-300'
-                          } ${submitted ? 'cursor-default' : 'cursor-pointer'}`}
-                        >
-                          <strong className="mr-1.5">{letter}.</strong>
-                          <MathText text={opt} />
-                        </button>
-                      );
+                      const selected = chosen === oIdx;
+                      const correct = submitted && letter === q.correctLetter;
+                      const wrong = submitted && selected && letter !== q.correctLetter;
+                      return <button key={oIdx} type="button" disabled={submitted}
+                        onClick={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
+                        className={`text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${
+                          correct ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold'
+                            : wrong ? 'bg-rose-50 border-rose-400 text-rose-900'
+                              : selected ? 'bg-violet-50 border-violet-500 text-violet-950 font-semibold'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-violet-300'
+                        } ${submitted ? 'cursor-default' : 'cursor-pointer'}`}>
+                        <strong className="mr-1.5">{letter}.</strong><MathText text={opt} />
+                      </button>;
                     })}
-                  </div>
+                  </div>}
 
-                  {submitted && (
-                    <div className="text-xs text-teal-800 bg-teal-50/80 border border-teal-200/70 px-3 py-2 rounded-lg">
-                      <strong>Giải thích:</strong> <MathText text={q.explanation} />
-                    </div>
-                  )}
+                  {q.mode === 'tf4' && <div className="space-y-2">
+                    {q.statements.map((statement, subIdx) => {
+                      const selected = chosen?.[subIdx];
+                      const answer = q.correctSubAnswers[subIdx];
+                      const correct = submitted && selected === answer;
+                      const wrong = submitted && selected !== undefined && selected !== answer;
+                      return <div key={`${q.id}-y${subIdx}`} className={`grid gap-2 rounded-xl border p-3 sm:grid-cols-[1fr_auto] ${
+                        correct ? 'border-emerald-300 bg-emerald-50/70' : wrong ? 'border-rose-300 bg-rose-50/70' : 'border-slate-200 bg-white'
+                      }`}>
+                        <p className="text-xs text-slate-800"><b className="mr-1">{['a)', 'b)', 'c)', 'd)'][subIdx]}</b><MathText text={statement} /></p>
+                        <div className="flex gap-2">
+                          {['Đúng', 'Sai'].map((value) => <button key={value} type="button" disabled={submitted}
+                            aria-pressed={selected === value}
+                            onClick={() => setAnswers((prev) => ({ ...prev, [idx]: { ...(prev[idx] || {}), [subIdx]: value } }))}
+                            className={`min-h-9 rounded-lg border px-3 text-xs font-semibold ${
+                              selected === value ? 'border-violet-500 bg-violet-100 text-violet-900' : 'border-slate-200 bg-white text-slate-700'
+                            }`}>{value}</button>)}
+                        </div>
+                        {submitted && <p className="text-[11px] font-medium text-slate-600 sm:col-span-2">Đáp án đúng: {answer}</p>}
+                      </div>;
+                    })}
+                  </div>}
+
+                  {q.mode === 'short' && <div className="space-y-2">
+                    <label className="block text-xs font-medium text-slate-700" htmlFor={`short-${q.id}-${idx}`}>Câu trả lời</label>
+                    <input id={`short-${q.id}-${idx}`} type="text" value={chosen ?? ''} disabled={submitted}
+                      onChange={(event) => setAnswers((prev) => ({ ...prev, [idx]: event.target.value }))}
+                      placeholder="Nhập đáp án ngắn" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-sm" />
+                    {submitted && <p className={`text-xs font-medium ${normalizeShortAnswer(chosen) === normalizeShortAnswer(q.correctAnswer) ? 'text-emerald-800' : 'text-slate-600'}`}>Đáp án đúng: {q.correctAnswer}</p>}
+                  </div>}
+
+                  {q.mode === 'essay' && <div className="space-y-2">
+                    <label className="block text-xs font-medium text-slate-700" htmlFor={`essay-${q.id}-${idx}`}>Bài làm tự luận</label>
+                    <textarea id={`essay-${q.id}-${idx}`} rows={4} disabled={submitted} value={chosen ?? ''}
+                      onChange={(event) => setAnswers((prev) => ({ ...prev, [idx]: event.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" />
+                    <p className="text-[11px] text-slate-500">Phần tự luận không được tính vào điểm tự chấm trong bản trình diễn.</p>
+                  </div>}
+
+                  {submitted && q.mode === 'abcd' && q.explanation && <div className="text-xs text-teal-800 bg-teal-50/80 border border-teal-200/70 px-3 py-2 rounded-lg"><strong>Giải thích:</strong> <MathText text={q.explanation} /></div>}
                 </div>
               );
             })}
@@ -436,7 +392,7 @@ export default function StudentPortal({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
             <span className="text-xs text-slate-500">
-              Đã chọn {Object.keys(answers).length}/{mockQuestions.length} câu hỏi
+              Đã trả lời {answeredUnits}/{scoreInfo.total} ý/câu có chấm tự động
             </span>
 
             {!submitted ? (
@@ -451,7 +407,7 @@ export default function StudentPortal({
             ) : (
               <div className="flex items-center gap-3">
                 <span className="text-sm font-bold text-violet-700">
-                  Kết quả: {scoreInfo.score10}/10 ({scoreInfo.correct}/{scoreInfo.total} câu đúng)
+                  Kết quả mô phỏng: {scoreInfo.score10}/10 ({scoreInfo.correct}/{scoreInfo.total} ý/câu đúng)
                 </span>
                 <button
                   type="button"
@@ -504,7 +460,7 @@ export default function StudentPortal({
                 {scoreInfo.score10} / 10
               </div>
               <div className="text-slate-600 mt-0.5">
-                Đúng {scoreInfo.correct}/{scoreInfo.total} câu hỏi
+                Đúng {scoreInfo.correct}/{scoreInfo.total} câu/ý được chấm tự động
               </div>
             </div>
 

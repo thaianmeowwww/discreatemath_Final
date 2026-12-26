@@ -190,7 +190,7 @@ export default function Tab3({
       }
       if (controller.signal.aborted) return;
       setExecTime((performance.now() - started).toFixed(2));
-      setExamData({ ...result, preset: selectedPresetId, algoMode });
+      setExamData({ ...result, preset: selectedPresetId, algoMode, durationMinutes });
       setSelectedPreviewCode(0);
       setDirty(false);
     } catch (err) {

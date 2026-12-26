@@ -17,6 +17,7 @@ import {
   screenWrongAnswerMatches,
 } from './core/assessmentCore';
 import { analyzeFile, checkBackendHealth, fetchExam, fetchOptimizedSeating, fetchQuestionBank, downloadGradingTemplate } from './services/api';
+import ExamJourney from './components/ExamJourney';
 const Tab1 = lazy(() => import('./components/Tab1'));
 const Tab2 = lazy(() => import('./components/Tab2'));
 const Tab3 = lazy(() => import('./components/Tab3'));
@@ -736,6 +737,18 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
       </header>
 
       <main className="max-w-7xl w-full min-w-0 mx-auto px-3 py-4 sm:px-4 sm:py-6 flex-1">
+        {!isDemo && <ExamJourney
+          activeTab={activeTab}
+          onNavigate={(step) => navigateToTab(step === 1 ? 2 : step === 2 ? (allStudents.length ? 4 : 1) : step === 3 ? 'student' : (irtData.students.length ? 6 : 1))}
+          examReady={!examData.pending && examData.codes?.length > 0}
+          seatingReady={!seatingData.error && seatingData.roster?.length > 0}
+          gradesReady={irtData.students.length > 0}
+          questionCount={baseQuestions.length}
+          codeCount={examData.codes?.length || 0}
+          rosterCount={allStudents.length}
+          studentCount={seatingData.roster?.length || 0}
+          gradeCount={irtData.students.length}
+        />}
         {!isDemo && !backendOnline && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <span role="status">{backendChecking ? 'Đang kiểm tra máy chủ…' : 'Chưa kết nối được máy chủ. Hãy bật máy chủ theo README rồi bấm thử kết nối lại.'}</span>
@@ -901,11 +914,12 @@ function ExamWorkspace({ isDemo, active, switchMode }) {
         )}
         {activeTab === 'student' && seatingData.roster.length > 0 && (
           <StudentPortal
-            key={selectedRoomId}
+            key={`${selectedRoomId}-${examData.examId || examData.codes?.map(code => code.items?.map(item => item.id).join('.')).join('|') || 'no-exam'}`}
             isDemo={isDemo}
             seatingData={seatingData}
             examData={examData}
             baseQuestions={baseQuestions}
+            durationMinutes={examData.durationMinutes}
             rows={rows}
             cols={cols}
             broken={broken}
