@@ -178,10 +178,22 @@ def evaluate_false_positive_rate(
     trials: int = 30,
     seed: int = 42,
 ) -> Dict:
-    if rows < 1 or cols < 1 or num_items < 1 or trials < 1:
-        raise ValueError("Số hàng, cột, câu hỏi và lần mô phỏng phải dương.")
+    if rows < 0 or cols < 0 or num_items < 0 or trials < 0:
+        raise ValueError("Số hàng, cột, câu hỏi và lần mô phỏng không được âm.")
     if not 0.0 < alpha < 1.0:
         raise ValueError("alpha phải nằm giữa 0 và 1.")
+    if rows == 0 or cols == 0 or num_items == 0 or trials == 0:
+        return {
+            "trials": trials,
+            "room_shape": f"{rows}x{cols}",
+            "num_items": num_items,
+            "alpha": alpha,
+            "total_edges_tested": 0,
+            "total_false_positives": 0,
+            "false_positive_rooms": 0,
+            "edge_fpr": 0.0,
+            "family_wise_error_rate": 0.0,
+        }
 
     rng = random.Random(seed)
     items = [(round(rng.uniform(0.7, 1.8), 3), round(rng.uniform(-1.5, 1.5), 3)) for _ in range(num_items)]

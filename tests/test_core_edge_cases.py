@@ -45,8 +45,11 @@ def test_collusion_empty_inputs_and_multiple_testing_paths():
         compute_wollack_omega_irt(["A"], ["A"], ["A", "A"], 0.0, [(1.0, 0.0)] * 2)
 
     empty_trials = evaluate_false_positive_rate(rows=0, cols=0, num_items=0, trials=0)
+    assert empty_trials["total_edges_tested"] == 0
     assert empty_trials["edge_fpr"] == 0.0
     assert empty_trials["family_wise_error_rate"] == 0.0
+    with pytest.raises(ValueError, match="không được âm"):
+        evaluate_false_positive_rate(rows=-1)
 
 
 def test_greedy_fallback_assembly_and_validation():
